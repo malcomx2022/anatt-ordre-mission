@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/shared/AppLayout.vue'
 import AppButton from '@/components/shared/AppButton.vue'
 import { useApi } from '@/composables/useApi'
+import { ACTIONS_PREUVE, decisionAnnulee, libelleDecisionAnnulee } from '@/utils/audit'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,6 +61,7 @@ function formatAction(action: string): string {
     VALIDATE_OM: 'Validation de l\'ordre de mission',
     REJECT_OM: 'Rejet de l\'ordre de mission',
     AMEND_OM: 'Amendement (avenant)',
+    ...ACTIONS_PREUVE,
   }
   return map[action] || action
 }
@@ -67,7 +69,13 @@ function formatAction(action: string): string {
 function formatDetails(details: unknown): string {
   if (!details) return ''
   if (typeof details === 'string') return details
-  const d = details as { motif?: string; statut?: string; nb_jours?: number; delta?: number }
+  const annulee = decisionAnnulee(details)
+  const d = details as { motif?: string; statut?: string; nb_jours?: number; delta?: number; depot?: string; reference?: string | null }
+  if (d.depot) {
+    const elements = [`Dépôt ${d.depot}`, d.reference ? `référence ${d.reference}` : null, d.motif ? `motif : ${d.motif}` : null]
+    if (annulee) elements.push(libelleDecisionAnnulee(annulee))
+    return elements.filter(Boolean).join(' · ')
+  }
   if (d.motif && d.nb_jours != null) return `${d.nb_jours} jour(s), écart ${d.delta ?? 0} FCFA — ${d.motif}`
   if (d.motif) return d.motif
   if (d.statut) return `Statut : ${d.statut}`

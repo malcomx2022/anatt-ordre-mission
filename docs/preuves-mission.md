@@ -46,7 +46,9 @@ File des preuves (onglet « À vérifier » dans l'ordre d'arrivée ; Acceptées
 La comptabilité complète référence, date et lieu, puis **accepte** ou **refuse** (motif ≥ 10 caractères,
 affiché à l'agent sur le portail, en tête de page tant que le reliquat attend une preuve ; il peut redéposer).
 Une preuve refusée porte un encadré rouge (auteur, date, motif) sur l'écran de vérification ; revenir sur ce refus
-reste possible, mais « Accepter » demande alors une confirmation. Chaque décision est auditée :
+reste possible, mais « Accepter » demande alors une confirmation. Revenir sur une décision (dans un sens ou
+dans l'autre) verse la décision annulée à l'entrée d'audit (`decision_annulee` : statut, auteur, date, motif d'un
+refus) ; le journal la signale « Revient sur une décision ». Chaque décision est auditée :
 `PREUVE_DEPOT`, `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`.
 
 ## 4. Verrou du paiement (`Versement::scopeEligiblesLot`)

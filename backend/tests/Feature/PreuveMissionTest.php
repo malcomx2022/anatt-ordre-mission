@@ -210,6 +210,30 @@ it('accepte une preuve, puis refuse avec un motif d’au moins 10 caractères', 
         ->assertJsonPath('data.preuves.0.motif_refus', 'Attestation d’une autre mission.');
 });
 
+it('verse au journal la décision annulée quand on revient sur un refus ou une acceptation', function () {
+    $preuve = OmPreuve::factory()->create(['ordre_mission_id' => $this->om->id]);
+
+    // Première décision : aucune décision annulée.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/refuser", ['motif' => 'Attestation d’une autre mission.'])->assertOk();
+    $refus = AuditLog::where('action', 'PREUVE_REFUSEE')->latest('id')->first();
+    expect($refus->donnees)->not->toHaveKey('decision_annulee');
+
+    // Revenir sur le refus : statut, auteur, date et motif du refus annulé.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/accepter")->assertOk();
+    $acceptation = AuditLog::where('action', 'PREUVE_ACCEPTEE')->latest('id')->first();
+    expect($acceptation->donnees['decision_annulee'])->toMatchArray([
+        'statut' => 'REFUSEE',
+        'par' => 'Awa COMPTA',
+        'motif' => 'Attestation d’une autre mission.',
+    ])->and($acceptation->donnees['decision_annulee']['le'])->toEndWith('Z');
+
+    // Revenir sur l'acceptation : la décision annulée n'a pas de motif.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/refuser", ['motif' => 'Cachet illisible, à redéposer.'])->assertOk();
+    $second = AuditLog::where('action', 'PREUVE_REFUSEE')->latest('id')->first();
+    expect($second->donnees['decision_annulee'])->toMatchArray(['statut' => 'ACCEPTEE', 'par' => 'Awa COMPTA'])
+        ->not->toHaveKey('motif');
+});
+
 it('refuse qu’une même référence de preuve justifie deux OM', function () {
     $autre = OrdreMission::factory()->statut('VALIDE')->create(['mission_id' => $this->mission->id]);
     OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $autre->id, 'reference' => 'PDM-2026-1']);

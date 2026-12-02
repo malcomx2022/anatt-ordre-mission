@@ -22,7 +22,14 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   quand, motif) ; « Accepter » ouvre une **confirmation** (« Accepter une preuve refusée » : rappel du motif,
   effet sur le reliquat, revirement tracé à l'audit) avant tout appel au serveur. Une preuve à vérifier
   s'accepte toujours en un clic.
-  Pest 738, Vitest 265.
+- **Journal d'audit** : revenir sur une décision (preuve refusée puis acceptée, ou l'inverse) verse la décision
+  annulée à l'entrée (`donnees.decision_annulee` : statut, auteur, date UTC, motif d'un refus —
+  `PreuveService::decisionAnnulee`). Le journal la signale (« Revient sur une décision », résumé « Revient sur le
+  refus d'… du … — motif : … »), le détail l'encadre, l'historique de l'OM nomme les actions des preuves.
+- **Filtre « Actions » du journal** complété des codes émis qui manquaient : preuves (`PREUVE_DEPOT`,
+  `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`, `PORTAIL_ACCES`), session (`LOGIN_ECHEC`, `PWD_CHANGE`,
+  `PWD_RESET`), sauvegardes (`BACKUP_RESTORE`, entité `backup`) — verrouillé par `audit.spec.ts`.
+  Pest 739, Vitest 267.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

@@ -44,7 +44,8 @@ describe('AuditListView — alignement des filtres', () => {
       'RECAP_ETAT', 'CONTROL_ETAT', 'VISA_DAF_ETAT', 'APPROVE_DG_ETAT', 'REJECT_ETAT',
       'GENERATE_LOT', 'CONFIRM_LOT', 'ERROR_LOT', 'RECOUVRER_VERSEMENT',
       'ROLE_CREATE', 'ROLE_RENAME', 'ROLE_DELETE', 'ROLE_PERM_UPDATE', 'ROLE_PERM_RESET', 'USER_PERM_UPDATE',
-      'LOGIN',
+      'LOGIN', 'LOGIN_ECHEC', 'PWD_CHANGE', 'PWD_RESET', 'BACKUP_RESTORE',
+      'PREUVE_DEPOT', 'PREUVE_ACCEPTEE', 'PREUVE_REFUSEE', 'PREUVE_SUPPRIMEE', 'PORTAIL_ACCES',
     ]) {
       expect(options).toContain(code)
     }
@@ -59,8 +60,29 @@ describe('AuditListView — alignement des filtres', () => {
 
   it('propose les entités réelles, y compris versement / role / role_permissions', async () => {
     const options = valeursOptions(await monter())
-    for (const ent of ['ordre_mission', 'etat_paiement', 'lot_paiement', 'versement', 'bareme', 'user', 'role', 'role_permissions', 'session']) {
+    for (const ent of ['ordre_mission', 'etat_paiement', 'lot_paiement', 'versement', 'bareme', 'user', 'role', 'role_permissions', 'session', 'backup']) {
       expect(options).toContain(ent)
     }
+  })
+})
+
+describe('AuditListView — décision annulée', () => {
+  it('signale qu’une acceptation revient sur un refus, avec son auteur et son motif', async () => {
+    list.mockResolvedValue({
+      items: [{
+        id: 1, action: 'PREUVE_ACCEPTEE', entite: 'ordre_mission', entite_id: 2, ip_address: '127.0.0.1',
+        created_at: '2026-12-02T14:53:52Z', utilisateur: { id: 4, name: 'Amina BELLO', email: 'x', role: 'AGENT_FINANCIER' },
+        donnees: {
+          reference_semo: '0541405637', depot: 'DEP-2026-00010',
+          decision_annulee: { statut: 'REFUSEE', par: 'Amina BELLO', le: '2026-12-02T14:31:59Z', motif: 'Attestation au nom d’un autre agent.' },
+        },
+      }],
+      meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 },
+    })
+    const w = await monter()
+    expect(w.find('[data-test="revirement"]').exists()).toBe(true)
+    expect(w.text()).toContain('Revient sur le refus d’Amina BELLO')
+    expect(w.text()).toContain('motif : Attestation au nom d’un autre agent.')
+    expect(w.text()).not.toContain('[object Object]')
   })
 })

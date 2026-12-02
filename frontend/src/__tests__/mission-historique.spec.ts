@@ -39,3 +39,29 @@ describe('MissionHistoryView', () => {
     expect(texte).not.toContain('AMEND_OM')
   })
 })
+
+describe('MissionHistoryView — preuves de mission', () => {
+  it('nomme les actions des preuves et signale l’acceptation d’une preuve refusée', async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith('/historique')
+        ? { data: { data: [{
+            action: 'PREUVE_ACCEPTEE', created_at: '2026-12-02T14:53:52Z', ip_address: '127.0.0.1',
+            user: { name: 'Amina BELLO', role: 'AGENT_FINANCIER' },
+            donnees: {
+              reference_semo: '0541405637', preuve: 10, depot: 'DEP-2026-00010', reference: 'PDM-2026-AKP-1002',
+              decision_annulee: { statut: 'REFUSEE', par: 'Amina BELLO', le: '2026-12-02T14:31:59Z', motif: 'Attestation au nom d’un autre agent.' },
+            },
+          }] } }
+        : { data: { data: { id: 10, reference_semo: '0541405637' } } }),
+    )
+    const { default: View } = await import('../views/missions/MissionHistoryView.vue')
+    const wrapper = mount(View, { global: { stubs } })
+    await flushPromises()
+
+    const texte = wrapper.text()
+    expect(texte).toContain('Preuve acceptée')
+    expect(texte).toContain('Dépôt DEP-2026-00010 · référence PDM-2026-AKP-1002')
+    expect(texte).toContain('Revient sur le refus d’Amina BELLO')
+    expect(texte).not.toContain('PREUVE_ACCEPTEE')
+  })
+})
