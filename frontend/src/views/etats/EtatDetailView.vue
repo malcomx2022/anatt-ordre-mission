@@ -6,6 +6,7 @@ import AppCard from '@/components/shared/AppCard.vue'
 import AppButton from '@/components/shared/AppButton.vue'
 import AppModal from '@/components/shared/AppModal.vue'
 import EtatStatusBadge from '@/components/etats/EtatStatusBadge.vue'
+import EtatPreuves from '@/components/preuves/EtatPreuves.vue'
 import { etatsService } from '@/services/etats'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/composables/useApi'
@@ -410,6 +411,9 @@ async function telechargerFinal() {
             </p>
           </AppCard>
         </div>
+
+        <!-- État des reliquats : preuves de mission jointes, bénéficiaires écartés -->
+        <EtatPreuves v-if="trancheActive === 'RELIQUAT'" :etat="etat" :mission-id="missionId" />
 
         <!-- Frise du circuit -->
         <AppCard>

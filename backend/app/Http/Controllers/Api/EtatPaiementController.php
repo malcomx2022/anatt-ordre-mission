@@ -219,7 +219,13 @@ class EtatPaiementController extends Controller
                 default => null,
             },
             'paiement_ouvert' => $etat->estValide(),
-        ];
+        ] + ($partAvance && $etat->tranche === EtatPaiement::TRANCHE_RELIQUAT ? [
+            // Preuves de mission (cf. docs/preuves-mission.md) : pièces jointes au
+            // tableau figé, numérotées comme au bordereau du PDF, et bénéficiaires
+            // écartés faute de preuve acceptée.
+            'pieces' => EtatPaiementPdf::bordereau($etat->lignes ?? []),
+            'exclus' => $etat->exclus ?? [],
+        ] : []);
     }
 
     /** @return array{nom:string, fonction:?string, date:?string, code:?string}|null */

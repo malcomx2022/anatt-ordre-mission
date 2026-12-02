@@ -1,0 +1,97 @@
+# Preuves de mission — condition du paiement du reliquat
+
+> Mise en service : 02/12/2026. Permission : `paiements.preuves` (profil `AGENT_FINANCIER` par défaut).
+
+## 1. Règle métier
+
+Le **reliquat** d'un OM (30 % par défaut) n'est payé qu'après la **preuve que la mission a eu lieu** :
+attestation V-SEMO, compte rendu signé, photos… Un OM peut porter **plusieurs preuves** ; il suffit
+d'**une preuve `ACCEPTEE`** par la comptabilité pour débloquer son reliquat.
+
+- L'**avance** n'est jamais concernée.
+- Un OM **sans reliquat à payer** (exonéré, part d'avance à 100 %, trop-perçu, reliquat déjà payé,
+  OM rejeté/annulé) n'attend aucune preuve : le dépôt est refusé avec ce motif.
+- Règle d'or respectée : l'application **conserve et vérifie** les pièces ; elle ne s'adresse ni à SEMO
+  ni aux opérateurs.
+
+## 2. Qui dépose
+
+| Canal | Qui | Comment |
+|-------|-----|---------|
+| **Portail agent** `/preuve` (public, sans compte) | l'agent bénéficiaire | référence de l'OM + **matricule** ; jeton chiffré de 2 h limité à cet OM |
+| **Guichet** (fiche OM › *Preuves de mission*) | la comptabilité (`paiements.preuves`) | pour l'agent qui remet ses pièces sur papier ou par e-mail |
+
+Le PDF de l'OM indique à l'agent l'adresse du portail (`/preuve?om={référence}`, référence pré-remplie)
+dès que l'OM a un reliquat.
+
+**Portail** : un message unique répond à toute identification erronée (on ne révèle pas si la référence
+existe) ; limite de 10 requêtes par minute et par adresse IP (`throttle:portail`). Le jeton circule dans
+l'en-tête `X-Jeton-Preuve`, jamais dans l'URL. L'agent voit son OM (mission, avance, reliquat et son suivi),
+dépose jusqu'à **5 fichiers** (PDF, JPG, PNG, **5 Mo** chacun) en certifiant leur authenticité, et reçoit
+un **numéro de dépôt** `DEP-AAAA-NNNNN`.
+
+Le type est contrôlé d'après le **contenu** du fichier (un faux PDF est refusé), et chaque fichier reçoit
+son empreinte **SHA-256**. Les fichiers vivent sur le disque local privé (`storage/app/private/preuves/{mission}/{om}/`),
+jamais exposés directement : l'API les sert après contrôle des droits (`om.consulter`).
+
+## 3. Vérification (Finances › Preuves de mission)
+
+File des preuves `SOUMISE` → écran de vérification : aperçu du fichier (ouvrir, imprimer), rappel de l'OM,
+**contrôles automatiques** :
+
+- **référence unique** : une même attestation ne justifie qu'un seul OM (refus si la référence est déjà
+  portée par une preuve non refusée d'un autre OM) ;
+- **date dans la période** de la mission.
+
+La comptabilité complète référence, date et lieu, puis **accepte** ou **refuse** (motif ≥ 10 caractères,
+affiché à l'agent sur le portail ; il peut redéposer). Chaque décision est auditée :
+`PREUVE_DEPOT`, `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`.
+
+## 4. Verrou du paiement (`Versement::scopeEligiblesLot`)
+
+Un versement **RELIQUAT** n'est éligible à un fichier MTN/Moov que si :
+
+1. son OM a au moins une preuve `ACCEPTEE` (vaut pour les deux circuits de validation) ;
+2. si la mission a un **état des reliquats**, l'OM figure dans son tableau figé : on ne paie que ce que les
+   signataires ont vu et signé.
+
+L'aperçu de génération signale les bénéficiaires écartés (`sans_preuve`) : « N reliquat(s) en attente de preuve ».
+
+## 5. État des reliquats
+
+- Le récapitulatif ne retient que les OM **justifiés** (ou à reliquat ≤ 0, qui ne se paient pas) ; les autres
+  figurent dans `exclus` (signalés à l'écran) et ne comptent ni dans le total ni dans le nombre de bénéficiaires.
+  Aucun OM justifié → 422.
+- Tant que l'état est en `BROUILLON`, l'acceptation d'une preuve le **recale** automatiquement.
+- Les preuves acceptées sont **jointes à l'état** : bordereau des pièces (A-1, A-2…) sur le PDF de l'état et
+  à l'écran, avec le bouton **« Imprimer l'état + preuves »** qui assemble l'état et toutes ses pièces dans
+  un seul PDF (côté navigateur, `utils/dossierPreuves.ts`).
+- Dès que l'état est **contrôlé**, ses preuves sont **figées** (ni modification, ni suppression) ; rejeter
+  l'état les libère.
+
+**Limite connue** : un OM justifié **après** la signature de l'état des reliquats n'y figure pas et n'est donc
+pas payable par cet état. Pour l'intégrer : rejeter l'état (motivé), le récapituler à nouveau, puis refaire le circuit.
+
+## 6. Points d'API
+
+| Méthode | Route | Permission |
+|---------|-------|------------|
+| POST | `/api/portail/acces` | publique (throttle `portail`) |
+| GET | `/api/portail/ordre` | jeton `X-Jeton-Preuve` |
+| POST | `/api/portail/preuves` | jeton `X-Jeton-Preuve` |
+| GET | `/api/ordres/:id/preuves` | `om.consulter` |
+| GET | `/api/preuves/:id/fichier` | `om.consulter` |
+| GET | `/api/preuves` · `/api/preuves/:id` | `paiements.preuves` |
+| POST | `/api/ordres/:id/preuves` (guichet) | `paiements.preuves` |
+| POST | `/api/preuves/:id/accepter` · `/refuser` | `paiements.preuves` |
+| DELETE | `/api/preuves/:id` | `paiements.preuves` |
+
+Contrat détaillé : `backend/docs/openapi.yaml` (tags *Preuves de mission*, *Portail agent*).
+
+## 7. Mise en production
+
+- Migration `2026_12_02_090000_create_om_preuves_table` (`php artisan migrate`).
+- **Reprise** : les reliquats en attente au moment de la mise à jour sont bloqués jusqu'au dépôt et à
+  l'acceptation d'une preuve — prévenir la comptabilité et les agents (lien du portail).
+- Les fichiers de preuves se sauvegardent avec `storage/` (hors `db:backup`, comme les PDF et paraphes).
+- `FRONTEND_URL` (`config('app.frontend_url')`, à défaut `APP_URL`) doit pointer vers le SPA pour que le lien du portail sur le PDF soit juste.

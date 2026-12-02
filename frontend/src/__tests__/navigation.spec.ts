@@ -28,7 +28,7 @@ import type { UserRole } from '../types'
 const ROUTES_LIBRES = ['/mon-profil', '/changer-mot-de-passe']
 
 /** Routes publiques ou techniques, hors périmètre du RBAC. */
-const HORS_RBAC = ['/login', '/mot-de-passe-oublie', '/reinitialiser/:token', '/403', '/500', '/maintenance']
+const HORS_RBAC = ['/login', '/mot-de-passe-oublie', '/reinitialiser/:token', '/403', '/500', '/maintenance', '/preuve']
 
 const parChemin = new Map(routes.map((r) => [r.path, r]))
 

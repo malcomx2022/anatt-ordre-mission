@@ -84,6 +84,12 @@ class Permissions
 
     public const PAIEMENTS_CONFIRMER = 'paiements.confirmer';
 
+    /**
+     * Vérification des preuves de mission (accepter, refuser, déposer au guichet).
+     * Une preuve acceptée conditionne le paiement du reliquat.
+     */
+    public const PAIEMENTS_PREUVES = 'paiements.preuves';
+
     public const BAREMES_CONSULTER = 'baremes.consulter';
 
     public const BAREMES_MODIFIER = 'baremes.modifier';
@@ -108,6 +114,7 @@ class Permissions
         self::OM_CONSULTER, self::OM_RETRANSCRIRE, self::OM_VALIDER,
         self::OM_NUMEROTER, self::OM_VISER, self::OM_APPROUVER, self::OM_REJETER,
         self::PAIEMENTS_CONSULTER, self::PAIEMENTS_GENERER, self::PAIEMENTS_CONFIRMER,
+        self::PAIEMENTS_PREUVES,
         self::BAREMES_CONSULTER, self::BAREMES_MODIFIER,
         self::RAPPORTS_CONSULTER,
         self::AUDIT_CONSULTER,
@@ -149,6 +156,7 @@ class Permissions
             self::PERSONNEL_CONSULTER,
             self::OM_CONSULTER,
             self::PAIEMENTS_CONSULTER, self::PAIEMENTS_GENERER, self::PAIEMENTS_CONFIRMER,
+            self::PAIEMENTS_PREUVES,
             self::BAREMES_CONSULTER,
             self::RAPPORTS_CONSULTER,
         ],

@@ -36,6 +36,7 @@ class EtatPaiement extends Model
         'montant_avance',
         'montant_reliquat',
         'lignes',               // instantané du tableau, figé au récapitulatif
+        'exclus',               // reliquats : bénéficiaires écartés faute de preuve acceptée (figé)
         'controle_par', 'controle_le', 'controle_nom', 'controle_fonction', 'signature_controle_hash',
         'signature_controle_image',
         'visa_daf_par', 'visa_daf_le', 'visa_daf_nom', 'visa_daf_fonction', 'signature_daf_hash',
@@ -53,6 +54,7 @@ class EtatPaiement extends Model
             'montant_avance' => 'integer',
             'montant_reliquat' => 'integer',
             'lignes' => 'array',
+            'exclus' => 'array',
             'controle_le' => 'datetime',
             'visa_daf_le' => 'datetime',
             'valide_dg_le' => 'datetime',
@@ -126,6 +128,25 @@ class EtatPaiement extends Model
     public function libelleTranche(): string
     {
         return $this->estAvance() ? 'des avances' : 'des reliquats';
+    }
+
+    /** Une signature est-elle apposée (le document est figé) ? */
+    public function estSigne(): bool
+    {
+        return in_array($this->statut, ['CONTROLE', 'VISA_DAF', 'VALIDE'], true);
+    }
+
+    /**
+     * Références SEMO des OM portés par le tableau figé de l'état.
+     *
+     * @return list<string>
+     */
+    public function referencesOm(): array
+    {
+        return array_values(array_filter(array_map(
+            fn ($l) => is_array($l) ? ($l['numero'] ?? null) : null,
+            $this->lignes ?? [],
+        )));
     }
 
     /** Le récapitulatif est-il encore modifiable (aucune signature apposée) ? */

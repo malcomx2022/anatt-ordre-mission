@@ -8,6 +8,7 @@ use App\Support\MontantEnLettres;
 use App\Support\PdfAssets;
 use App\Support\Workflow;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -260,12 +261,51 @@ class EtatPaiementPdf
                 fn (array $l) => max(0, -(int) ($l['reliquat_brut'] ?? 0)),
                 $lignes,
             )),
+            // État des reliquats : bordereau des preuves de mission jointes
+            // (numérotées A-1, A-2… dans l'ordre du tableau) et bénéficiaires
+            // écartés faute de preuve acceptée. Cf. docs/preuves-mission.md.
+            'pieces' => $estAvance ? [] : self::bordereau($lignes),
+            'exclus' => $estAvance ? [] : ($etat->exclus ?? []),
             'date_generation' => now()->format('d/m/Y'),
             // Signatures : jamais rendues sur un brouillon, même si l'état en porte.
             'visa_daf' => $brouillon ? null : $this->signature($etat->visa_daf_nom, $etat->visa_daf_fonction, $etat->visa_daf_le, $etat->signature_daf_hash, $etat->signature_daf_image, 'daf'),
             'validation_dg' => $brouillon ? null : $this->signature($etat->valide_dg_nom, $etat->valide_dg_fonction, $etat->valide_dg_le, $etat->signature_dg_hash, $etat->signature_dg_image, 'dg'),
             'controle' => $brouillon ? null : $this->signature($etat->controle_nom, $etat->controle_fonction, $etat->controle_le, $etat->signature_controle_hash, $etat->signature_controle_image, 'controleur'),
         ];
+    }
+
+    /**
+     * Pièces jointes de l'état des reliquats, numérotées dans l'ordre du
+     * tableau figé (A-1, A-2…). Même numérotation que le dossier imprimable
+     * « état + preuves » assemblé par l'écran.
+     *
+     * @param  list<array<string,mixed>>  $lignes
+     * @return list<array{annexe:string, preuve_id:int, mime:string, numero:string, beneficiaire:string, reference:string, date:string, nom:string, empreinte:string}>
+     */
+    public static function bordereau(array $lignes): array
+    {
+        $pieces = [];
+        $n = 0;
+
+        foreach ($lignes as $l) {
+            foreach ($l['preuves'] ?? [] as $p) {
+                $n++;
+                $pieces[] = [
+                    'annexe' => 'A-'.$n,
+                    'preuve_id' => (int) ($p['id'] ?? 0),
+                    'mime' => (string) ($p['mime'] ?? ''),
+                    'numero' => (string) ($l['numero'] ?? ''),
+                    'beneficiaire' => (string) ($l['beneficiaire'] ?? ''),
+                    'reference' => (string) ($p['reference'] ?? '') ?: '—',
+                    'date' => ! empty($p['date_realisation'])
+                        ? Carbon::parse($p['date_realisation'])->format('d/m/Y') : '—',
+                    'nom' => (string) ($p['nom'] ?? ''),
+                    'empreinte' => substr((string) ($p['empreinte'] ?? ''), 0, 16),
+                ];
+            }
+        }
+
+        return $pieces;
     }
 
     /** @return array{nom:string, fonction:?string, date:string, code:?string, image:?string}|null */

@@ -149,6 +149,9 @@ class PdfGenerator
                 'nombre' => $ordre->amendements->count(),
             ] : null,
             'date_generation' => now()->format('d/m/Y H:i'),
+            // Portail de dépôt de la preuve de mission (reliquat soumis à preuve).
+            'lien_preuve' => (int) $ordre->reliquat > 0
+                ? rtrim((string) config('app.frontend_url'), '/').'/preuve?om='.rawurlencode((string) $ordre->reference_semo) : null,
             // ── Circuit de validation ──
             // Sur un brouillon, les signatures ne sont JAMAIS rendues, même si
             // l'OM en porte déjà : une épreuve ne doit pas exhiber de visa.

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EtatPaiement;
 use App\Models\Mission;
+use App\Models\OmPreuve;
 use App\Models\OrdreMission;
 use App\Models\User;
 use App\Support\Workflow;
@@ -96,14 +97,19 @@ class EtatPaiementService
                 ]);
             }
 
+            $champs = $this->instantane($ordres, $tranche);
+
+            if ($champs['nb_beneficiaires'] === 0) {
+                throw ValidationException::withMessages([
+                    'etat' => ["Aucun bénéficiaire n'a encore de preuve de mission acceptée : l'état des reliquats ne peut pas être établi. Vérifiez les preuves déposées (Finances › Preuves de mission)."],
+                ]);
+            }
+
             $etat ??= new EtatPaiement(['mission_id' => $mission->id, 'tranche' => $tranche]);
             $etat->fill(array_merge([
                 'statut' => 'BROUILLON',
-                'nb_beneficiaires' => $ordres->count(),
-                // Le tableau tel qu'il sera imprimé : figé avec les totaux.
-                'lignes' => LignesEtatPaiement::pourMission($mission->id),
                 'commentaire_rejet' => null,
-            ], $this->montantsTranche($ordres, $tranche)));
+            ], $champs));
 
             // Rafraîchissement sans effet (brouillon déjà à jour : mêmes montants, même
             // tableau, mêmes bénéficiaires) : ni audit ni notification dupliqués. Une
@@ -153,6 +159,44 @@ class EtatPaiementService
         return $tranche === EtatPaiement::TRANCHE_AVANCE
             ? ['montant_total' => $avance, 'montant_avance' => $avance, 'montant_reliquat' => 0]
             : ['montant_total' => $reliquat, 'montant_avance' => 0, 'montant_reliquat' => $reliquat];
+    }
+
+    /**
+     * Contenu figé d'un état : bénéficiaires, tableau, exclus et montants.
+     *
+     * AVANCES : tous les OM vivants de la mission.
+     * RELIQUATS : seuls les OM dont le reliquat est JUSTIFIÉ (au moins une
+     * preuve de mission acceptée) ; un OM sans reliquat positif (exonéré,
+     * avance à 100 %, trop-perçu) n'attend aucune preuve et reste présenté.
+     * Les OM écartés faute de preuve sont listés à part (`exclus`), figés avec
+     * le document : leur reliquat n'est ni signé ni payé par cet état.
+     * Cf. docs/preuves-mission.md.
+     *
+     * @param  Collection<int,OrdreMission>  $ordres  OM vivants de la mission
+     * @return array<string,mixed>
+     */
+    private function instantane($ordres, string $tranche): array
+    {
+        if ($tranche === EtatPaiement::TRANCHE_AVANCE) {
+            return array_merge([
+                'nb_beneficiaires' => $ordres->count(),
+                'lignes' => LignesEtatPaiement::pourOrdres($ordres),
+                'exclus' => null,
+            ], $this->montantsTranche($ordres, $tranche));
+        }
+
+        $ordres->loadMissing(['agent', 'preuves']);
+
+        [$retenus, $exclus] = $ordres->partition(
+            fn (OrdreMission $om) => (int) $om->reliquat <= 0
+                || $om->preuves->contains('statut', OmPreuve::ACCEPTEE),
+        );
+
+        return array_merge([
+            'nb_beneficiaires' => $retenus->count(),
+            'lignes' => LignesEtatPaiement::pourOrdres($retenus, true),
+            'exclus' => $exclus->sortBy('id')->map(fn (OrdreMission $om) => LignesEtatPaiement::exclu($om))->values()->all(),
+        ], $this->montantsTranche($retenus, $tranche));
     }
 
     /** « des avances » / « des reliquats », pour les messages. */
@@ -207,15 +251,11 @@ class EtatPaiementService
                 ->whereNotIn('statut', ['REJETE', 'ANNULE'])
                 ->get();
 
-            $lignes = LignesEtatPaiement::pourMission($missionId);
-
             // Chaque état se recale sur les montants de SA tranche ; le tableau
-            // figé suit tant que l'état n'est pas signé.
+            // figé suit tant que l'état n'est pas signé. Celui des reliquats suit
+            // aussi les décisions sur les preuves de mission.
             foreach ($modifiables as $etat) {
-                $etat->update(array_merge([
-                    'nb_beneficiaires' => $ordres->count(),
-                    'lignes' => $lignes,
-                ], $this->montantsTranche($ordres, $etat->tranche)));
+                $etat->update($this->instantane($ordres, $etat->tranche));
             }
         });
     }

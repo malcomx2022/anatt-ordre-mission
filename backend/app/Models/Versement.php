@@ -77,7 +77,33 @@ class Versement extends Model
                     ->orWhereHas('mission.etatsPaiement', fn (Builder $e) => $e
                         ->where('tranche', $tranche)
                         ->where('statut', 'VALIDE'))))
+            // Preuves de mission : le RELIQUAT n'est dû que sur justification.
+            ->when($tranche === 'RELIQUAT', fn (Builder $q) => self::exigerJustification($q, $missionId))
             ->with('ordreMission.agent')
             ->orderBy('id');
+    }
+
+    /**
+     * Verrou des preuves de mission sur le RELIQUAT (cf. docs/preuves-mission.md) :
+     *   1. l'OM a au moins une preuve ACCEPTEE (vaut pour les deux circuits) ;
+     *   2. si la mission a un état des reliquats, l'OM figure dans son tableau
+     *      figé : on ne paie que ce que les signataires ont vu et signé. Un OM
+     *      justifié APRÈS la signature de l'état n'y figure pas : il reste dû,
+     *      hors de cet état.
+     */
+    private static function exigerJustification(Builder $query, int $missionId): Builder
+    {
+        $query->whereHas('ordreMission', fn (Builder $om) => $om->justifies());
+
+        $etat = EtatPaiement::where('mission_id', $missionId)
+            ->where('tranche', EtatPaiement::TRANCHE_RELIQUAT)
+            ->first();
+
+        if ($etat !== null) {
+            $references = $etat->referencesOm();
+            $query->whereHas('ordreMission', fn (Builder $om) => $om->whereIn('reference_semo', $references));
+        }
+
+        return $query;
     }
 }

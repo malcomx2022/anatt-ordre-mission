@@ -88,6 +88,8 @@ it('aligne montants et pourcentages sur la part en vigueur à la retranscription
     }
     expect($totalApercus)->toBe($sommeAvances);
 
+    justifierReliquats($missionId);
+
     // 5. État des reliquats : Σ des reliquats (aucun trop-perçu ici), même part affichée.
     $this->actingAs($this->gestion)->postJson("/api/missions/{$missionId}/etat/recapituler", ['tranche' => 'RELIQUAT'])
         ->assertOk()

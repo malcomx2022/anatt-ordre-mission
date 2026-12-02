@@ -25,6 +25,8 @@ beforeEach(function () {
             'operateur' => 'MTN', 'telephone' => $agent->telephone, 'statut' => 'EN_ATTENTE',
         ]);
     }
+    // Preuves de mission : le reliquat n'est dû que sur preuve acceptée.
+    justifierReliquats($this->mission->id);
 });
 
 function genererEtConfirmer(LotPaiementService $service, int $missionId, string $tranche, User $user): void

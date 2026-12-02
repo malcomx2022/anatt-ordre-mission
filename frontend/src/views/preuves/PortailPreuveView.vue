@@ -1,0 +1,323 @@
+<script setup lang="ts">
+/**
+ * Portail PUBLIC de dépôt des preuves de mission (sans compte).
+ *
+ * L'agent s'identifie par la référence de son OM (imprimée sur l'OM remis) et
+ * son matricule, puis dépose son attestation V-SEMO (PDF ou photo). La
+ * comptabilité vérifie ; le reliquat n'est payé que sur preuve acceptée.
+ * Le jeton (2 h, limité à cet OM) reste dans l'onglet (sessionStorage).
+ * Cf. docs/preuves-mission.md.
+ */
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import axios from 'axios'
+import AppLogo from '@/components/shared/AppLogo.vue'
+import { portailService } from '@/services/preuves'
+import { getErrorMessage, diagnosticApiInjoignable } from '@/composables/useApi'
+import { STATUT_PREUVE_LABELS, type PortailOrdre, type SuiviReliquat } from '@/types'
+
+const CLE_SESSION = 'anatt_portail_preuve'
+const TAILLE_MAX = 5 * 1024 * 1024
+const FICHIERS_MAX = 5
+const TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+
+const route = useRoute()
+
+const reference = ref(typeof route.query.om === 'string' ? route.query.om : '')
+const matricule = ref('')
+const jeton = ref<string | null>(null)
+const ordre = ref<PortailOrdre | null>(null)
+
+const fichiers = ref<File[]>([])
+const refPreuve = ref('')
+const dateRealisation = ref('')
+const lieu = ref('')
+const certification = ref(false)
+
+const chargement = ref(false)
+const erreur = ref('')
+const recu = ref<{ depot: string; nb: number } | null>(null)
+const anneeCourante = new Date().getFullYear()
+
+const SUIVI: Record<SuiviReliquat, { libelle: string; classe: string; texte: string }> = {
+  A_JUSTIFIER: { libelle: 'Preuve attendue', classe: 'bg-gold-50 text-gold-700', texte: 'Déposez votre attestation de mission pour recevoir le reliquat.' },
+  EN_VERIFICATION: { libelle: 'En vérification', classe: 'bg-blue-50 text-blue-700', texte: 'Votre dépôt est en cours de vérification par la comptabilité.' },
+  JUSTIFIE: { libelle: 'Preuve acceptée', classe: 'bg-anatt-50 text-anatt-700', texte: 'Votre reliquat est justifié : il sera payé avec le prochain lot de la mission.' },
+  PAYE: { libelle: 'Reliquat payé', classe: 'bg-anatt-50 text-anatt-700', texte: 'Le reliquat a été versé sur votre compte Mobile Money.' },
+  SANS_RELIQUAT: { libelle: 'Aucun reliquat', classe: 'bg-gray-100 text-gray-600', texte: 'Cet ordre de mission ne comporte pas de reliquat à justifier.' },
+}
+
+const suivi = computed(() => (ordre.value ? SUIVI[ordre.value.reliquat.statut] : null))
+const peutEnvoyer = computed(() => fichiers.value.length > 0 && certification.value && !chargement.value)
+
+const fmt = (v: number) => v.toLocaleString('fr-FR')
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : '—')
+const taille = (o: number) => (o >= 1024 * 1024 ? `${(o / 1024 / 1024).toFixed(1)} Mo` : `${Math.ceil(o / 1024)} Ko`)
+
+function messageErreur(e: unknown): string {
+  if (axios.isAxiosError(e) && !e.response) return diagnosticApiInjoignable()
+  if (axios.isAxiosError(e) && e.response?.status === 429) return 'Trop de tentatives : patientez une minute avant de réessayer.'
+  return getErrorMessage(e)
+}
+
+function memoriser(j: string, expireDans: number) {
+  try {
+    sessionStorage.setItem(CLE_SESSION, JSON.stringify({ jeton: j, exp: Date.now() + expireDans * 1000 }))
+  } catch { /* stockage indisponible : la session vit le temps de la page */ }
+}
+
+function quitter() {
+  try { sessionStorage.removeItem(CLE_SESSION) } catch { /* rien */ }
+  jeton.value = null
+  ordre.value = null
+  recu.value = null
+  matricule.value = ''
+}
+
+async function identifier() {
+  chargement.value = true
+  erreur.value = ''
+  try {
+    const r = await portailService.acces(reference.value.trim(), matricule.value.trim())
+    jeton.value = r.jeton
+    ordre.value = r.ordre
+    memoriser(r.jeton, r.expire_dans)
+  } catch (e) {
+    erreur.value = messageErreur(e)
+  } finally {
+    chargement.value = false
+  }
+}
+
+function ajouter(liste: FileList | null) {
+  erreur.value = ''
+  for (const f of Array.from(liste ?? [])) {
+    if (!TYPES.includes(f.type)) { erreur.value = `« ${f.name} » : seuls les fichiers PDF, JPG et PNG sont acceptés.`; continue }
+    if (f.size > TAILLE_MAX) { erreur.value = `« ${f.name} » dépasse 5 Mo.`; continue }
+    if (fichiers.value.length >= FICHIERS_MAX) { erreur.value = `Au plus ${FICHIERS_MAX} fichiers par dépôt.`; break }
+    fichiers.value.push(f)
+  }
+}
+
+function surDepot(e: DragEvent) {
+  ajouter(e.dataTransfer?.files ?? null)
+}
+
+function surChoix(e: Event) {
+  const input = e.target as HTMLInputElement
+  ajouter(input.files)
+  input.value = ''
+}
+
+async function envoyer() {
+  if (!jeton.value) return
+  chargement.value = true
+  erreur.value = ''
+  try {
+    const r = await portailService.deposer(jeton.value, fichiers.value, {
+      reference: refPreuve.value.trim() || undefined,
+      date_realisation: dateRealisation.value || undefined,
+      lieu: lieu.value.trim() || undefined,
+    })
+    ordre.value = r.ordre
+    recu.value = { depot: r.depot, nb: r.nb_fichiers }
+    fichiers.value = []
+    refPreuve.value = ''
+    dateRealisation.value = ''
+    lieu.value = ''
+    certification.value = false
+  } catch (e) {
+    if (axios.isAxiosError(e) && e.response?.status === 401) quitter()
+    erreur.value = messageErreur(e)
+  } finally {
+    chargement.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+    const brut = sessionStorage.getItem(CLE_SESSION)
+    const memo = brut ? (JSON.parse(brut) as { jeton: string; exp: number }) : null
+    if (memo && memo.exp > Date.now()) {
+      jeton.value = memo.jeton
+      ordre.value = await portailService.ordre(memo.jeton)
+    }
+  } catch {
+    quitter()
+  }
+})
+</script>
+
+<template>
+  <div class="font-body min-h-screen bg-gray-50 flex flex-col">
+    <div class="h-1.5 flex">
+      <div class="flex-1 bg-benin-green"></div>
+      <div class="flex-1 bg-gold-400"></div>
+      <div class="flex-1 bg-benin-red"></div>
+    </div>
+
+    <header class="bg-anatt-900 text-white">
+      <div class="max-w-2xl mx-auto px-4 py-6 flex items-center gap-4">
+        <div class="bg-white rounded-xl px-4 py-2 shrink-0"><AppLogo size="sm" /></div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-lg leading-tight">Preuves de mission</h1>
+          <p class="text-anatt-100 text-sm">Déposez votre attestation pour recevoir le reliquat de vos frais de mission.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 space-y-5">
+      <div v-if="erreur" class="bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2" role="alert">
+        <svg class="w-4 h-4 text-red-500 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        <span class="text-sm text-red-700">{{ erreur }}</span>
+      </div>
+
+      <!-- 1. Identification -->
+      <section v-if="!ordre" class="bg-white rounded-2xl border border-gray-100 p-6 animate-fade-up">
+        <h2 class="font-display font-bold text-gray-900">Identifiez-vous</h2>
+        <p class="text-sm text-gray-500 mt-1">
+          La référence figure en haut de votre ordre de mission ; le matricule est celui de votre fiche agent.
+        </p>
+        <form class="mt-5 space-y-4" @submit.prevent="identifier">
+          <div>
+            <label for="ref-om" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Référence de l’ordre de mission</label>
+            <input id="ref-om" v-model="reference" required autocomplete="off" placeholder="ex. 0541405636"
+                   class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
+          </div>
+          <div>
+            <label for="matricule" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Matricule</label>
+            <input id="matricule" v-model="matricule" required autocomplete="off" placeholder="ex. ANT-1001"
+                   class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
+          </div>
+          <button type="submit" :disabled="chargement"
+                  class="w-full px-6 py-3 rounded-xl bg-anatt-500 text-white font-display font-bold text-sm hover:bg-anatt-600 shadow-[0_4px_12px_rgba(29,158,79,0.25)] transition-all duration-200 active:scale-95 disabled:opacity-50">
+            {{ chargement ? 'Vérification…' : 'Accéder à mon ordre de mission' }}
+          </button>
+        </form>
+      </section>
+
+      <template v-else>
+        <!-- 2. Mon ordre de mission -->
+        <section class="bg-white rounded-2xl border border-gray-100 p-6 animate-fade-up">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-display text-gray-400 uppercase tracking-wider">OM {{ ordre.reference_semo }}</p>
+              <h2 class="font-display font-bold text-gray-900 mt-0.5">{{ ordre.beneficiaire }}</h2>
+              <p class="text-sm text-gray-500 mt-1">
+                {{ ordre.mission.objet }} — {{ ordre.mission.destination }},
+                du {{ date(ordre.mission.date_depart) }} au {{ date(ordre.mission.date_retour) }} ({{ ordre.nb_jours }} j)
+              </p>
+            </div>
+            <button class="text-sm font-display font-semibold text-gray-500 hover:text-gray-700 shrink-0" @click="quitter">Quitter</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <div class="rounded-xl bg-gray-50 p-4">
+              <p class="text-xs font-display text-gray-500">Avance</p>
+              <p class="font-display font-bold text-gray-900 mt-1">{{ fmt(ordre.avance.montant) }} FCFA</p>
+              <p class="text-xs mt-1" :class="ordre.avance.paye ? 'text-anatt-600' : 'text-gray-400'">{{ ordre.avance.paye ? 'Versée' : 'Non encore versée' }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 p-4">
+              <p class="text-xs font-display text-gray-500">Reliquat</p>
+              <p class="font-display font-bold text-gray-900 mt-1">{{ fmt(ordre.reliquat.montant) }} FCFA</p>
+              <span v-if="suivi" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold" :class="suivi.classe">{{ suivi.libelle }}</span>
+            </div>
+          </div>
+          <p v-if="suivi" class="text-sm text-gray-600 mt-4">
+            {{ suivi.texte }}
+            <span v-if="ordre.telephone_fin && ordre.reliquat.statut !== 'SANS_RELIQUAT'">
+              Paiement sur votre numéro {{ ordre.operateur }} se terminant par {{ ordre.telephone_fin }}.
+            </span>
+          </p>
+        </section>
+
+        <!-- Accusé de réception -->
+        <section v-if="recu" class="bg-anatt-50 border border-anatt-100 rounded-2xl p-5 flex items-start gap-3" role="status">
+          <svg class="w-5 h-5 text-anatt-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div class="text-sm text-anatt-800">
+            <p class="font-display font-bold">Preuves bien reçues — dépôt {{ recu.depot }}</p>
+            <p class="mt-0.5">{{ recu.nb }} fichier(s) transmis à la comptabilité. Notez ce numéro : il identifie votre dépôt.</p>
+          </div>
+        </section>
+
+        <!-- 3. Dépôt -->
+        <section v-if="ordre.peut_deposer" class="bg-white rounded-2xl border border-gray-100 p-6">
+          <h2 class="font-display font-bold text-gray-900">Déposer une preuve</h2>
+          <p class="text-sm text-gray-500 mt-1">Attestation V-SEMO, compte rendu signé, photos… PDF, JPG ou PNG, 5 Mo maximum, jusqu’à 5 fichiers.</p>
+
+          <label
+            class="mt-4 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-2xl p-6 text-center cursor-pointer hover:border-anatt-400 hover:bg-anatt-50/40 transition-colors"
+            @dragover.prevent @drop.prevent="surDepot"
+          >
+            <svg class="w-8 h-8 text-anatt-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <span class="text-sm font-display font-semibold text-gray-700">Choisir des fichiers ou prendre une photo</span>
+            <span class="text-xs text-gray-400">ou glissez-les ici</span>
+            <input type="file" class="sr-only" multiple accept="application/pdf,image/jpeg,image/png" @change="surChoix">
+          </label>
+
+          <ul v-if="fichiers.length" class="mt-3 divide-y divide-gray-100 border border-gray-100 rounded-xl">
+            <li v-for="(f, i) in fichiers" :key="i" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+              <span class="truncate">{{ f.name }} <span class="text-gray-400">· {{ taille(f.size) }}</span></span>
+              <button class="text-red-600 text-xs font-display font-semibold shrink-0" @click="fichiers.splice(i, 1)">Retirer</button>
+            </li>
+          </ul>
+
+          <div class="grid sm:grid-cols-2 gap-4 mt-5">
+            <div class="sm:col-span-2">
+              <label for="ref-preuve" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Référence de l’attestation <span class="text-gray-400 font-normal">(facultatif)</span></label>
+              <input id="ref-preuve" v-model="refPreuve" maxlength="60" placeholder="ex. PDM-2026-342552145483"
+                     class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
+            </div>
+            <div>
+              <label for="date-real" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Date de réalisation</label>
+              <input id="date-real" v-model="dateRealisation" type="date"
+                     class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
+            </div>
+            <div>
+              <label for="lieu" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Lieu</label>
+              <input id="lieu" v-model="lieu" maxlength="250" placeholder="ex. Grand-Popo"
+                     class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
+            </div>
+          </div>
+
+          <label class="flex items-start gap-3 mt-5 text-sm text-gray-700">
+            <input v-model="certification" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-gray-300 text-anatt-500 focus:ring-anatt-500">
+            <span>Je certifie que ces documents sont authentiques et se rapportent à cette mission.</span>
+          </label>
+
+          <button :disabled="!peutEnvoyer" @click="envoyer"
+                  class="mt-5 w-full px-6 py-3 rounded-xl bg-anatt-500 text-white font-display font-bold text-sm hover:bg-anatt-600 shadow-[0_4px_12px_rgba(29,158,79,0.25)] transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            {{ chargement ? 'Envoi…' : 'Envoyer mes preuves' }}
+          </button>
+        </section>
+
+        <!-- 4. Suivi -->
+        <section v-if="ordre.preuves.length" class="bg-white rounded-2xl border border-gray-100 p-6">
+          <h2 class="font-display font-bold text-gray-900">Mes dépôts</h2>
+          <ul class="mt-3 divide-y divide-gray-100">
+            <li v-for="(p, i) in ordre.preuves" :key="i" class="py-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm text-gray-900 truncate">{{ p.nom }}</p>
+                  <p class="text-xs text-gray-400">{{ p.depot }} · {{ date(p.deposee_le) }}</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0"
+                      :class="p.statut === 'ACCEPTEE' ? 'bg-anatt-50 text-anatt-600' : p.statut === 'REFUSEE' ? 'bg-red-50 text-red-600' : 'bg-gold-50 text-gold-600'">
+                  {{ STATUT_PREUVE_LABELS[p.statut] }}
+                </span>
+              </div>
+              <p v-if="p.motif_refus" class="text-xs text-red-600 mt-1.5">Motif : {{ p.motif_refus }}</p>
+            </li>
+          </ul>
+        </section>
+      </template>
+    </main>
+
+    <footer class="mt-8">
+      <div class="flag-bar"></div>
+      <p class="text-center text-xs text-gray-400 py-4">
+        © {{ anneeCourante }} ANaTT — Agence Nationale des Transports Terrestres, République du Bénin
+      </p>
+    </footer>
+  </div>
+</template>

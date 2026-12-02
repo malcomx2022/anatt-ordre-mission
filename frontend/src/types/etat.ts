@@ -56,6 +56,29 @@ export interface EtatPaiement {
   prochaine_etape: ProchaineEtape
   /** true dès que le DG a validé : les fichiers de la tranche sont générables. */
   paiement_ouvert: boolean
+  /** État des reliquats : preuves jointes au tableau figé (bordereau A-1, A-2…). */
+  pieces?: PieceJointe[]
+  /** État des reliquats : bénéficiaires écartés faute de preuve acceptée. */
+  exclus?: BeneficiaireExclu[]
+}
+
+export interface PieceJointe {
+  annexe: string
+  preuve_id: number
+  mime: string
+  numero: string
+  beneficiaire: string
+  reference: string
+  date: string
+  nom: string
+  empreinte: string
+}
+
+export interface BeneficiaireExclu {
+  numero: string
+  beneficiaire: string
+  reliquat: string
+  reliquat_brut: number
 }
 
 /** Les deux documents d'une mission, tels que renvoyés par GET /missions/{id}/etat. */

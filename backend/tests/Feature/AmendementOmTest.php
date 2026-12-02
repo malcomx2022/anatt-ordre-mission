@@ -32,6 +32,8 @@ beforeEach(function () {
     ]);
     Versement::factory()->create(['ordre_mission_id' => $this->om->id, 'type' => 'AVANCE', 'montant' => 189000, 'statut' => 'EN_ATTENTE']);
     Versement::factory()->create(['ordre_mission_id' => $this->om->id, 'type' => 'RELIQUAT', 'montant' => 81000, 'statut' => 'EN_ATTENTE']);
+    // Preuves de mission : le reliquat n'est dû que sur preuve acceptée.
+    justifierReliquats($this->mission->id);
 });
 
 /** Poste un amendement sur l'OM du contexte. */

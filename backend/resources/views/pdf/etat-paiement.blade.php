@@ -43,6 +43,12 @@
         .flag-bar { height: 3px; margin-top: 10px;
             background: linear-gradient(90deg, #1D9E4F 0 33%, #D4A843 33% 66%, #CE1126 66% 100%); }
         .pied { margin-top: 4px; font-size: 6.5px; color: #9ca3af; text-align: center; }
+
+        .annexe { page-break-before: always; }
+        .sous-titre { font-size: 10px; font-weight: bold; color: #0F5C2E; text-transform: uppercase;
+            letter-spacing: 1px; margin: 8px 0 4px; }
+        .note { font-size: 7.5px; color: #4b5563; margin-bottom: 6px; }
+        .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 6.5px; }
     </style>
 </head>
 <body>
@@ -189,5 +195,60 @@
             @if($controle) · Contrôlé par {{ $controle['nom'] }} le {{ $controle['date'] }} @endif
         @endif
     </div>
+
+    {{-- État des reliquats : bordereau des preuves de mission jointes, puis les
+         bénéficiaires écartés faute de preuve acceptée (reliquat non signé). --}}
+    @if(! empty($pieces) || ! empty($exclus))
+        <div class="annexe">
+            <div class="titre">Preuves de mission — état {{ $libelle_tranche ?? '' }}{{ $numero ? ' N°'.$numero : '' }}</div>
+
+            @if(! empty($pieces))
+                <div class="sous-titre">Bordereau des pièces jointes</div>
+                <div class="note">Chaque reliquat de cet état est justifié par au moins une preuve de mission acceptée par la comptabilité. Les pièces suivent le présent état dans l'ordre de leur numéro.</div>
+                <table class="grille">
+                    <thead>
+                        <tr>
+                            <th>Annexe</th><th>N° OM</th><th>Bénéficiaire</th><th>Référence de la preuve</th>
+                            <th>Date</th><th>Fichier</th><th>Empreinte SHA-256</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pieces as $piece)
+                            <tr>
+                                <td class="ctr">{{ $piece['annexe'] }}</td>
+                                <td class="ctr">{{ $piece['numero'] }}</td>
+                                <td>{{ $piece['beneficiaire'] }}</td>
+                                <td>{{ $piece['reference'] }}</td>
+                                <td class="ctr">{{ $piece['date'] }}</td>
+                                <td>{{ $piece['nom'] }}</td>
+                                <td class="mono">{{ $piece['empreinte'] }}…</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if(! empty($exclus))
+                <div class="sous-titre">Bénéficiaires écartés faute de preuve acceptée</div>
+                <div class="note">Leur reliquat n'est ni arrêté ni payé par le présent état.</div>
+                <table class="grille">
+                    <thead>
+                        <tr><th>N° OM</th><th>Bénéficiaire</th><th>Reliquat en attente</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($exclus as $exclu)
+                            <tr>
+                                <td class="ctr">{{ $exclu['numero'] }}</td>
+                                <td>{{ $exclu['beneficiaire'] }}</td>
+                                <td class="num">{{ $exclu['reliquat'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            <div class="flag-bar"></div>
+        </div>
+    @endif
 </body>
 </html>

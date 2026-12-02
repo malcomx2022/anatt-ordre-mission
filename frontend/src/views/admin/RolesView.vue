@@ -63,6 +63,7 @@ const LIBELLES: Record<string, string> = {
   'paiements.consulter': 'Consulter les lots et versements',
   'paiements.generer': 'Générer les fichiers MTN / Moov',
   'paiements.confirmer': 'Confirmer un dépôt effectué',
+  'paiements.preuves': 'Vérifier les preuves de mission (reliquat)',
   'baremes.consulter': 'Consulter le barème',
   'baremes.modifier': 'Modifier le barème',
   'rapports.consulter': 'Consulter les rapports',

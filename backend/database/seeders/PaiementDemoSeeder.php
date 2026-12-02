@@ -2,12 +2,16 @@
 
 namespace Database\Seeders;
 
+use App\Models\OmPreuve;
+use App\Models\OrdreMission;
 use App\Models\User;
 use App\Services\Paiement\MoovFileGenerator;
 use App\Services\Paiement\MtnFileGenerator;
 use App\Support\Parametres;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -68,6 +72,8 @@ class PaiementDemoSeeder extends Seeder
 
         foreach ($missions as $m) {
             $missionId = $this->creerMissionEtOms($m);
+            // Reliquat dû sur preuve de mission acceptée (docs/preuves-mission.md).
+            $this->joindrePreuves($missionId, $finance);
 
             // Génération RÉELLE des fichiers (lot GENERE + versements GENERE) puis confirmation.
             $operateurs = DB::table('ordre_missions')
@@ -172,6 +178,36 @@ class PaiementDemoSeeder extends Seeder
     }
 
     /** Confirme un lot et ses versements (date_paiement = maintenant) sans notification. */
+    /**
+     * Une attestation acceptée par OM : sans elle, le reliquat ne serait pas
+     * payable. Fichier PDF réel sur le disque privé, consultable depuis l'app.
+     */
+    private function joindrePreuves(int $missionId, User $finance): void
+    {
+        foreach (OrdreMission::where('mission_id', $missionId)->get() as $om) {
+            $contenu = "%PDF-1.4\n% Attestation de mission - demonstration\n%%EOF\n";
+            $chemin = "preuves/{$missionId}/{$om->id}/".Str::uuid().'.pdf';
+            Storage::disk('local')->put($chemin, $contenu);
+
+            $preuve = OmPreuve::create([
+                'ordre_mission_id' => $om->id,
+                'depot' => 'DEP-DEMO',
+                'source' => OmPreuve::SOURCE_AGENT,
+                'statut' => OmPreuve::ACCEPTEE,
+                'nom_original' => "attestation-{$om->reference_semo}.pdf",
+                'chemin' => $chemin,
+                'mime' => 'application/pdf',
+                'taille' => strlen($contenu),
+                'empreinte' => hash('sha256', $contenu),
+                'reference' => 'PDM-DEMO-'.$om->reference_semo,
+                'verifiee_par' => $finance->id,
+                'verifiee_par_nom' => $finance->name,
+                'verifiee_le' => now(),
+            ]);
+            $preuve->update(['depot' => sprintf('DEP-%s-%05d', now()->format('Y'), $preuve->id)]);
+        }
+    }
+
     private function confirmerLot(int $lotId, int $financeId): void
     {
         $now = now();

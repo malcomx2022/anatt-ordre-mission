@@ -209,6 +209,26 @@ export const routes: RouteRecordRaw[] = [
   },
 
   // ── TAUX PER DIEM ──
+  // ── PREUVES DE MISSION (docs/preuves-mission.md) ──
+  {
+    path: '/preuves',
+    name: 'preuves',
+    component: () => import('@/views/preuves/PreuveListView.vue'),
+    meta: { auth: true, permission: 'paiements.preuves' },
+  },
+  {
+    path: '/preuves/:id',
+    name: 'preuve-verification',
+    component: () => import('@/views/preuves/PreuveVerificationView.vue'),
+    meta: { auth: true, permission: 'paiements.preuves' },
+  },
+  // Portail PUBLIC de l'agent (sans compte) : référence de l'OM + matricule.
+  {
+    path: '/preuve',
+    name: 'portail-preuve',
+    component: () => import('@/views/preuves/PortailPreuveView.vue'),
+  },
+
   {
     path: '/taux',
     name: 'taux',

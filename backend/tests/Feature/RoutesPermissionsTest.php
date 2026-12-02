@@ -31,6 +31,9 @@ const ROUTES_LIBRES = [
     'api/admin/parametres/part-avance', // information publique (taux d'avance)
     'api/admin/parametres/annee-fiscale', // information publique (exercice courant)
     'api/admin/parametres/application', // information publique (nom de l'application, opérateurs ouverts)
+    'api/portail/acces',              // public : portail des preuves de mission (référence d'OM + matricule)
+    'api/portail/ordre',              // public : jeton chiffré limité à l'OM de l'agent
+    'api/portail/preuves',            // public : dépôt de l'agent, même jeton
 ];
 
 /** URI => clés de permission exigées, pour toutes les routes de l'API. */

@@ -126,6 +126,59 @@ const get = (qui, chemin, o) => requete(qui, 'GET', chemin, o)
 const post = (qui, chemin, body, o = {}) => requete(qui, 'POST', chemin, { ...o, body: body ?? {} })
 const put = (qui, chemin, body, o = {}) => requete(qui, 'PUT', chemin, { ...o, body: body ?? {} })
 
+/** PDF minimal valide (en-tête %PDF-), pour les dépôts de preuves de mission. */
+const PDF_FACTICE = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n', 'latin1')
+
+/**
+ * Requête multipart (dépôt de fichiers). `champs` : valeurs texte ; `fichiers` : [{ nom, type, contenu }].
+ * Sur 429, attend la fenêtre suivante et rejoue (comme requete()).
+ */
+async function envoyerFormulaire(qui, chemin, champs = {}, fichiers = [], headers = {}) {
+  const jeton = qui ? (jetons[qui] ?? qui) : null
+  for (let essai = 0; ; essai++) {
+    const form = new FormData()
+    for (const [cle, valeur] of Object.entries(champs)) form.append(cle, String(valeur))
+    for (const f of fichiers) form.append('fichiers[]', new Blob([f.contenu], { type: f.type }), f.nom)
+    const rep = await fetch(`${API}/api${chemin}`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}), ...headers },
+      body: form,
+    })
+    if (rep.status === 429 && essai < 6) {
+      const attente = Math.max(1, parseInt(rep.headers.get('retry-after') || '60', 10)) + 1
+      console.log(`  ... limite de débit atteinte (POST ${chemin}) : attente de ${attente} s`)
+      await pause(attente * 1000)
+      continue
+    }
+    const text = await rep.text()
+    let json = null
+    try { json = JSON.parse(text) } catch { json = null }
+    return { status: rep.status, headers: rep.headers, type: rep.headers.get('content-type') || '', text, json }
+  }
+}
+
+/**
+ * Parcours de l'agent sur le portail public : identification (référence de l'OM + matricule),
+ * puis dépôt d'une attestation PDF. Renvoie { jeton, depot }.
+ */
+async function deposerPreuveAgent(referenceSemo, matricule, referencePreuve) {
+  const acces = await exiger(post(null, '/portail/acces', { reference_semo: referenceSemo, matricule }), `accès portail ${referenceSemo}`)
+  const jeton = acces.json.data.jeton
+  const depot = await exiger(envoyerFormulaire(null, '/portail/preuves',
+    { reference: referencePreuve, certification: '1' },
+    [{ nom: 'attestation-v-semo.pdf', type: 'application/pdf', contenu: PDF_FACTICE }],
+    { 'X-Jeton-Preuve': jeton }), `dépôt de preuve ${referenceSemo}`)
+  return { jeton, depot: depot.json.data.depot }
+}
+
+/** La comptabilité accepte toutes les preuves SOUMISES d'un OM (recherche par référence SEMO). */
+async function accepterPreuves(qui, referenceSemo) {
+  const file = await exiger(get(qui, `/preuves?statut=SOUMISE&search=${encodeURIComponent(referenceSemo)}`), `file des preuves ${referenceSemo}`)
+  const preuves = file.json.data.filter((p) => p.ordre_mission?.reference_semo === referenceSemo)
+  for (const p of preuves) await exiger(post(qui, `/preuves/${p.id}/accepter`), `acceptation de la preuve ${p.id}`)
+  return preuves.length
+}
+
 /** Exige un succès (2xx) sans compter de contrôle : étapes de préparation. */
 async function exiger(promesse, libelle) {
   const rep = await promesse
@@ -234,4 +287,5 @@ function terminer(titre) {
 module.exports = {
   API, COMPTES, jetons, pause, section, controle, egal, statut, refus, premierMotif, echec,
   requete, get, post, put, exiger, connecter, attendreApi, nomFichier, estPdf, lireXlsx, terminer,
+  PDF_FACTICE, envoyerFormulaire, deposerPreuveAgent, accepterPreuves,
 }
