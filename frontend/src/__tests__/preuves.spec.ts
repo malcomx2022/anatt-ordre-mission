@@ -211,6 +211,26 @@ describe('Comptabilité', () => {
     expect(w.text()).toContain('ANT-12345')
   })
 
+  it('affiche le motif d’une preuve refusée directement dans la liste', async () => {
+    file.mockResolvedValue({
+      page: {
+        items: [
+          { ...PREUVE, id: 7, statut: 'REFUSEE', motif_refus: 'Attestation au nom d’un autre agent.' },
+          { ...PREUVE, id: 8, statut: 'ACCEPTEE', motif_refus: null },
+        ],
+        meta: { current_page: 1, last_page: 1, per_page: 20, total: 2 },
+      },
+      compteurs: { soumises: 0, acceptees: 1, refusees: 1, om_sans_preuve: 1 },
+    })
+    const { default: View } = await import('../views/preuves/PreuveListView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+
+    const motifs = w.findAll('[data-test="motif-refus"]')
+    expect(motifs).toHaveLength(1)
+    expect(motifs[0]!.text()).toContain('Attestation au nom d’un autre agent.')
+  })
+
   it('accepte avec les informations corrigées, puis passe à la preuve suivante', async () => {
     detail.mockResolvedValue(PREUVE)
     accepter.mockResolvedValue({ ...PREUVE, statut: 'ACCEPTEE' })

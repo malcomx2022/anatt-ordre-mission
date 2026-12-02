@@ -164,6 +164,22 @@ it('ouvre la file de vérification à la comptabilité, pas au lecteur', functio
         ->assertJsonPath('compteurs.om_sans_preuve', 1);
 });
 
+it('trie la file à vérifier par ordre d’arrivée, les autres onglets du plus récent au plus ancien', function () {
+    $creer = fn (string $depot, string $statut, string $le) => OmPreuve::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'depot' => $depot, 'statut' => $statut, 'created_at' => $le,
+    ]);
+    $creer('DEP-2026-00001', OmPreuve::SOUMISE, '2026-11-20 08:00:00');
+    $creer('DEP-2026-00002', OmPreuve::REFUSEE, '2026-11-21 08:00:00');
+    $creer('DEP-2026-00003', OmPreuve::SOUMISE, '2026-11-22 08:00:00');
+    $creer('DEP-2026-00004', OmPreuve::REFUSEE, '2026-11-23 08:00:00');
+
+    $depots = fn (string $url) => collect($this->actingAs($this->finance)->getJson($url)->assertOk()->json('data'))->pluck('depot')->all();
+
+    expect($depots('/api/preuves?statut=SOUMISE'))->toBe(['DEP-2026-00001', 'DEP-2026-00003'])
+        ->and($depots('/api/preuves?statut=REFUSEE'))->toBe(['DEP-2026-00004', 'DEP-2026-00002'])
+        ->and($depots('/api/preuves'))->toBe(['DEP-2026-00004', 'DEP-2026-00003', 'DEP-2026-00002', 'DEP-2026-00001']);
+});
+
 it('dépose au guichet pour un agent sans smartphone', function () {
     $this->actingAs($this->finance)->post("/api/ordres/{$this->om->id}/preuves", [
         'fichiers' => [pdfFactice()],

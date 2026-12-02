@@ -9,12 +9,16 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
-### Portail agent : motif du refus en tête (02/12/2026)
+### Preuves : motif du refus visible, file triée par date (02/12/2026)
 
 - Quand le reliquat attend une preuve et que le dernier dépôt a été refusé, un encadré rouge reprend le
   **motif du dernier refus** et le numéro de dépôt juste sous le récapitulatif de l'OM, avant le formulaire
   de redépôt (il n'apparaissait qu'en bas de page, dans « Mes dépôts »). Masqué dès qu'une nouvelle preuve
-  est en vérification ou acceptée. Vitest 262.
+  est en vérification ou acceptée.
+- **File des preuves** (comptabilité) : le motif d'une preuve refusée s'affiche directement dans la liste, sous
+  le nom du fichier (texte complet au survol) ; tri du plus récent au plus ancien dans les onglets Acceptées,
+  Refusées et Toutes — l'onglet « À vérifier » reste dans l'ordre d'arrivée (premier déposé, premier vérifié).
+  Pest 738, Vitest 263.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

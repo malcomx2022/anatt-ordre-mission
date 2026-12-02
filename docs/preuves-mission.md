@@ -36,7 +36,7 @@ jamais exposés directement : l'API les sert après contrôle des droits (`om.co
 
 ## 3. Vérification (Finances › Preuves de mission)
 
-File des preuves `SOUMISE` → écran de vérification : aperçu du fichier (ouvrir, imprimer), rappel de l'OM,
+File des preuves (onglet « À vérifier » dans l'ordre d'arrivée ; Acceptées, Refusées et Toutes du plus récent au plus ancien, motif d'un refus affiché dans la liste) → écran de vérification : aperçu du fichier (ouvrir, imprimer), rappel de l'OM,
 **contrôles automatiques** :
 
 - **référence unique** : une même attestation ne justifie qu'un seul OM (refus si la référence est déjà
