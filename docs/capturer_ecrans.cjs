@@ -12,7 +12,8 @@
  *   que lit docs/generer_maquettes.py.
  *
  * Le script fait d'abord avancer la mission DEMO-CIRCUIT dans le circuit (récapitulatif, contrôle,
- * visa, validation DG, amendement en trop-perçu, génération d'un lot MTN) pour que chaque écran
+ * visa, validation DG, amendement en trop-perçu, génération d'un lot MTN, dépôt d'une preuve de mission
+ * par l'agent sur le portail public) pour que chaque écran
  * montre un état réaliste. À lancer sur une base fraîchement seedée : il n'est pas rejouable tel quel.
  */
 const fs = require('fs')
@@ -34,6 +35,25 @@ const COMPTES = {
 }
 
 const jetons = {}
+
+/** Attestation de mission fictive, rendue en PNG (l'aperçu d'une image s'affiche, pas celui d'un PDF sans écran). */
+async function imageAttestation(navigateur, reference, beneficiaire) {
+  const page = await navigateur.newPage({ viewport: { width: 620, height: 820 } })
+  await page.setContent(`<body style="margin:0;font:15px/1.6 Georgia,serif;color:#111;background:#fff">
+    <div style="height:6px;background:linear-gradient(90deg,#1D9E4F 33%,#D4A843 33% 66%,#CE1126 66%)"></div>
+    <div style="padding:48px 56px">
+      <div style="font:700 13px Arial;letter-spacing:.08em;color:#14713A">RÉPUBLIQUE DU BÉNIN — SEMO</div>
+      <h1 style="font:700 26px Arial;margin:28px 0 6px">Attestation de mission</h1>
+      <div style="color:#555">Référence PDM-2026-000142</div>
+      <p style="margin-top:36px">Nous attestons que <b>${beneficiaire}</b>, titulaire de l'ordre de mission
+      n° <b>${reference}</b>, a effectivement accompli la mission qui lui a été confiée.</p>
+      <p>Fait à Bohicon, le 30/11/2026.</p>
+      <div style="margin-top:80px;text-align:right">Le chef de service<br><i style="font-size:22px">signé</i></div>
+    </div></body>`)
+  const png = await page.screenshot({ type: 'png' })
+  await page.close()
+  return png
+}
 
 async function api(compte, methode, chemin, corps) {
   const rep = await fetch(`${API}/api${chemin}`, {
@@ -67,7 +87,7 @@ async function connecter(compte) {
 }
 
 /** Fait avancer la mission de démonstration pour peupler les écrans. */
-async function preparer() {
+async function preparer(navigateur) {
   for (const c of Object.keys(COMPTES)) await connecter(c)
 
   const missions = (await api('gestion', 'GET', '/missions?per_page=100')).data
@@ -103,10 +123,28 @@ async function preparer() {
     try { await api('gestion', 'POST', `/missions/${aTraiter.id}/etat/recapituler`, { tranche: 'AVANCE' }) } catch (e) { console.warn(e.message) }
   }
 
+  // Preuve de mission déposée par un agent sur le portail public (sans compte), laissée à vérifier.
+  const justifie = omDemo.find((o) => o.id !== reduit.id) ?? reduit
+  const detail = (await api('gestion', 'GET', `/ordres/${justifie.id}`)).data
+  const portail = { reference: detail.reference_semo, matricule: detail.agent.matricule }
+  const acces = await api('portail', 'POST', '/portail/acces', { reference_semo: portail.reference, matricule: portail.matricule })
+  const formulaire = new FormData()
+  const png = await imageAttestation(navigateur, portail.reference, `${detail.agent.nom} ${detail.agent.prenoms}`)
+  formulaire.append('fichiers[]', new Blob([png], { type: 'image/png' }), 'attestation-v-semo.png')
+  formulaire.append('reference', 'PDM-2026-000142')
+  formulaire.append('lieu', 'Bohicon')
+  formulaire.append('certification', '1')
+  const depot = await fetch(`${API}/api/portail/preuves`, {
+    method: 'POST', body: formulaire,
+    headers: { Accept: 'application/json', 'X-Jeton-Preuve': acces.data.jeton },
+  })
+  if (!depot.ok) throw new Error(`POST /portail/preuves → ${depot.status} ${await depot.text()}`)
+  const preuve = (await api('finance', 'GET', '/preuves?per_page=5')).data[0]
+
   const agent = (await api('superadmin', 'GET', '/agents?per_page=5')).data[0]
   const audit = (await api('superadmin', 'GET', '/audit?per_page=5')).data[0]
   const lecteur = (await api('superadmin', 'GET', '/admin/users?search=lecteur')).data[0]
-  return { demo: demo.id, om: reduit.id, agent: agent.id, audit: audit.id, user: lecteur.id }
+  return { demo: demo.id, om: reduit.id, agent: agent.id, audit: audit.id, user: lecteur.id, preuve: preuve.id, portail }
 }
 
 /** Écran de génération : sélectionne la mission de démonstration pour afficher l'aperçu et le lot. */
@@ -115,6 +153,16 @@ async function choisirMission(page) {
   await page.getByPlaceholder(/Rechercher une mission/).fill('Essai')
   await page.getByRole('listbox').getByRole('option').first().click()
   await page.waitForLoadState('networkidle')
+}
+
+/** Portail public : l'agent s'identifie (référence de l'OM + matricule) et voit le suivi de son reliquat. */
+function identifierAgent(portail) {
+  return async (page) => {
+    await page.fill('#ref-om', portail.reference)
+    await page.fill('#matricule', portail.matricule)
+    await page.locator('form button[type=submit]').first().click()
+    await page.waitForLoadState('networkidle')
+  }
 }
 
 /** Écrans capturés : [fichier, route, compte, action facultative avant la capture]. */
@@ -167,6 +215,9 @@ function ecrans(ids) {
     ['51_config_email', '/admin/email', 'superadmin'],
     ['52_sauvegardes', '/admin/sauvegardes', 'superadmin'],
     ['53_moov', '/paiements/moov', 'finance', choisirMission],
+    ['54_portail_preuve', '/preuve', null, identifierAgent(ids.portail)],
+    ['55_preuves_liste', '/preuves', 'finance'],
+    ['56_preuve_verification', `/preuves/${ids.preuve}`, 'finance'],
   ]
 }
 
@@ -181,12 +232,12 @@ async function nouveauContexte(navigateur, compte) {
 
 async function main() {
   fs.mkdirSync(SORTIE, { recursive: true })
-  const ids = await preparer()
   // LANG / LANGUAGE : sans eux, le Chromium sans écran ignore --lang pour les champs date (« mm/dd/yyyy »).
   const navigateur = await chromium.launch({
     args: ['--lang=fr-FR'],
     env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' },
   })
+  const ids = await preparer(navigateur)
   const index = []
 
   for (const [fichier, route, compte, action] of ecrans(ids)) {
@@ -216,7 +267,7 @@ async function main() {
     if (!polices) throw new Error(`${fichier} : polices Sora / DM Sans non chargées`)
     const cible = path.join(SORTIE, `${fichier}.jpg`)
     await page.screenshot({ path: cible, type: 'jpeg', quality: 80, fullPage: true })
-    index.push({ fichier, route, compte: compte ? COMPTES[compte][0] : null, url: page.url().replace(APP, '') })
+    index.push({ fichier, route, compte: compte ? COMPTES[compte][0] : (fichier.includes('portail') ? 'portail' : null), url: page.url().replace(APP, '') })
     console.log(`✓ ${fichier}  ${route}`)
     await contexte.close()
   }

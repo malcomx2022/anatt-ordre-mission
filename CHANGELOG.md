@@ -55,6 +55,11 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 - **Fiche agent : phrase d'aide complète** — sous le champ « Fiche agent » (création et « Modifier le compte »), la phrase
   annonce désormais les deux règles : ni contrôle, visa ou validation d'un état ou d'un OM dont la personne est
   bénéficiaire, ni génération ou confirmation d'un lot où elle est payée, ni constat de son propre recouvrement. Vitest 283.
+- **Galerie des écrans recapturée** (`docs/00_galerie_index.html`, 49 captures sur une base de démonstration neuve) : tous
+  les écrans reflètent l'état du 02/12/2026, et un module **Preuves de mission** s'ajoute avec trois pages — portail
+  agent (`54_portail_preuve`, identifié par référence d'OM + matricule, reliquat « en vérification »), file de vérification
+  (`55_preuves_liste`) et vérification d'une preuve (`56_preuve_verification`). `docs/capturer_ecrans.cjs` dépose pour cela
+  une attestation (image PNG rendue à la volée, dont l'aperçu s'affiche) sur le portail public.
 - **Documentation** : compteurs à jour — recette sur l'API réelle 297 contrôles (133 + 164, CI du 02/12/2026) dans
   CLAUDE.md, README.md et `scripts/recette/README.md` ; README : Pest 753 (81 fichiers), Vitest 283.
 - **Nouvel utilisateur** : titres de section accentués (« Rôle et permissions », « Sécurité du compte »).
