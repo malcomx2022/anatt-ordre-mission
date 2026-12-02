@@ -85,6 +85,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Portail public des preuves de mission : 10 requêtes/min par IP, contre
+        // le balayage des couples référence d'OM / matricule.
+        RateLimiter::for('portail', function (Request $request) {
+            return Limit::perMinute(10)->by('portail|'.$request->ip());
+        });
+
         // Rate limiting pour generation paiements: 5/min
         RateLimiter::for('paiement', function (Request $request) {
             return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());

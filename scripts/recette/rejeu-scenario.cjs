@@ -11,7 +11,7 @@
  */
 const {
   section, controle, egal, statut, refus, echec, get, post, put, exiger, connecter, attendreApi,
-  nomFichier, estPdf, lireXlsx, terminer, API,
+  nomFichier, estPdf, lireXlsx, terminer, API, deposerPreuveAgent, accepterPreuves,
 } = require('./lib.cjs')
 
 const OBJET = 'Dossiers de passation de marchés'
@@ -219,6 +219,21 @@ async function main() {
     'Ce lot est au statut « CONFIRME » : seul un lot généré peut être confirmé (régénérez-le si nécessaire).')
 
   // ── Bonus — reliquats ───────────────────────────────────────────────────
+  section('Bonus — preuves de mission : dépôt par les agents, vérification par la comptabilité')
+  refus('état des reliquats refusé tant qu\'aucune preuve n\'est acceptée',
+    await post('gestion', `/missions/${mission.id}/etat/recapituler`, { tranche: 'RELIQUAT' }),
+    "Aucun bénéficiaire n'a encore de preuve de mission acceptée : l'état des reliquats ne peut pas être établi. Vérifiez les preuves déposées (Finances › Preuves de mission).")
+  refus('portail : matricule erroné refusé sans dire si la référence existe',
+    await post(null, '/portail/acces', { reference_semo: AGENTS[0].ref, matricule: 'DEMO-9999' }),
+    "Référence de l'ordre de mission ou matricule incorrect.")
+  for (const a of AGENTS) {
+    const { jeton, depot } = await deposerPreuveAgent(a.ref, `DEMO-${a.ref.slice(-4)}`, `PDM-2026-${a.ref}`)
+    controle(`${a.nom} dépose son attestation (${depot})`, /^DEP-\d{4}-\d{5}$/.test(depot), depot)
+    const suivi = (await exiger(get(null, '/portail/ordre', { headers: { 'X-Jeton-Preuve': jeton } }), 'suivi')).json.data
+    egal(`  suivi de l'agent : reliquat ${ATTENDUS[a.ref].reliquat} en vérification`, [suivi.reliquat.montant, suivi.reliquat.statut], [ATTENDUS[a.ref].reliquat, 'EN_VERIFICATION'])
+  }
+  for (const a of AGENTS) egal(`preuve de ${a.nom} acceptée (finance@)`, await accepterPreuves('finance', a.ref), 1)
+
   section('Bonus — état des RELIQUATS, séparation des tâches, fichiers reliquat')
   const etatReliquat = statut('récapitulatif des reliquats établi', await post('gestion', `/missions/${mission.id}/etat/recapituler`, { tranche: 'RELIQUAT' }), 200).json.data
   egal('état des reliquats : BROUILLON, 4 bénéficiaires, 345 000', [etatReliquat.statut, etatReliquat.nb_beneficiaires, etatReliquat.montant_total], ['BROUILLON', 4, 345000])

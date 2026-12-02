@@ -6,6 +6,7 @@ use App\Models\OrdreMission;
 use App\Models\User;
 use App\Models\Versement;
 use Database\Seeders\BaremeSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
 
@@ -76,6 +77,15 @@ it('déroule le scénario complet SEMO 0541405636 jusqu’à l’état mensuel',
 
     // OM pas encore SOLDE (reliquat à venir).
     expect($omDada->fresh()->statut)->not->toBe('SOLDE');
+
+    // ── 2bis. Preuves de mission : dépôt au guichet puis acceptation (le reliquat n'est dû que sur preuve) ──
+    foreach ([$omDada, $omCav] as $om) {
+        $preuveId = $this->actingAs($this->admin)->post("/api/ordres/{$om->id}/preuves", [
+            'fichiers' => [UploadedFile::fake()->createWithContent('attestation.pdf', "%PDF-1.4\n%%EOF")],
+            'reference' => 'PDM-'.$om->reference_semo,
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.0.id');
+        $this->actingAs($this->admin)->postJson("/api/preuves/{$preuveId}/accepter")->assertOk();
+    }
 
     // ── 3. RELIQUAT : MTN + Moov, génération puis confirmation ──
     foreach (['MTN', 'MOOV'] as $op) {

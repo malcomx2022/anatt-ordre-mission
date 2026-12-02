@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\OmPreuve;
 use App\Models\OrdreMission;
 use App\Support\CategorieIndice;
+use Illuminate\Support\Collection;
 
 /**
  * Lignes du tableau de l'état de paiement, telles qu'elles sont imprimées.
@@ -42,6 +44,57 @@ class LignesEtatPaiement
             ->get();
 
         return $ordres->map(fn (OrdreMission $om) => self::ligne($om))->values()->all();
+    }
+
+    /**
+     * Le tableau d'une sélection d'OM (état des reliquats : les OM justifiés),
+     * chaque ligne portant ses preuves ACCEPTÉES (référence, date, empreinte du
+     * fichier) : la pièce jointe à l'état est identifiée dans le document figé.
+     *
+     * @param  Collection<int,OrdreMission>  $ordres
+     * @return list<array<string,mixed>>
+     */
+    public static function pourOrdres(Collection $ordres, bool $avecPreuves = false): array
+    {
+        $ordres = $ordres->sortBy('id')->values();
+        $ordres->loadMissing($avecPreuves ? ['agent', 'preuves'] : ['agent']);
+
+        return $ordres->map(function (OrdreMission $om) use ($avecPreuves) {
+            $ligne = self::ligne($om);
+
+            if ($avecPreuves) {
+                $ligne['preuves'] = $om->preuves
+                    ->where('statut', OmPreuve::ACCEPTEE)
+                    ->sortBy('id')
+                    ->map(fn (OmPreuve $p) => [
+                        'id' => $p->id,
+                        'reference' => $p->reference,
+                        'date_realisation' => $p->date_realisation?->format('Y-m-d'),
+                        'mime' => $p->mime,
+                        'nom' => $p->nom_original,
+                        'empreinte' => $p->empreinte,
+                    ])->values()->all();
+            }
+
+            return $ligne;
+        })->all();
+    }
+
+    /**
+     * Bénéficiaire écarté de l'état des reliquats faute de preuve acceptée.
+     *
+     * @return array<string,mixed>
+     */
+    public static function exclu(OrdreMission $om): array
+    {
+        $agent = $om->agent;
+
+        return [
+            'numero' => $om->reference_semo,
+            'beneficiaire' => $agent ? trim("{$agent->nom} {$agent->prenoms}") : '—',
+            'reliquat' => self::fmt((int) $om->reliquat),
+            'reliquat_brut' => (int) $om->reliquat,
+        ];
     }
 
     /** @return array<string,mixed> */

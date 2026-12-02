@@ -228,8 +228,13 @@ dans l'état mensuel (`Rapports › Mensuel`), y compris juste après minuit le 
 > l'écran affiche une barre de progression puis télécharge le fichier tout seul.
 
 ### Bonus — le reliquat (30 %)
-Le reliquat vient **après** l'avance. Une fois l'état des avances **VALIDÉ** :
+Le reliquat vient **après** l'avance, et **sur preuve de mission** (cf. `docs/preuves-mission.md`).
+Une fois l'état des avances **VALIDÉ** :
 
+0. **Preuves** — chaque agent ouvre le portail public `/preuve` (sans compte), saisit la référence de son
+   OM et son **matricule**, dépose son attestation (PDF ou photo) et reçoit un numéro `DEP-…`.
+   `finance@` — *Finances › Preuves de mission* : ouvrir chaque preuve, vérifier, **Accepter**.
+   Sans preuve acceptée, l'agent est exclu de l'état des reliquats et de ses fichiers.
 1. `gestion@` — sur l'écran de l'état, tranche **Reliquats** (l'onglet n'est débloqué qu'à ce
    moment) → **« Établir le récapitulatif des reliquats »** → **BROUILLON**.
 2. Rejouer le circuit **contrôle → visa DAF → validation DG** (`controle@` → `daf@`

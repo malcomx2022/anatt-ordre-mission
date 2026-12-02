@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\EtatPaiement;
 use App\Models\LotPaiement;
 use App\Models\Mission;
+use App\Models\OmPreuve;
 use App\Models\OrdreMission;
 use App\Models\User;
 use App\Models\Versement;
@@ -55,8 +57,34 @@ class LotPaiementService
             'operateur_actif' => Parametres::operateurActif($operateur),
             'nb_lignes' => $lignes->count(),
             'total' => (int) $lignes->sum('montant'),
+            // Reliquats retenus faute de preuve de mission acceptée (ou acceptée
+            // après la signature de l'état des reliquats). Cf. docs/preuves-mission.md.
+            'sans_preuve' => $tranche === 'RELIQUAT' ? $this->reliquatsSansPreuve($missionId, $operateur) : 0,
             'beneficiaires' => $lignes,
         ];
+    }
+
+    /**
+     * Reliquats à payer de la mission × opérateur que le verrou des preuves
+     * retient : OM vivant, reliquat positif non réglé, mais non justifié.
+     */
+    private function reliquatsSansPreuve(int $missionId, string $operateur): int
+    {
+        $etat = EtatPaiement::where('mission_id', $missionId)
+            ->where('tranche', EtatPaiement::TRANCHE_RELIQUAT)
+            ->first();
+        $references = $etat?->referencesOm();
+
+        return Versement::where('type', 'RELIQUAT')
+            ->where('operateur', $operateur)
+            ->whereIn('statut', ['EN_ATTENTE', 'GENERE'])
+            ->where('montant', '>', 0)
+            ->whereHas('ordreMission', fn ($q) => $q->where('mission_id', $missionId)
+                ->whereNotIn('statut', ['REJETE', 'ANNULE'])
+                ->where(fn ($qq) => $qq
+                    ->whereDoesntHave('preuves', fn ($p) => $p->where('statut', OmPreuve::ACCEPTEE))
+                    ->when($references !== null, fn ($w) => $w->orWhereNotIn('reference_semo', $references))))
+            ->count();
     }
 
     /**

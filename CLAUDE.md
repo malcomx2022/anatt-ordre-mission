@@ -65,6 +65,15 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
     trop-perçu — passe à `SOLDE`, à la confirmation d'un lot comme au constat d'un recouvrement
     (`OrdreMission::solderSiRegle`, aussi après un amendement qui ramène le reliquat à 0). Une tranche nulle — part d'avance à 0 ou 100 % — n'entre dans aucun fichier et
     ne le retient pas. Un OM exonéré (montant nul) est soldé dès sa validation, dans les deux circuits.
+- **Preuves de mission (condition du reliquat)** : un reliquat n'est payable qu'avec au moins **une preuve `ACCEPTEE`**
+  (attestation V-SEMO, compte rendu, photos) — l'avance n'est jamais concernée. L'agent dépose lui-même sur le
+  **portail public** `/preuve` (référence de l'OM + **matricule**, sans compte ; jeton chiffré 2 h, `X-Jeton-Preuve`,
+  throttle `portail` 10/min/IP) ; la comptabilité dépose au guichet (fiche OM) et vérifie (`paiements.preuves`,
+  écran *Preuves de mission*). `Versement::scopeEligiblesLot` exige la preuve acceptée **et**, si la mission a un état
+  des reliquats, la présence de l'OM dans ses `lignes`. L'état des reliquats ne retient que les OM justifiés (autres en
+  `exclus`), se recale à chaque acceptation en brouillon, joint le bordereau des pièces (A-1…) ; preuves **figées** dès
+  le contrôle de l'état. Fichiers privés (`storage/app/private/preuves/`), type vérifié sur le contenu, SHA-256.
+  Référence : `docs/preuves-mission.md`.
 - **États de paiement PAR TRANCHE** — une mission porte **DEUX états**, chacun avec son circuit complet
   (récapitulatif → `BROUILLON` → `CONTROLE` → `VISA_DAF` → `VALIDE` ; rejet motivé possible à chaque étape) :
   1. **État des AVANCES** (Σ avances des OM) : sa validation finale par le DG fait passer les OM à `VALIDE`
@@ -121,13 +130,13 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
 | `SUPER_ADMIN` | Accès **total** (Gate::before). Seul à gérer les super admins et les paramètres système. Créé au seed. |
 | `ADMIN` | Utilisateurs (sauf super admins), référentiels, barème, audit ; supervise sans exécuter les paiements |
 | `GESTIONNAIRE_OM` | Retranscrit/gère missions, OM et agents (`om.retranscrire`, `personnel.gerer`) |
-| `AGENT_FINANCIER` | Génère les fichiers MTN/Moov et confirme les paiements (`paiements.generer/confirmer`) |
+| `AGENT_FINANCIER` | Génère les fichiers MTN/Moov, confirme les paiements, vérifie les preuves de mission (`paiements.generer/confirmer/preuves`) |
 | `CONTROLEUR` | Étape 1 du circuit : contrôle de conformité de l'état (`om.valider`) ; consulte paiements et audit |
 | `DAF` | Étape 2 du circuit : appose le visa « Vu » sur l'état de paiement (`om.viser`) ; consulte paiements et audit |
 | `DG` | Étape 3 et dernière : validation finale de l'état, ouvre le paiement (`om.approuver`) ; consulte paiements et audit |
 | `LECTEUR` | Lecture seule (dashboard, OM, rapports) |
 
-Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `om.consulter|retranscrire|valider|numeroter|viser|approuver|rejeter` · `paiements.consulter|generer|confirmer` · `baremes.consulter|modifier` · `rapports.consulter` · `audit.consulter` · `utilisateurs.gerer` · `superadmins.gerer` · `parametres.gerer` · `roles.gerer`.
+Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `om.consulter|retranscrire|valider|numeroter|viser|approuver|rejeter` · `paiements.consulter|generer|confirmer|preuves` · `baremes.consulter|modifier` · `rapports.consulter` · `audit.consulter` · `utilisateurs.gerer` · `superadmins.gerer` · `parametres.gerer` · `roles.gerer`.
 
 > **RBAC flexible — matrice éditable à chaud.** La matrice rôle → permissions est
 > personnalisable depuis l'écran **Matrice des permissions** (`/admin/roles`) sans
@@ -182,7 +191,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (249 tests, 49 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (260 tests, 50 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -195,7 +204,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (716 tests, 79 fichiers : 707 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (737 tests, 80 fichiers : 728 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps
@@ -532,6 +541,17 @@ Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 27/10/
 | PAY-04 | `views/paiements/PaiementStatutView.vue` | `/paiements/statuts` | Synthèse des versements par opérateur/statut |
 | PAY-05 | `views/paiements/PaiementReconciliationView.vue` | `/paiements/reconciliation` | Info : modèle manuel, aucun réimport (cycle de confirmation) |
 | PAY-06 | `views/paiements/PaiementHistoriqueView.vue` | `/paiements/historique` | Historique des versements confirmés par période |
+
+### Module PREUVES DE MISSION (3 écrans, ajoutés le 02/12/2026)
+
+| ID | Fichier Vue | Route | Description |
+|----|-------------|-------|-------------|
+| PRV-01 | `views/preuves/PortailPreuveView.vue` | `/preuve` | **Public** : l'agent s'identifie (référence OM + matricule), dépose ses preuves, suit son reliquat |
+| PRV-02 | `views/preuves/PreuveListView.vue` | `/preuves` | File de vérification (compteurs, filtres, recherche) — `paiements.preuves` |
+| PRV-03 | `views/preuves/PreuveVerificationView.vue` | `/preuves/:id` | Aperçu, contrôles automatiques, accepter / refuser / supprimer |
+
+Composants : `components/preuves/` (`PreuveApercu`, `PreuvesOrdre` sur la fiche OM, `EtatPreuves` sur l'état des
+reliquats avec « Imprimer l'état + preuves » via `utils/dossierPreuves.ts`, pdf-lib 1.17.1 chargé à la demande).
 
 ### Module TAUX PER DIEM (2 écrans)
 
@@ -941,6 +961,21 @@ POST   /api/paiements/regularisations/:versement/recouvrer → A_RECOUVRER → R
 > Idempotence : un versement CONFIRME n'est jamais réinclus. Aucun réimport, aucune API opérateur.
 > **Régularisations** : un trop-perçu (reliquat négatif après amendement) ne part jamais en Mobile Money ;
 > il est récupéré par retenue sur salaire (hors application). Cf. règle « Amendement d'un OM » et `docs/amendement-om.md`.
+
+### Preuves de mission (cf. `docs/preuves-mission.md`)
+```
+POST   /api/portail/acces                 → PUBLIC : { reference_semo, matricule } → { jeton } (throttle portail)
+GET    /api/portail/ordre                 → PUBLIC (X-Jeton-Preuve) : OM, avance, reliquat + suivi, dépôts
+POST   /api/portail/preuves               → PUBLIC (X-Jeton-Preuve) : multipart fichiers[] (≤ 5, PDF/JPG/PNG ≤ 5 Mo), certification
+GET    /api/ordres/:id/preuves            → Preuves d'un OM + suivi du reliquat (om.consulter)
+GET    /api/preuves/:id/fichier           → Fichier (inline, visualiser / imprimer) (om.consulter)
+GET    /api/preuves                       → File de vérification (statut, search) + compteurs (paiements.preuves)
+GET    /api/preuves/:id                   → Détail + contrôles automatiques (paiements.preuves)
+POST   /api/ordres/:id/preuves            → Dépôt au guichet (paiements.preuves)
+POST   /api/preuves/:id/accepter          → SOUMISE → ACCEPTEE (référence unique, date, lieu) (paiements.preuves)
+POST   /api/preuves/:id/refuser           → → REFUSEE (motif ≥ 10 car.) (paiements.preuves)
+DELETE /api/preuves/:id                   → Supprime (refusé si figée par l'état des reliquats contrôlé) (paiements.preuves)
+```
 
 ### Barème (per diem)
 ```

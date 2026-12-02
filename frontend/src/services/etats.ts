@@ -100,6 +100,13 @@ export const etatsService = {
    * État général consolidé (avances + reliquats) : le document de clôture,
    * servi par le backend une fois les DEUX tranches validées (422 sinon).
    */
+  /** PDF de l'état d'une tranche, en Blob (dossier imprimable « état + preuves »). */
+  async pdf(missionId: number, tranche: TrancheEtat = 'AVANCE'): Promise<Blob> {
+    const res = await api.get(`/api/missions/${missionId}/etat/telecharger`, { params: { tranche }, responseType: 'blob' })
+    await assertValidBlobResponse(res)
+    return res.data as Blob
+  },
+
   async telechargerFinal(missionId: number): Promise<void> {
     const res = await api.get(`/api/missions/${missionId}/etat/final`, { responseType: 'blob' })
     await assertValidBlobResponse(res)

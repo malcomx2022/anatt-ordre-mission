@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\EtatPaiementController;
 use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaiementController;
+use App\Http\Controllers\Api\PortailPreuveController;
+use App\Http\Controllers\Api\PreuveController;
 use App\Http\Controllers\Api\RapportController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SettingsController;
@@ -31,6 +33,15 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
     Route::post('mot-de-passe/email', [AuthController::class, 'sendResetLink']);
     Route::post('mot-de-passe/reset', [AuthController::class, 'resetPassword']);
+});
+
+// ── Portail PUBLIC des preuves de mission (agents, sans compte) ──
+// Identification par référence d'OM + matricule → jeton chiffré limité à cet OM
+// (en-tête X-Jeton-Preuve). Cf. docs/preuves-mission.md.
+Route::prefix('portail')->middleware('throttle:portail')->group(function () {
+    Route::post('acces', [PortailPreuveController::class, 'acces']);
+    Route::get('ordre', [PortailPreuveController::class, 'ordre']);
+    Route::post('preuves', [PortailPreuveController::class, 'deposer']);
 });
 
 // ── Routes protégées par Sanctum + rate limiting global ──
@@ -74,6 +85,20 @@ Route::middleware(['auth:sanctum', 'throttle:api', ForcePasswordChange::class])-
         // Épreuve filigranée, consultable avant toute validation.
         Route::get('ordres/{ordre}/pdf/brouillon', [MissionController::class, 'pdfBrouillon']);
         Route::get('ordres/{ordre}/historique', [MissionController::class, 'historique']);
+        // Preuves de mission d'un OM : liste, détail, fichier (visualiser / imprimer).
+        Route::get('ordres/{ordre}/preuves', [PreuveController::class, 'pourOrdre']);
+        Route::get('preuves/{preuve}/fichier', [PreuveController::class, 'fichier']);
+    });
+
+    // Preuves de mission : file de vérification et décisions de la comptabilité.
+    // Une preuve ACCEPTEE conditionne le paiement du reliquat.
+    Route::middleware('permission:paiements.preuves')->group(function () {
+        Route::get('preuves', [PreuveController::class, 'index']);
+        Route::get('preuves/{preuve}', [PreuveController::class, 'show']);
+        Route::post('ordres/{ordre}/preuves', [PreuveController::class, 'store']);
+        Route::post('preuves/{preuve}/accepter', [PreuveController::class, 'accepter']);
+        Route::post('preuves/{preuve}/refuser', [PreuveController::class, 'refuser']);
+        Route::delete('preuves/{preuve}', [PreuveController::class, 'destroy']);
     });
 
     // Missions (retranscription SEMO : 1 mission + N OM)

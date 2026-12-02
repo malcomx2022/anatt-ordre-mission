@@ -125,6 +125,21 @@ class OrdreMission extends Model
         }
     }
 
+    /** Preuves de mission (conditionnent le paiement du reliquat). */
+    public function preuves(): HasMany
+    {
+        return $this->hasMany(OmPreuve::class);
+    }
+
+    /**
+     * OM dont le reliquat est justifié : au moins une preuve ACCEPTEE.
+     * Cf. docs/preuves-mission.md.
+     */
+    public function scopeJustifies(Builder $query): Builder
+    {
+        return $query->whereHas('preuves', fn (Builder $p) => $p->where('statut', OmPreuve::ACCEPTEE));
+    }
+
     /** Journal des amendements (rallonge / réduction des jours facturés). */
     public function amendements(): HasMany
     {

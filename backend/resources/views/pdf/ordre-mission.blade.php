@@ -214,6 +214,16 @@
         @endforeach
     </table>
 
+    @if(! empty($lien_preuve))
+        {{-- Le reliquat n'est payé que sur preuve de mission acceptée. --}}
+        <div style="margin-top:14px; padding:8px 10px; border:1px solid #86DFA6; background:#EDFAF2; font-size:9px; color:#0A3D1F;">
+            <strong>Preuve de mission — paiement du reliquat.</strong>
+            Au retour de mission, déposez votre attestation (PDF ou photo) sur
+            <strong>{{ $lien_preuve }}</strong> avec la référence <strong>{{ $reference_semo }}</strong> et votre matricule.
+            Le reliquat n'est payé qu'après acceptation de la preuve par la comptabilité.
+        </div>
+    @endif
+
     <div class="flag-bar" style="margin-top:20px"></div>
     <div class="footer">
         @if($brouillon)

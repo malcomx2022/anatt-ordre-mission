@@ -26,7 +26,8 @@ info:
 
     **Limites de débit** (429) : `login` 5/min (IP et e-mail) sur les routes publiques
     `auth/*` ; `api` 60/min par utilisateur ; `paiement` 5/min (génération, erreur,
-    confirmation, recouvrement) ; `export` 10/min (exports de rapports).
+    confirmation, recouvrement) ; `export` 10/min (exports de rapports) ; `portail` 10/min
+    par IP (portail public de dépôt des preuves de mission).
 
     **Enveloppe** : réponse `{ data, message? }` ; listes paginées
     `{ data[], links, meta }` (format Laravel) sauf mention contraire. `per_page`
@@ -68,6 +69,10 @@ tags:
     description: Circuit canonique par tranche (avances puis reliquats) — contrôle, visa DAF, validation DG
   - name: Paiements
     description: Lots de paiement (génération des fichiers, confirmation), suivi, régularisations
+  - name: Preuves de mission
+    description: Justificatifs du reliquat (attestation V-SEMO…) — vérification par la comptabilité
+  - name: Portail agent
+    description: Dépôt PUBLIC des preuves par l'agent (référence de l'OM + matricule, sans compte)
   - name: Barème
     description: Barème officiel du per diem (catégorie × zone × type de prise en charge)
   - name: Rapports
@@ -153,6 +158,18 @@ components:
       in: path
       required: true
       description: Code du rôle (ex. `CONTROLEUR`, ou code d'un rôle personnalisé).
+      schema: { type: string }
+    preuve:
+      name: preuve
+      in: path
+      required: true
+      description: Identifiant de la preuve de mission.
+      schema: { type: integer }
+    jetonPreuve:
+      name: X-Jeton-Preuve
+      in: header
+      required: true
+      description: Jeton chiffré remis par `POST /portail/acces` (2 h, limité à un OM).
       schema: { type: string }
     notification:
       name: notification
@@ -248,6 +265,7 @@ components:
         - paiements.consulter
         - paiements.generer
         - paiements.confirmer
+        - paiements.preuves
         - baremes.consulter
         - baremes.modifier
         - rapports.consulter
@@ -536,6 +554,137 @@ components:
         commentaire_rejet: { type: string, nullable: true }
         prochaine_etape: { type: string, nullable: true, enum: [CONTROLE, VISA_DAF, VALIDATION_DG, null] }
         paiement_ouvert: { type: boolean, description: "Vrai quand l'état est VALIDE." }
+        pieces:
+          type: array
+          description: "État des RELIQUATS seulement (détail, pas la file `GET /etats`) : preuves de mission jointes au tableau figé, numérotées comme au bordereau du PDF (docs/preuves-mission.md)."
+          items: { $ref: '#/components/schemas/PieceJointe' }
+        exclus:
+          type: array
+          description: "État des RELIQUATS seulement : bénéficiaires écartés faute de preuve acceptée (non payés par cet état)."
+          items:
+            type: object
+            properties:
+              numero: { type: string, description: "Référence SEMO de l'OM." }
+              beneficiaire: { type: string }
+              reliquat: { type: string, description: "Montant formaté." }
+              reliquat_brut: { type: integer }
+
+    PieceJointe:
+      type: object
+      properties:
+        annexe: { type: string, example: A-1 }
+        preuve_id: { type: integer }
+        mime: { type: string }
+        numero: { type: string, description: "Référence SEMO de l'OM." }
+        beneficiaire: { type: string }
+        reference: { type: string, description: "Référence de la preuve (« — » si absente)." }
+        date: { type: string, description: "Date de réalisation (jj/mm/aaaa) ou « — »." }
+        nom: { type: string }
+        empreinte: { type: string, description: "16 premiers caractères du SHA-256." }
+
+    StatutPreuve:
+      type: string
+      enum: [SOUMISE, ACCEPTEE, REFUSEE]
+
+    Preuve:
+      type: object
+      properties:
+        id: { type: integer }
+        ordre_mission_id: { type: integer }
+        depot: { type: string, description: "Numéro du dépôt (DEP-aaaa-nnnnn), commun aux fichiers déposés ensemble." }
+        source: { type: string, enum: [AGENT, GUICHET] }
+        statut: { $ref: '#/components/schemas/StatutPreuve' }
+        nom: { type: string }
+        mime: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        taille: { type: integer, description: Octets. }
+        empreinte: { type: string, description: SHA-256 du fichier. }
+        reference: { type: string, nullable: true }
+        date_realisation: { type: string, format: date, nullable: true }
+        lieu: { type: string, nullable: true }
+        motif_refus: { type: string, nullable: true }
+        verifiee_par_nom: { type: string, nullable: true }
+        verifiee_le: { type: string, format: date-time, nullable: true }
+        deposee_le: { type: string, format: date-time }
+        figee: { type: boolean, description: "Vrai si l'état des reliquats qui la porte est en signature ou validé : ni refus ni suppression." }
+        ordre_mission:
+          type: object
+          nullable: true
+          description: Présent dans la file, le détail et les décisions.
+          properties:
+            id: { type: integer }
+            reference_semo: { type: string }
+            statut: { $ref: '#/components/schemas/StatutOm' }
+            reliquat: { type: integer }
+            beneficiaire: { type: string, nullable: true }
+            matricule: { type: string, nullable: true }
+            role: { type: string, enum: [PARTICIPANT, CAV] }
+        mission:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            objet: { type: string }
+            destination: { type: string }
+            date_depart: { type: string, format: date, nullable: true }
+            date_retour: { type: string, format: date, nullable: true }
+        controles:
+          type: array
+          description: "Détail seulement : contrôles automatiques (référence unique, date dans la période)."
+          items:
+            type: object
+            properties:
+              cle: { type: string, enum: [reference_unique, date_periode] }
+              ok: { type: boolean, nullable: true }
+              libelle: { type: string }
+              detail: { type: string }
+        autres:
+          type: array
+          description: Détail seulement — autres pièces du même OM.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              nom: { type: string }
+              mime: { type: string }
+              statut: { $ref: '#/components/schemas/StatutPreuve' }
+
+    PortailOrdre:
+      type: object
+      description: Ce que l'agent voit de SON OM — numéro Mobile Money masqué, aucune donnée d'un autre bénéficiaire.
+      properties:
+        reference_semo: { type: string }
+        beneficiaire: { type: string, nullable: true }
+        mission:
+          type: object
+          properties:
+            objet: { type: string, nullable: true }
+            destination: { type: string, nullable: true }
+            date_depart: { type: string, format: date, nullable: true }
+            date_retour: { type: string, format: date, nullable: true }
+        nb_jours: { type: integer }
+        avance:
+          type: object
+          properties:
+            montant: { type: integer }
+            paye: { type: boolean }
+        reliquat:
+          type: object
+          properties:
+            montant: { type: integer }
+            statut: { type: string, enum: [SANS_RELIQUAT, PAYE, JUSTIFIE, EN_VERIFICATION, A_JUSTIFIER] }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        telephone_fin: { type: string, nullable: true, description: "4 derniers chiffres." }
+        peut_deposer: { type: boolean }
+        preuves:
+          type: array
+          items:
+            type: object
+            properties:
+              depot: { type: string }
+              nom: { type: string }
+              statut: { $ref: '#/components/schemas/StatutPreuve' }
+              motif_refus: { type: string, nullable: true }
+              deposee_le: { type: string, format: date-time }
 
     LotPaiement:
       type: object
@@ -568,6 +717,7 @@ components:
         operateur_actif: { type: boolean, description: "Faux si l'opérateur est désactivé (Paramètres › Paiements) : aperçu possible, génération refusée." }
         nb_lignes: { type: integer }
         total: { type: integer }
+        sans_preuve: { type: integer, description: "Tranche RELIQUAT seulement : reliquats en attente retenus faute de preuve acceptée (ou absents de l'état des reliquats signé)." }
         beneficiaires:
           type: array
           items:
@@ -1636,7 +1786,7 @@ paths:
     get:
       tags: [Paiements]
       summary: Bénéficiaires éligibles d'un lot
-      description: Périmètre `Versement::scopeEligiblesLot` — état de la tranche VALIDE (ou OM VALIDE pour une mission sans état), montant > 0, jamais un versement CONFIRME ni porté par un lot CONFIRME.
+      description: Périmètre `Versement::scopeEligiblesLot` — état de la tranche VALIDE (ou OM VALIDE pour une mission sans état), montant > 0, jamais un versement CONFIRME ni porté par un lot CONFIRME. RELIQUAT — l'OM doit avoir une preuve de mission ACCEPTEE et, si la mission a un état des reliquats, figurer dans son tableau figé.
       x-permission: paiements.consulter
       parameters:
         - { name: mission_id, in: query, required: true, schema: { type: integer } }
@@ -1886,6 +2036,290 @@ paths:
                     properties:
                       versement_id: { type: integer }
                       statut: { type: string, enum: [RECOUVRE] }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # ───────────────────────────── Preuves de mission ─────────────────────────────
+  /preuves:
+    get:
+      tags: [Preuves de mission]
+      summary: File de vérification des preuves
+      description: Les SOUMISES d'abord, puis par ancienneté. Paginateur « à plat » + compteurs globaux.
+      x-permission: paiements.preuves
+      parameters:
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutPreuve' } }
+        - { name: mission_id, in: query, schema: { type: integer } }
+        - { name: search, in: query, description: "Référence de preuve, n° de dépôt, référence SEMO, nom ou matricule.", schema: { type: string } }
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/perPage20' }
+      responses:
+        '200':
+          description: File paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Preuve' } }
+                  current_page: { type: integer }
+                  last_page: { type: integer }
+                  first_page_url: { type: string }
+                  from: { type: integer, nullable: true }
+                  last_page_url: { type: string }
+                  links: { type: array, items: { $ref: '#/components/schemas/PaginationLien' } }
+                  next_page_url: { type: string, nullable: true }
+                  path: { type: string }
+                  per_page: { type: integer }
+                  prev_page_url: { type: string, nullable: true }
+                  to: { type: integer, nullable: true }
+                  total: { type: integer }
+                  compteurs:
+                    type: object
+                    properties:
+                      soumises: { type: integer }
+                      acceptees: { type: integer }
+                      refusees: { type: integer }
+                      om_sans_preuve: { type: integer, description: "OM au reliquat positif, non payé, sans preuve acceptée." }
+
+  /preuves/{preuve}:
+    get:
+      tags: [Preuves de mission]
+      summary: Détail d'une preuve et contrôles automatiques
+      x-permission: paiements.preuves
+      parameters: [{ $ref: '#/components/parameters/preuve' }]
+      responses:
+        '200':
+          description: Preuve
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Preuve' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Preuves de mission]
+      summary: Supprimer une preuve (dépôt erroné)
+      description: Refusé (422) si la preuve est figée par un état des reliquats en signature ou validé. Audit `PREUVE_SUPPRIMEE`.
+      x-permission: paiements.preuves
+      parameters: [{ $ref: '#/components/parameters/preuve' }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /preuves/{preuve}/fichier:
+    get:
+      tags: [Preuves de mission]
+      summary: Fichier de la preuve, servi en ligne (visualiser, imprimer)
+      x-permission: om.consulter
+      parameters: [{ $ref: '#/components/parameters/preuve' }]
+      responses:
+        '200':
+          description: "PDF ou photo (`Content-Disposition: inline`)"
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /preuves/{preuve}/accepter:
+    post:
+      tags: [Preuves de mission]
+      summary: Accepter une preuve — le reliquat de l'OM devient justifié
+      description: Depuis SOUMISE ou REFUSEE. Référence, date et lieu peuvent être complétés ou corrigés ; une même référence ne justifie qu'un OM. L'état des reliquats en brouillon est recalé. Audit `PREUVE_ACCEPTEE`.
+      x-permission: paiements.preuves
+      parameters: [{ $ref: '#/components/parameters/preuve' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference: { type: string, nullable: true, maxLength: 60 }
+                date_realisation: { type: string, format: date, nullable: true }
+                lieu: { type: string, nullable: true, maxLength: 250 }
+      responses:
+        '200':
+          description: Preuve acceptée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/Preuve' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /preuves/{preuve}/refuser:
+    post:
+      tags: [Preuves de mission]
+      summary: Refuser une preuve (motif rendu à l'agent sur le portail)
+      description: Refusé (422) si la preuve est figée. Audit `PREUVE_REFUSEE`.
+      x-permission: paiements.preuves
+      parameters: [{ $ref: '#/components/parameters/preuve' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 10, maxLength: 500 }
+      responses:
+        '200':
+          description: Preuve refusée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/Preuve' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /ordres/{ordre}/preuves:
+    get:
+      tags: [Preuves de mission]
+      summary: Preuves d'un OM (bloc de la fiche OM)
+      x-permission: om.consulter
+      parameters: [{ $ref: '#/components/parameters/ordre' }]
+      responses:
+        '200':
+          description: Preuves de l'OM
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      reliquat_a_justifier: { type: boolean }
+                      justifie: { type: boolean, description: Au moins une preuve ACCEPTEE. }
+                      preuves: { type: array, items: { $ref: '#/components/schemas/Preuve' } }
+    post:
+      tags: [Preuves de mission]
+      summary: Dépôt au guichet (agent sans smartphone)
+      description: 1 à 5 fichiers PDF/JPG/PNG de 5 Mo au plus, type contrôlé sur le contenu. Refusé si l'OM est rejeté/annulé, sans reliquat positif ou déjà payé. Audit `PREUVE_DEPOT`.
+      x-permission: paiements.preuves
+      parameters: [{ $ref: '#/components/parameters/ordre' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichiers]
+              properties:
+                fichiers: { type: array, minItems: 1, maxItems: 5, items: { type: string, format: binary } }
+                reference: { type: string, maxLength: 60 }
+                date_realisation: { type: string, format: date }
+                lieu: { type: string, maxLength: 250 }
+      responses:
+        '201':
+          description: Preuves déposées (SOUMISE)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Preuve' } }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # ───────────────────────────── Portail agent (public) ─────────────────────────────
+  /portail/acces:
+    post:
+      tags: [Portail agent]
+      summary: Identification de l'agent (référence de l'OM + matricule)
+      description: Message unique en cas d'échec (ne révèle pas si la référence existe). Audit `PORTAIL_ACCES`. Débit `portail` (10/min par IP).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference_semo, matricule]
+              properties:
+                reference_semo: { type: string, maxLength: 60 }
+                matricule: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: Jeton d'accès (2 h, limité à cet OM)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      jeton: { type: string }
+                      expire_dans: { type: integer, description: Secondes. }
+                      ordre: { $ref: '#/components/schemas/PortailOrdre' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { description: Trop de tentatives }
+
+  /portail/ordre:
+    get:
+      tags: [Portail agent]
+      summary: Résumé de l'OM de l'agent et suivi de ses preuves
+      security: []
+      parameters: [{ $ref: '#/components/parameters/jetonPreuve' }]
+      responses:
+        '200':
+          description: OM de l'agent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/PortailOrdre' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /portail/preuves:
+    post:
+      tags: [Portail agent]
+      summary: Dépôt des preuves par l'agent
+      description: 1 à 5 fichiers PDF/JPG/PNG (5 Mo au plus, type contrôlé sur le contenu) et la certification d'authenticité. Preuves SOUMISES à la comptabilité.
+      security: []
+      parameters: [{ $ref: '#/components/parameters/jetonPreuve' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichiers, certification]
+              properties:
+                fichiers: { type: array, minItems: 1, maxItems: 5, items: { type: string, format: binary } }
+                reference: { type: string, maxLength: 60 }
+                date_realisation: { type: string, format: date }
+                lieu: { type: string, maxLength: 250 }
+                certification: { type: boolean }
+      responses:
+        '201':
+          description: Dépôt enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      depot: { type: string }
+                      deposee_le: { type: string, format: date-time }
+                      nb_fichiers: { type: integer }
+                      ordre: { $ref: '#/components/schemas/PortailOrdre' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
   # ───────────────────────────── Barème ─────────────────────────────

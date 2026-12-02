@@ -15,6 +15,7 @@
 const {
   API, COMPTES, section, controle, egal, statut, refus, echec, requete, get, post, put, exiger,
   connecter, attendreApi, nomFichier, estPdf, lireXlsx, terminer,
+  deposerPreuveAgent, accepterPreuves,
 } = require('./lib.cjs')
 
 const RUN = `${Date.now().toString(36).toUpperCase()}`
@@ -258,6 +259,16 @@ async function main() {
   // ── 8. Reliquats : verrou propre à la tranche ─────────────────────────────
   section('Reliquats : verrou propre à la tranche, puis amendement refusé')
   egal('reliquats non payables tant que leur état n\'est pas validé', (await apercu(mission.id, 'RELIQUAT', 'MTN')).nb_lignes, 0)
+  refus('état des reliquats refusé sans preuve de mission acceptée',
+    await post('gestion', `/missions/${mission.id}/etat/recapituler`, { tranche: 'RELIQUAT' }), 'preuve de mission acceptée', { contient: true })
+  refus('portail : jeton absent → 401', await get(null, '/portail/ordre'), 'Session expirée : identifiez-vous de nouveau.', { code: 401 })
+  for (const [n, agent] of [[1, mtnA], [2, mtnB], [3, moovA]]) {
+    const { depot } = await deposerPreuveAgent(ref(n), agent.matricule, `PDM-${RUN}-${n}`)
+    controle(`preuve de ${ref(n)} déposée par l'agent (${depot})`, Boolean(depot))
+  }
+  statut('le lecteur n\'accède pas à la file des preuves', await get('lecteur', '/preuves'), 403)
+  egal('file des preuves : 3 soumises', (await exiger(get('finance', `/preuves?statut=SOUMISE&search=REC-${RUN}`), 'file')).json.total, 3)
+  for (const n of [1, 2, 3]) egal(`preuve de ${ref(n)} acceptée`, await accepterPreuves('finance', ref(n)), 1)
   const brouillonR = (await exiger(post('gestion', `/missions/${mission.id}/etat/recapituler`, { tranche: 'RELIQUAT' }), 'récapitulatif')).json.data
   refus('numéro de registre unique entre états', await put('dg', `/etats/${brouillonR.id}/numero`, { numero }),
     `Le numéro « ${numero} » est déjà attribué à un autre état.`)

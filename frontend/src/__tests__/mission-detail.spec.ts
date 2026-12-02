@@ -25,6 +25,9 @@ vi.mock('@/services/ordres', () => ({
 }))
 
 let permissions: string[] = ['om.consulter', 'om.valider', 'om.rejeter']
+vi.mock('@/services/preuves', () => ({
+  preuvesService: { pourOrdre: vi.fn().mockResolvedValue({ preuves: [], justifie: false, reliquat_a_justifier: false }) },
+}))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ can: (p: string) => permissions.includes(p) }) }))
 vi.mock('@/composables/useApi', () => ({
   useApi: () => ({}),

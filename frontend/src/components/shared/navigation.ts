@@ -67,6 +67,7 @@ export const NAVIGATION: NavGroup[] = [
           { label: 'Réconciliation', icon: '', to: '/paiements/reconciliation', permission: 'paiements.consulter' },
         ],
       },
+      { label: 'Preuves de mission', icon: 'paperclip', to: '/preuves', permission: 'paiements.preuves' },
       {
         label: 'Barèmes', icon: 'calculator', to: '/taux', permission: 'baremes.consulter',
         children: [

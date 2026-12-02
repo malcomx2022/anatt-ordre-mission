@@ -9,6 +9,23 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
+
+- **Portail agent** `/preuve` (public, sans compte) : l'agent s'identifie par la référence de son OM et son
+  **matricule**, dépose ses preuves (attestation V-SEMO, compte rendu, photos : PDF/JPG/PNG, 5 fichiers de 5 Mo),
+  certifie leur authenticité, reçoit un numéro de dépôt et suit son reliquat. Jeton chiffré de 2 h limité à l'OM,
+  10 requêtes/min/IP, message unique en cas d'identification erronée. Le PDF de l'OM indique l'adresse du portail.
+- **Finances › Preuves de mission** (nouvelle permission `paiements.preuves`, `AGENT_FINANCIER`) : file de
+  vérification, aperçu et impression, contrôles automatiques (référence jamais utilisée, date dans la période),
+  acceptation ou refus motivé ; dépôt au guichet depuis la fiche OM. Audit `PREUVE_*`.
+- **Verrou** : un reliquat n'entre dans un fichier MTN/Moov qu'avec une preuve **acceptée** (`scopeEligiblesLot`),
+  et, si la mission a un état des reliquats, seulement s'il y figure. L'aperçu signale les reliquats en attente de preuve.
+- **État des reliquats** : ne retient que les OM justifiés (les autres sont listés comme exclus), se recale à chaque
+  acceptation tant qu'il est en brouillon, joint le bordereau des pièces (A-1, A-2…) au PDF et à l'écran ;
+  « Imprimer l'état + preuves » assemble un seul PDF. Preuves figées dès le contrôle de l'état.
+- Migration `om_preuves` ; OpenAPI, recettes `scripts/recette/` et seeder de démonstration mis à jour.
+  Détail : `docs/preuves-mission.md`.
+
 ### Revue du 11/11/2026 : trois défauts de paiement, failles Symfony
 
 - **Confirmation d'un lot** : seuls les versements `GENERE` (présents dans le fichier déposé) passent `CONFIRME`.

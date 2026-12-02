@@ -278,6 +278,11 @@ async function marquerErreur() {
       <p v-if="chargement" class="text-center text-gray-400 font-body py-6">Chargement…</p>
 
       <template v-else-if="apercu">
+        <!-- Preuves de mission : un reliquat n'est payé que sur preuve acceptée. -->
+        <div v-if="apercu.sans_preuve" class="mb-4 bg-gold-50 border border-gold-200 rounded-xl p-3 text-sm font-body text-gold-700">
+          {{ apercu.sans_preuve }} reliquat(s) retenu(s) faute de preuve de mission acceptée (ou absent(s) de l’état des reliquats signé).
+          <router-link to="/preuves" class="font-display font-semibold underline">Voir les preuves de mission</router-link>
+        </div>
         <div v-if="!apercu.nb_lignes" class="text-center text-gray-400 font-body py-6">
           <span v-if="confirme">Tous les versements de ce lot sont confirmés (rien à régénérer).</span>
           <span v-else>Aucun versement éligible pour cette sélection.</span>

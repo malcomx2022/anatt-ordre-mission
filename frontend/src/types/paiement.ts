@@ -63,6 +63,8 @@ export interface LotPreview {
   operateur_actif?: boolean
   nb_lignes: number
   total: number
+  /** Tranche RELIQUAT : reliquats retenus faute de preuve de mission acceptée. */
+  sans_preuve?: number
   beneficiaires: LotBeneficiaire[]
 }
 

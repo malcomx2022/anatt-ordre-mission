@@ -35,6 +35,8 @@ beforeEach(function () {
         'statut' => 'IMPORTE',
         'montant_total' => 135000, 'avance' => 94500, 'reliquat' => 40500,
     ]);
+    // Preuves de mission : le reliquat n'est dû que sur preuve acceptée.
+    justifierReliquats($this->mission->id);
 });
 
 /** Conduit UNE tranche jusqu'à la validation finale, par le vrai circuit. */

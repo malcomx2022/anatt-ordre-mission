@@ -8,6 +8,7 @@ import AppModal from '@/components/shared/AppModal.vue'
 import MissionStatusBadge from '@/components/missions/MissionStatusBadge.vue'
 import EtatStatusBadge from '@/components/etats/EtatStatusBadge.vue'
 import PaiementStatusBadge from '@/components/paiements/PaiementStatusBadge.vue'
+import PreuvesOrdre from '@/components/preuves/PreuvesOrdre.vue'
 import { ordresService } from '@/services/ordres'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -378,6 +379,9 @@ onMounted(load)
           </tbody>
         </table>
       </AppCard>
+
+      <!-- Preuves de mission : justification du reliquat -->
+      <PreuvesOrdre :ordre-id="ordre.id" />
 
       <!-- Historique des amendements -->
       <AppCard v-if="ordre.amendements && ordre.amendements.length">

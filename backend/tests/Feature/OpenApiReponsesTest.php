@@ -9,6 +9,7 @@ use App\Models\OrdreMission;
 use App\Models\User;
 use App\Support\Parametres;
 use Database\Seeders\BaremeSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\OpenApiSchema;
@@ -272,6 +273,47 @@ it('GET et PUT /admin/settings respectent le contrat (super admin)', function ()
     respecteLeContrat($ecriture, 'PUT', '/admin/settings');
 
     respecteLeContrat($this->actingAs($this->su)->getJson('/api/admin/settings'), 'GET', '/admin/settings');
+});
+
+// ── Preuves de mission (portail public et comptabilité) ──
+
+it('le portail agent respecte le contrat : accès, OM, dépôt', function () {
+    $om = OrdreMission::where('reference_semo', 'SEMO-CTR-2')->with('agent')->firstOrFail();
+
+    $acces = $this->postJson('/api/portail/acces', ['reference_semo' => 'SEMO-CTR-2', 'matricule' => $om->agent->matricule]);
+    respecteLeContrat($acces, 'POST', '/portail/acces');
+    $jeton = $acces->json('data.jeton');
+
+    respecteLeContrat($this->withHeader('X-Jeton-Preuve', $jeton)->getJson('/api/portail/ordre'), 'GET', '/portail/ordre');
+    respecteLeContrat(
+        $this->withHeader('X-Jeton-Preuve', $jeton)->post('/api/portail/preuves', [
+            'fichiers' => [UploadedFile::fake()->createWithContent('attestation.pdf', "%PDF-1.4\n%%EOF")],
+            'reference' => 'PDM-2026-1', 'date_realisation' => '2026-06-02', 'certification' => '1',
+        ], ['Accept' => 'application/json']),
+        'POST', '/portail/preuves', 201
+    );
+});
+
+it('les routes des preuves respectent le contrat : dépôt, file, détail, décisions, état', function () {
+    $om = OrdreMission::where('reference_semo', 'SEMO-CTR-2')->firstOrFail();
+
+    $depot = $this->actingAs($this->finance)->post("/api/ordres/{$om->id}/preuves", [
+        'fichiers' => [UploadedFile::fake()->createWithContent('attestation.pdf', "%PDF-1.4\n%%EOF"), UploadedFile::fake()->image('photo.png')],
+        'reference' => 'PDM-2026-2',
+    ], ['Accept' => 'application/json']);
+    respecteLeContrat($depot, 'POST', '/ordres/{ordre}/preuves', 201);
+    [$pdf, $photo] = $depot->json('data.*.id');
+
+    respecteLeContrat($this->actingAs($this->finance)->getJson('/api/preuves'), 'GET', '/preuves');
+    respecteLeContrat($this->actingAs($this->finance)->getJson("/api/preuves/{$pdf}"), 'GET', '/preuves/{preuve}');
+    respecteLeContrat($this->actingAs($this->finance)->postJson("/api/preuves/{$pdf}/accepter", ['date_realisation' => '2026-06-02']), 'POST', '/preuves/{preuve}/accepter');
+    respecteLeContrat($this->actingAs($this->finance)->postJson("/api/preuves/{$photo}/refuser", ['motif' => 'Photo illisible, à reprendre.']), 'POST', '/preuves/{preuve}/refuser');
+    respecteLeContrat($this->actingAs($this->controleur)->getJson("/api/ordres/{$om->id}/preuves"), 'GET', '/ordres/{ordre}/preuves');
+
+    // Le brouillon de l'état des reliquats porte désormais la pièce jointe.
+    $etat = $this->actingAs($this->controleur)->getJson("/api/missions/{$this->mission->id}/etat");
+    expect($etat->json('data.reliquat.pieces.0.annexe'))->toBe('A-1');
+    respecteLeContrat($etat, 'GET', '/missions/{mission}/etat');
 });
 
 // ── Le validateur lui-même : une dérive doit être détectée ──

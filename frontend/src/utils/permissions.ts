@@ -9,7 +9,7 @@ export type Permission =
   | 'personnel.consulter' | 'personnel.gerer'
   | 'om.consulter' | 'om.retranscrire' | 'om.valider' | 'om.numeroter'
   | 'om.viser' | 'om.approuver' | 'om.rejeter'
-  | 'paiements.consulter' | 'paiements.generer' | 'paiements.confirmer'
+  | 'paiements.consulter' | 'paiements.generer' | 'paiements.confirmer' | 'paiements.preuves'
   | 'baremes.consulter' | 'baremes.modifier'
   | 'rapports.consulter'
   | 'audit.consulter'
@@ -23,7 +23,7 @@ export const TOUTES_PERMISSIONS: Permission[] = [
   'personnel.consulter', 'personnel.gerer',
   'om.consulter', 'om.retranscrire', 'om.valider', 'om.numeroter',
   'om.viser', 'om.approuver', 'om.rejeter',
-  'paiements.consulter', 'paiements.generer', 'paiements.confirmer',
+  'paiements.consulter', 'paiements.generer', 'paiements.confirmer', 'paiements.preuves',
   'baremes.consulter', 'baremes.modifier',
   'rapports.consulter',
   'audit.consulter',
@@ -51,6 +51,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'paiements.consulter': 'Consulter les paiements',
   'paiements.generer': 'Générer les fichiers de paiement',
   'paiements.confirmer': 'Confirmer les paiements',
+  'paiements.preuves': 'Vérifier les preuves de mission',
   'baremes.consulter': 'Consulter le barème',
   'baremes.modifier': 'Modifier le barème',
   'rapports.consulter': 'Consulter les rapports',
@@ -85,7 +86,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'dashboard.consulter',
     'personnel.consulter',
     'om.consulter',
-    'paiements.consulter', 'paiements.generer', 'paiements.confirmer',
+    'paiements.consulter', 'paiements.generer', 'paiements.confirmer', 'paiements.preuves',
     'baremes.consulter',
     'rapports.consulter',
   ],
