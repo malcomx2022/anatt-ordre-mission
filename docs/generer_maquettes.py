@@ -29,6 +29,7 @@ PROFILS = {
     "gestion@anatt.bj": "Gestionnaire OM",
     "finance@anatt.bj": "Agent financier",
     "demo.controleur@anatt.bj": "Contrôleur (circuit de démonstration)",
+    "portail": "Agent bénéficiaire (portail public, sans compte)",
 }
 
 MODULES = [
@@ -38,6 +39,7 @@ MODULES = [
     ("om", "Missions et ordres de mission"),
     ("etat", "États de paiement"),
     ("pay", "Paiements"),
+    ("prv", "Preuves de mission"),
     ("taux", "Barème"),
     ("rap", "Rapports"),
     ("aud", "Audit"),
@@ -151,6 +153,12 @@ ECRANS = [
      "Création, téléchargement et restauration (confirmation par recopie du nom, sauvegarde de sécurité préalable).", None),
     ("53_moov.html", "53_moov", "pay", "Génération du fichier Moov", "paiements/PaiementMoovView.vue (PaiementGeneration.vue)",
      "Même parcours que MTN, fichier .xlsx (numéro en texte, montant numérique).", None),
+    ("54_portail_preuve.html", "54_portail_preuve", "prv", "Portail agent : preuves de mission", "preuves/PortailPreuveView.vue",
+     "Écran public, sans compte : l'agent s'identifie avec la référence de son OM et son matricule, dépose ses preuves (PDF, JPG, PNG) et suit l'étape exacte de son reliquat, payable seulement sur preuve acceptée.", None),
+    ("55_preuves_liste.html", "55_preuves_liste", "prv", "Preuves de mission (file de vérification)", "preuves/PreuveListView.vue",
+     "Compteurs par statut, filtres et recherche ; les preuves à vérifier dans l'ordre d'arrivée, le motif d'un refus affiché dans la liste.", None),
+    ("56_preuve_verification.html", "56_preuve_verification", "prv", "Vérification d'une preuve", "preuves/PreuveVerificationView.vue",
+     "Aperçu du fichier, contrôles automatiques (type réel, empreinte SHA-256, doublons), puis acceptation (référence, date, lieu) ou refus motivé.", None),
 ]
 
 CSS = """
@@ -271,7 +279,7 @@ def galerie(captures, capture_le):
         "<h1>Galerie des écrans</h1>"
         f"<p>{n} écrans de l'application, capturés sur le build de production avec les données de démonstration "
         f"(mission DEMO-CIRCUIT avancée jusqu'à la validation de l'état des avances, un amendement en trop-perçu et un "
-        f"lot MTN généré). Ces pages remplacent les maquettes dessinées en août 2026 ; elles se régénèrent avec "
+        f"lot MTN généré, une preuve de mission déposée sur le portail). Ces pages remplacent les maquettes dessinées en août 2026 ; elles se régénèrent avec "
         f"<code>docs/capturer_ecrans.cjs</code> puis <code>docs/generer_maquettes.py</code>.</p>"
         f'<div class="meta"><span class="badge">Capturé le {e(capture_le)}</span>'
         f'<span class="badge blue">Référence : frontend/src/router/index.ts, CLAUDE.md §5</span></div>'

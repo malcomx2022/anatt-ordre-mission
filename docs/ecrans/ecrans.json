@@ -1,5 +1,5 @@
 {
-  "capture_le": "2026-10-29T06:48:43.795Z",
+  "capture_le": "2026-12-02T18:45:14.026Z",
   "ecrans": [
     {
       "fichier": "01_login",
@@ -147,9 +147,9 @@
     },
     {
       "fichier": "30_detail_action_audit",
-      "route": "/audit/54",
+      "route": "/audit/53",
       "compte": "superadmin@anatt.bj",
-      "url": "/audit/54"
+      "url": "/audit/53"
     },
     {
       "fichier": "31_gestion_utilisateurs",
@@ -161,13 +161,13 @@
       "fichier": "32_formulaire_utilisateur",
       "route": "/admin/utilisateurs/nouveau",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/utilisateurs/nouveau"
+      "url": "/500?redirect=/admin/utilisateurs/nouveau"
     },
     {
       "fichier": "33_gestion_roles",
       "route": "/admin/roles",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/roles"
+      "url": "/500?redirect=/admin/roles"
     },
     {
       "fichier": "34_parametres",
@@ -276,6 +276,24 @@
       "route": "/paiements/moov",
       "compte": "finance@anatt.bj",
       "url": "/paiements/moov"
+    },
+    {
+      "fichier": "54_portail_preuve",
+      "route": "/preuve",
+      "compte": "portail",
+      "url": "/preuve"
+    },
+    {
+      "fichier": "55_preuves_liste",
+      "route": "/preuves",
+      "compte": "finance@anatt.bj",
+      "url": "/preuves"
+    },
+    {
+      "fichier": "56_preuve_verification",
+      "route": "/preuves/8",
+      "compte": "finance@anatt.bj",
+      "url": "/preuves/8"
     }
   ]
 }
