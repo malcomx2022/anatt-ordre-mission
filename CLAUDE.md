@@ -216,7 +216,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 ### DevOps
 - Développement : WAMP + `start-dev.ps1` / `stop-dev.ps1` (API, worker, Vite)
 - Production : hébergement **cPanel mutualisé** (FTP + phpMyAdmin + tâches Cron, AutoSSL) — `DEPLOY-CPANEL.md`
-- GitHub Actions (`.github/workflows/ci.yml`) : Lint, Pest (SQLite), Pest MySQL (sauvegarde/restauration réelles, verrous), Vitest + type-check, Playwright, **Recette · API réelle** (`scripts/recette/` : rejeu du scénario de démo + recette transverse, 273 contrôles), build `frontend-dist`
+- GitHub Actions (`.github/workflows/ci.yml`) : Lint, Pest (SQLite), Pest MySQL (sauvegarde/restauration réelles, verrous), Vitest + type-check, Playwright, **Recette · API réelle** (`scripts/recette/` : rejeu du scénario de démo + recette transverse, 297 contrôles), build `frontend-dist`
 - Pas de Docker dans le dépôt (aucun `docker-compose.yml`)
 
 ---
