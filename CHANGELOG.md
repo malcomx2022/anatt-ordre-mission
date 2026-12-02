@@ -9,6 +9,13 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Portail agent : motif du refus en tête (02/12/2026)
+
+- Quand le reliquat attend une preuve et que le dernier dépôt a été refusé, un encadré rouge reprend le
+  **motif du dernier refus** et le numéro de dépôt juste sous le récapitulatif de l'OM, avant le formulaire
+  de redépôt (il n'apparaissait qu'en bas de page, dans « Mes dépôts »). Masqué dès qu'une nouvelle preuve
+  est en vérification ou acceptée. Vitest 262.
+
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 
 - **Portail agent** `/preuve` (public, sans compte) : l'agent s'identifie par la référence de son OM et son
