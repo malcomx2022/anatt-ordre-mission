@@ -3,10 +3,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
 /*
- * Règle « signataire non bénéficiaire » : la fiche agent d'un compte se
- * rattache depuis l'administration (modale d'édition et création). Le serveur
- * refuse ensuite à ce compte toute signature d'un état dont l'agent est
- * bénéficiaire ; ici, on vérifie seulement ce que l'écran envoie.
+ * Règles « signataire non bénéficiaire » et « payeur non bénéficiaire » : la
+ * fiche agent d'un compte se rattache depuis l'administration (modale
+ * d'édition et création). Le serveur refuse ensuite à ce compte toute
+ * signature d'un état dont l'agent est bénéficiaire, et la génération ou la
+ * confirmation d'un lot où il est payé ; ici, on vérifie ce que l'écran
+ * envoie et ce qu'il annonce.
  */
 
 const get = vi.fn()
@@ -86,6 +88,14 @@ describe('Gestion des utilisateurs — fiche agent', () => {
     expect(put).toHaveBeenCalledWith('/api/admin/users/5', { agent_id: null })
   })
 
+  it('annonce les deux règles sous le champ (signature et paiement)', async () => {
+    const w = await monterGestion()
+    const aide = w.get('[data-test="aide-fiche-agent"]').text()
+    expect(aide).toContain('ni valider un état ou un OM')
+    expect(aide).toContain('ni générer ou confirmer un lot de paiement où elle est payée')
+    expect(aide).toContain('son propre recouvrement')
+  })
+
   it('n’envoie rien quand ni le rôle ni la fiche ne changent', async () => {
     const w = await monterGestion()
     const bouton = w.findAll('button').find((b) => b.text() === 'Enregistrer')!
@@ -104,5 +114,17 @@ describe('Création d’un utilisateur — fiche agent', () => {
     await flushPromises()
 
     expect(post).toHaveBeenCalledWith('/api/admin/users', expect.objectContaining({ agent_id: 7 }))
+  })
+
+  it('annonce les deux règles sous le champ', async () => {
+    const { default: View } = await import('../views/admin/UserCreateView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+    const aide = w.get('[data-test="aide-fiche-agent"]').text()
+    expect(aide).toContain('ni contrôler, ni viser, ni valider un état ou un OM')
+    // titres de section accentués
+    expect(w.text()).toContain('Rôle et permissions')
+    expect(w.text()).toContain('Sécurité du compte')
+    expect(aide).toContain('ni générer ou confirmer un lot de paiement où elle est payée')
   })
 })

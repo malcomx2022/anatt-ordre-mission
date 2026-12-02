@@ -367,8 +367,9 @@ function copier(texte: string) {
               @change="(o) => (editAgent = o)"
             />
           </div>
-          <p class="text-[11px] text-gray-400 font-body mb-5">
-            La personne ne pourra ni contrôler, ni viser, ni valider un état dont elle est bénéficiaire.
+          <p class="text-[11px] text-gray-400 font-body mb-5" data-test="aide-fiche-agent">
+            La personne ne pourra ni contrôler, ni viser, ni valider un état ou un OM dont elle est bénéficiaire,
+            ni générer ou confirmer un lot de paiement où elle est payée, ni constater son propre recouvrement.
           </p>
           <div class="flex gap-2">
             <button class="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-display font-medium hover:bg-gray-50" :disabled="savingRole" @click="editing = null">Annuler</button>

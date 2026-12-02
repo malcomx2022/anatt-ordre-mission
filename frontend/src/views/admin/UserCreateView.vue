@@ -180,16 +180,16 @@ async function handleSubmit() {
               @change="(o) => (agentId = o ? Number(o.value) : null)"
             />
             <p v-if="errors.agent_id" class="text-xs text-red-500 mt-1">{{ errors.agent_id[0] }}</p>
-            <p v-else class="text-xs text-gray-400 font-body mt-1">Si la personne est aussi bénéficiaire de missions, elle ne pourra ni contrôler, ni viser, ni valider un état où elle figure.</p>
+            <p v-else class="text-xs text-gray-400 font-body mt-1" data-test="aide-fiche-agent">Si la personne est aussi bénéficiaire de missions, elle ne pourra ni contrôler, ni viser, ni valider un état ou un OM où elle figure, ni générer ou confirmer un lot de paiement où elle est payée, ni constater son propre recouvrement.</p>
           </div>
         </div>
       </div>
 
-      <!-- Role et permissions -->
+      <!-- Rôle et permissions -->
       <div class="bg-white rounded-2xl border border-gray-100 p-6 animate-fade-up delay-100">
         <h3 class="text-base font-display font-bold text-gray-800 mb-5 flex items-center gap-2">
           <svg class="w-5 h-5 text-anatt-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-          Role et permissions
+          Rôle et permissions
         </h3>
         <div class="grid grid-cols-2 gap-3">
           <label
@@ -218,11 +218,11 @@ async function handleSubmit() {
         </div>
       </div>
 
-      <!-- Securite -->
+      <!-- Sécurité -->
       <div class="bg-white rounded-2xl border border-gray-100 p-6 animate-fade-up delay-200">
         <h3 class="text-base font-display font-bold text-gray-800 mb-5 flex items-center gap-2">
           <svg class="w-5 h-5 text-anatt-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Securite du compte
+          Sécurité du compte
         </h3>
         <div class="space-y-4">
           <div>
