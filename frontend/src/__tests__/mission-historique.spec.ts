@@ -8,7 +8,7 @@ import { defineComponent, h } from 'vue'
  * lecture du journal réel : reference_semo, colonne `donnees`, codes *_OM.
  */
 
-const get = vi.fn((url: string) =>
+const get = vi.fn((url: string): Promise<unknown> =>
   Promise.resolve(url.endsWith('/historique')
     ? { data: { data: [{
         action: 'AMEND_OM', created_at: '2026-10-20T10:00:00Z', ip_address: '10.0.0.1',
