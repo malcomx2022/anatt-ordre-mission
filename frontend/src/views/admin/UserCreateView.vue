@@ -180,7 +180,7 @@ async function handleSubmit() {
               @change="(o) => (agentId = o ? Number(o.value) : null)"
             />
             <p v-if="errors.agent_id" class="text-xs text-red-500 mt-1">{{ errors.agent_id[0] }}</p>
-            <p v-else class="text-xs text-gray-400 font-body mt-1">Si la personne est aussi bénéficiaire de missions, elle ne pourra ni contrôler, ni viser, ni valider un état où elle figure.</p>
+            <p v-else class="text-xs text-gray-400 font-body mt-1" data-test="aide-fiche-agent">Si la personne est aussi bénéficiaire de missions, elle ne pourra ni contrôler, ni viser, ni valider un état ou un OM où elle figure, ni générer ou confirmer un lot de paiement où elle est payée, ni constater son propre recouvrement.</p>
           </div>
         </div>
       </div>
