@@ -55,6 +55,8 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 - **Fiche agent : phrase d'aide complète** — sous le champ « Fiche agent » (création et « Modifier le compte »), la phrase
   annonce désormais les deux règles : ni contrôle, visa ou validation d'un état ou d'un OM dont la personne est
   bénéficiaire, ni génération ou confirmation d'un lot où elle est payée, ni constat de son propre recouvrement. Vitest 283.
+- **Documentation** : compteurs à jour — recette sur l'API réelle 297 contrôles (133 + 164, CI du 02/12/2026) dans
+  CLAUDE.md, README.md et `scripts/recette/README.md` ; README : Pest 753 (81 fichiers), Vitest 283.
 - **Nouvel utilisateur** : titres de section accentués (« Rôle et permissions », « Sécurité du compte »).
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
