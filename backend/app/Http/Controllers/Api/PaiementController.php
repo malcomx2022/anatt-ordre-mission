@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PaiementController extends Controller
 {
@@ -49,7 +50,7 @@ class PaiementController extends Controller
         ]);
 
         return $this->success(
-            $this->lotService->previsualiser($data['mission_id'], $data['tranche'], $data['operateur']),
+            $this->lotService->previsualiser($data['mission_id'], $data['tranche'], $data['operateur'], $request->user()),
         );
     }
 
@@ -68,7 +69,15 @@ class PaiementController extends Controller
         // Opérateur désactivé : refusé avant toute mise en file (gros lot) comme en direct.
         LotPaiementService::exigerOperateurActif($data['operateur']);
 
-        $apercu = $this->lotService->previsualiser($data['mission_id'], $data['tranche'], $data['operateur']);
+        $apercu = $this->lotService->previsualiser($data['mission_id'], $data['tranche'], $data['operateur'], $request->user());
+
+        // Payeur non bénéficiaire : refusé ici, avant toute mise en file (le service
+        // le revérifie au moment de générer).
+        if ($apercu['vous_beneficiaire'] !== null) {
+            throw ValidationException::withMessages([
+                'payeur' => ["Vous êtes bénéficiaire de ce paiement (OM {$apercu['vous_beneficiaire']}) : sa génération revient à une autre personne."],
+            ]);
+        }
 
         // Gros lot -> traitement asynchrone sur la file « paiements ».
         if ($apercu['nb_lignes'] > config('paiement.async_seuil')) {

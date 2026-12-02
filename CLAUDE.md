@@ -90,7 +90,9 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
     un état qu'il a contrôlé ; le DG ne valide pas un état qu'il a contrôlé **ou** visé.
   - **Signataire non bénéficiaire** (toujours active, tous profils) : on ne contrôle, ne vise ni ne valide un état
     dont on est bénéficiaire, ni ne valide son propre OM (circuit par OM). Personne reconnue par la fiche agent du
-    compte (`users.agent_id`, unique, facultative, saisie en administration). Cf. `docs/circuits-validation.md`.
+    compte (`users.agent_id`, unique, facultative, saisie en administration). Pendant côté paiement : l'agent financier
+    ne génère ni ne confirme un lot où il est payé, ni ne constate son propre recouvrement (aperçu `vous_beneficiaire`).
+    Cf. `docs/circuits-validation.md`.
   - **PDF de l'OM** : il reprend les signatures de l'**état des avances** qui couvre l'OM (OM présent dans `lignes`) —
     même instantané, paraphe archivé et code de vérification (`PdfGenerator::etatSignataire`). Une signature portée
     par l'OM lui-même (circuit par OM, données héritées) reste prioritaire ; OM `REJETE`/`ANNULE`, état `REJETE` et
@@ -195,7 +197,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (280 tests, 51 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (281 tests, 51 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -208,7 +210,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (750 tests, 81 fichiers : 741 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (753 tests, 81 fichiers : 744 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps

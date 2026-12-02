@@ -736,6 +736,7 @@ components:
         total: { type: integer }
         sans_preuve: { type: integer, description: "Tranche RELIQUAT seulement : reliquats en attente retenus faute de preuve acceptée (ou absents de l'état des reliquats signé)." }
         avance_non_versee: { type: integer, description: "Tranche RELIQUAT seulement : reliquats justifiés retenus parce que l'avance de l'OM n'est pas encore confirmée." }
+        vous_beneficiaire: { type: string, nullable: true, description: "Référence de l'OM du compte connecté (fiche agent rattachée) parmi les bénéficiaires : la génération lui est refusée (payeur non bénéficiaire)." }
         beneficiaires:
           type: array
           items:

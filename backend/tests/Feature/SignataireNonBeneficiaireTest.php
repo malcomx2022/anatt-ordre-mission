@@ -2,14 +2,18 @@
 
 use App\Models\Agent;
 use App\Models\EtatPaiement;
+use App\Models\LotPaiement;
 use App\Models\Mission;
 use App\Models\OrdreMission;
 use App\Models\User;
+use App\Models\Versement;
 
 /*
  * Signataire non bénéficiaire : on ne contrôle, ne vise ni ne valide un état
  * dont on est bénéficiaire, et l'on ne valide pas son propre OM (circuit par
- * OM). La personne est reconnue par la fiche agent rattachée à son compte.
+ * OM). Pendant côté paiement : l'agent financier ne génère ni ne confirme un
+ * lot où il est payé, ni ne constate le recouvrement de son propre trop-perçu.
+ * La personne est reconnue par la fiche agent rattachée à son compte.
  */
 
 beforeEach(function () {
@@ -105,4 +109,62 @@ it('rattache une fiche agent à un compte, une seule fois', function () {
     // Détacher la fiche.
     $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->dg->id}", ['agent_id' => null])
         ->assertOk()->assertJsonPath('data.agent_id', null);
+});
+
+// ── Payeur non bénéficiaire (agent financier) ──
+
+it('refuse à l’agent financier bénéficiaire de générer ou confirmer son propre lot', function () {
+    // Mission sans état (circuit par OM) : OM validés, avances payables.
+    OrdreMission::where('mission_id', $this->mission->id)->update(['statut' => 'VALIDE']);
+    foreach (OrdreMission::where('mission_id', $this->mission->id)->get() as $om) {
+        Versement::factory()->create(['ordre_mission_id' => $om->id, 'type' => 'AVANCE', 'montant' => $om->avance,
+            'operateur' => 'MTN', 'telephone' => '0190000000', 'statut' => 'EN_ATTENTE']);
+    }
+    $payeur = User::factory()->agentFinancier()->create(['agent_id' => $this->agentDg->id]);
+    $autre = User::factory()->agentFinancier()->create();
+    $selection = ['mission_id' => $this->mission->id, 'tranche' => 'AVANCE', 'operateur' => 'MTN'];
+
+    $this->actingAs($payeur)->getJson('/api/paiements/lots/previsualiser?'.http_build_query($selection))
+        ->assertOk()->assertJsonPath('data.vous_beneficiaire', $this->omDg->reference_semo);
+    $this->actingAs($autre)->getJson('/api/paiements/lots/previsualiser?'.http_build_query($selection))
+        ->assertOk()->assertJsonPath('data.vous_beneficiaire', null);
+
+    $this->actingAs($payeur)->postJson('/api/paiements/lots/generer', $selection)
+        ->assertStatus(422)
+        ->assertJsonPath('errors.payeur.0', "Vous êtes bénéficiaire de ce paiement (OM {$this->omDg->reference_semo}) : sa génération revient à une autre personne.");
+    expect(LotPaiement::count())->toBe(0);
+
+    $this->actingAs($autre)->post('/api/paiements/lots/generer', $selection)->assertOk();
+    $lot = LotPaiement::firstOrFail();
+
+    $this->actingAs($payeur)->postJson("/api/paiements/lots/{$lot->id}/confirmer")
+        ->assertStatus(422)->assertJsonValidationErrors('payeur');
+    expect($lot->fresh()->statut)->toBe('GENERE');
+
+    $this->actingAs($autre)->postJson("/api/paiements/lots/{$lot->id}/confirmer")->assertOk();
+});
+
+it('laisse l’agent financier traiter un lot où il ne figure pas', function () {
+    $autreMission = Mission::factory()->create();
+    $om = OrdreMission::factory()->create(['mission_id' => $autreMission->id, 'statut' => 'VALIDE', 'avance' => 50000]);
+    Versement::factory()->create(['ordre_mission_id' => $om->id, 'type' => 'AVANCE', 'montant' => 50000,
+        'operateur' => 'MTN', 'telephone' => '0190000000', 'statut' => 'EN_ATTENTE']);
+    $payeur = User::factory()->agentFinancier()->create(['agent_id' => $this->agentDg->id]);
+
+    $this->actingAs($payeur)->post('/api/paiements/lots/generer', [
+        'mission_id' => $autreMission->id, 'tranche' => 'AVANCE', 'operateur' => 'MTN',
+    ])->assertOk();
+});
+
+it('refuse de constater le recouvrement de son propre trop-perçu', function () {
+    $trop = Versement::factory()->create(['ordre_mission_id' => $this->omDg->id, 'type' => 'RELIQUAT',
+        'montant' => -12000, 'operateur' => 'MTN', 'telephone' => '0190000000', 'statut' => 'A_RECOUVRER']);
+    $payeur = User::factory()->agentFinancier()->create(['agent_id' => $this->agentDg->id]);
+
+    $this->actingAs($payeur)->postJson("/api/paiements/regularisations/{$trop->id}/recouvrer")
+        ->assertStatus(422)->assertJsonValidationErrors('payeur');
+    expect($trop->fresh()->statut)->toBe('A_RECOUVRER');
+
+    $this->actingAs(User::factory()->agentFinancier()->create())
+        ->postJson("/api/paiements/regularisations/{$trop->id}/recouvrer")->assertOk();
 });

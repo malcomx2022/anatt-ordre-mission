@@ -49,6 +49,9 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   *Administration › Utilisateurs*, création et « Modifier le compte ») ; son titulaire ne contrôle, ne vise ni ne valide
   un état dont il est bénéficiaire, et ne valide pas son propre OM (422 motivé). Toujours active, SUPER_ADMIN compris.
   Pest 750, Vitest 280.
+- **Payeur non bénéficiaire** — même règle pour l'agent financier : génération et confirmation d'un lot où il est payé,
+  constat du recouvrement de son propre trop-perçu refusés (422 `payeur`) ; l'aperçu renvoie `vous_beneficiaire`, l'écran de
+  génération l'annonce et désactive le bouton. Pest 753, Vitest 281.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

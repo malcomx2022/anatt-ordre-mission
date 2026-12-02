@@ -68,6 +68,12 @@ Bénéficiaires d'un état = OM de son tableau figé (`lignes`). Règle de confl
 (`EtatPaiementService::exigerSignataireNonBeneficiaire`, `MissionService::valider` ;
 `tests/Feature/SignataireNonBeneficiaireTest.php`).
 
+**Payeur non bénéficiaire** (même règle côté paiement) : l'agent financier rattaché à une fiche agent ne
+**génère** ni ne **confirme** un lot où il est payé, et ne **constate** pas le recouvrement de son propre
+trop-perçu (422 `payeur` : « Vous êtes bénéficiaire de ce paiement (OM …) : sa génération revient à une autre
+personne. »). L'aperçu de génération renvoie `vous_beneficiaire` (référence de l'OM) : l'écran l'annonce et
+désactive le bouton (`LotPaiementService::exigerPayeurNonBeneficiaire`).
+
 **Refus expliqués** (depuis le 28/10/2026) : un refus du serveur (422) affiche son **motif** à
 l'écran — « Vous avez contrôlé cet état : le visa DAF revient à une autre personne. », « Renseignez
 le numéro de l'état avant la validation finale. », « Le numéro « … » est déjà attribué à un autre
