@@ -28,7 +28,8 @@ dès que l'OM a un reliquat.
 existe) ; limite de 10 requêtes par minute et par adresse IP (`throttle:portail`). Le jeton circule dans
 l'en-tête `X-Jeton-Preuve`, jamais dans l'URL. L'agent voit son OM (mission, avance, reliquat et son suivi),
 dépose jusqu'à **5 fichiers** (PDF, JPG, PNG, **5 Mo** chacun) en certifiant leur authenticité, et reçoit
-un **numéro de dépôt** `DEP-AAAA-NNNNN`.
+un **numéro de dépôt** `DEP-AAAA-NNNNN`. Une fois une preuve acceptée, le formulaire se replie derrière « Ajouter
+une pièce » et le portail annonce le versement après la signature de l'état des reliquats.
 
 Le type est contrôlé d'après le **contenu** du fichier (un faux PDF est refusé), et chaque fichier reçoit
 son empreinte **SHA-256**. Les fichiers vivent sur le disque local privé (`storage/app/private/preuves/{mission}/{om}/`),

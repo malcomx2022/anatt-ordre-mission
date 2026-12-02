@@ -183,6 +183,36 @@ describe('Portail agent (/preuve)', () => {
     expect(w.find('[data-test="refus-motif"]').exists()).toBe(false)
   })
 
+  it('replie le dépôt quand le reliquat est justifié et annonce la signature de l’état des reliquats', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      reliquat: { montant: 30000, statut: 'JUSTIFIE' },
+      preuves: [{ depot: 'DEP-2026-00008', nom: 'b.pdf', statut: 'ACCEPTEE', motif_refus: null, deposee_le: '2026-11-26T10:00:00Z' }],
+    })
+    const w = await monter()
+
+    expect(w.text()).toContain('une fois l’état des reliquats de la mission signé')
+    expect(w.text()).not.toContain('prochain lot')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(false)
+
+    await w.findAll('button').find((b) => b.text() === 'Ajouter une pièce')!.trigger('click')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(true)
+    expect(w.find('[data-test="ajout-replie"]').exists()).toBe(false)
+
+    await w.findAll('button').find((b) => b.text() === 'Annuler')!.trigger('click')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(false)
+  })
+
+  it('montre le formulaire de dépôt d’emblée tant que le reliquat attend une preuve', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue(ORDRE)
+    const w = await monter()
+
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(true)
+    expect(w.find('[data-test="ajout-replie"]').exists()).toBe(false)
+  })
+
   it('refuse un fichier qui n’est ni PDF ni image avant tout envoi', async () => {
     sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
     ordrePortail.mockResolvedValue(ORDRE)

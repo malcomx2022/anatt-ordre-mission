@@ -37,17 +37,21 @@ const certification = ref(false)
 const chargement = ref(false)
 const erreur = ref('')
 const recu = ref<{ depot: string; nb: number } | null>(null)
+/** Reliquat déjà justifié : le formulaire reste replié derrière « Ajouter une pièce ». */
+const ajoutOuvert = ref(false)
 const anneeCourante = new Date().getFullYear()
 
 const SUIVI: Record<SuiviReliquat, { libelle: string; classe: string; texte: string }> = {
   A_JUSTIFIER: { libelle: 'Preuve attendue', classe: 'bg-gold-50 text-gold-700', texte: 'Déposez votre attestation de mission pour recevoir le reliquat.' },
   EN_VERIFICATION: { libelle: 'En vérification', classe: 'bg-blue-50 text-blue-700', texte: 'Votre dépôt est en cours de vérification par la comptabilité.' },
-  JUSTIFIE: { libelle: 'Preuve acceptée', classe: 'bg-anatt-50 text-anatt-700', texte: 'Votre reliquat est justifié : il sera payé avec le prochain lot de la mission.' },
+  JUSTIFIE: { libelle: 'Preuve acceptée', classe: 'bg-anatt-50 text-anatt-700', texte: 'Votre reliquat est justifié. Il sera versé une fois l’état des reliquats de la mission signé (contrôle, visa du DAF, validation du DG).' },
   PAYE: { libelle: 'Reliquat payé', classe: 'bg-anatt-50 text-anatt-700', texte: 'Le reliquat a été versé sur votre compte Mobile Money.' },
   SANS_RELIQUAT: { libelle: 'Aucun reliquat', classe: 'bg-gray-100 text-gray-600', texte: 'Cet ordre de mission ne comporte pas de reliquat à justifier.' },
 }
 
 const suivi = computed(() => (ordre.value ? SUIVI[ordre.value.reliquat.statut] : null))
+const dejaJustifie = computed(() => ordre.value?.reliquat.statut === 'JUSTIFIE')
+const formulaireVisible = computed(() => !!ordre.value?.peut_deposer && (!dejaJustifie.value || ajoutOuvert.value))
 /**
  * Dernier refus encore « actif » : le reliquat attend une preuve et aucune
  * n'est en vérification ni acceptée. Affiché en tête pour que l'agent lise
@@ -137,6 +141,7 @@ async function envoyer() {
     dateRealisation.value = ''
     lieu.value = ''
     certification.value = false
+    ajoutOuvert.value = false
   } catch (e) {
     if (axios.isAxiosError(e) && e.response?.status === 401) quitter()
     erreur.value = messageErreur(e)
@@ -266,9 +271,24 @@ onMounted(async () => {
           </div>
         </section>
 
-        <!-- 3. Dépôt -->
-        <section v-if="ordre.peut_deposer" class="bg-white rounded-2xl border border-gray-100 p-6">
-          <h2 class="font-display font-bold text-gray-900">Déposer une preuve</h2>
+        <!-- 3. Dépôt — replié quand le reliquat est déjà justifié -->
+        <section
+          v-if="ordre.peut_deposer && dejaJustifie && !ajoutOuvert"
+          class="bg-white rounded-2xl border border-gray-100 p-5 flex items-center justify-between gap-4"
+          data-test="ajout-replie"
+        >
+          <p class="text-sm text-gray-600">Aucune autre pièce n’est nécessaire. Ajoutez-en une seulement si la comptabilité vous le demande.</p>
+          <button
+            class="shrink-0 px-4 py-2.5 rounded-xl border-2 border-anatt-500 text-anatt-600 font-display font-semibold text-sm hover:bg-anatt-500 hover:text-white transition-all duration-200"
+            @click="ajoutOuvert = true"
+          >Ajouter une pièce</button>
+        </section>
+
+        <section v-if="formulaireVisible" class="bg-white rounded-2xl border border-gray-100 p-6" data-test="formulaire-depot">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="font-display font-bold text-gray-900">{{ dejaJustifie ? 'Ajouter une pièce' : 'Déposer une preuve' }}</h2>
+            <button v-if="dejaJustifie" class="text-sm font-display font-semibold text-gray-500 hover:text-gray-700" @click="ajoutOuvert = false">Annuler</button>
+          </div>
           <p class="text-sm text-gray-500 mt-1">Attestation V-SEMO, compte rendu signé, photos… PDF, JPG ou PNG, 5 Mo maximum, jusqu’à 5 fichiers.</p>
 
           <label

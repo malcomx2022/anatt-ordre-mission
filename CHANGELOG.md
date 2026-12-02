@@ -29,7 +29,10 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 - **Filtre « Actions » du journal** complété des codes émis qui manquaient : preuves (`PREUVE_DEPOT`,
   `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`, `PORTAIL_ACCES`), session (`LOGIN_ECHEC`, `PWD_CHANGE`,
   `PWD_RESET`), sauvegardes (`BACKUP_RESTORE`, entité `backup`) — verrouillé par `audit.spec.ts`.
-  Pest 739, Vitest 267.
+- **Portail agent, reliquat justifié** : le formulaire de dépôt est replié derrière « Ajouter une pièce » (« Aucune
+  autre pièce n'est nécessaire… »), rouvert à la demande, refermé après l'envoi ; le message de suivi annonce le
+  versement une fois l'état des reliquats signé (contrôle, visa du DAF, validation du DG) au lieu du « prochain lot ».
+  Pest 739, Vitest 269.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 
