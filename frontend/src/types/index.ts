@@ -27,6 +27,9 @@ export interface User {
   role: UserRole
   role_libelle?: string
   telephone?: string | null
+  /** Fiche agent de la personne (règle « signataire non bénéficiaire »). */
+  agent_id?: number | null
+  agent?: { id: number; nom_complet: string; matricule: string } | null
   actif?: boolean
   must_change_password?: boolean
   derniere_connexion?: string | null

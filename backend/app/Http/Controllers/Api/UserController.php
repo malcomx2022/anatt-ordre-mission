@@ -22,7 +22,7 @@ class UserController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = User::query();
+        $query = User::query()->with('agent');
 
         if ($search = $request->get('search')) {
             $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
@@ -68,6 +68,7 @@ class UserController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
             'telephone' => $data['telephone'] ?? null,
+            'agent_id' => $data['agent_id'] ?? null,
             'cree_par' => $request->user()->id,
         ]);
         $user->assignRole($data['role']);
@@ -79,9 +80,9 @@ class UserController extends Controller
 
         AuditService::log($request->user(), 'CREATE_USER', 'user', $user->id, [
             'email' => $user->email, 'role' => $user->role,
-        ]);
+        ] + ($user->agent_id ? ['agent_id' => $user->agent_id] : []));
 
-        return $this->created(new UserResource($user), 'Utilisateur créé avec succès.');
+        return $this->created(new UserResource($user->load('agent')), 'Utilisateur créé avec succès.');
     }
 
     public function update(UpdateUserRequest $request, User $user, UserPermissionService $service): JsonResponse
@@ -134,6 +135,10 @@ class UserController extends Controller
         if (array_key_exists('telephone', $data)) {
             $user->telephone = $data['telephone'];
         }
+        $ancienAgent = $user->agent_id;
+        if (array_key_exists('agent_id', $data)) {
+            $user->agent_id = $data['agent_id'];
+        }
         if (isset($data['password'])) {
             $user->password = $data['password'];
         }
@@ -157,7 +162,7 @@ class UserController extends Controller
 
         AuditService::log($request->user(), 'UPDATE_USER', 'user', $user->id, [
             'email' => $user->email, 'role' => $user->role, 'actif' => $user->actif,
-        ]);
+        ] + ($user->agent_id !== $ancienAgent ? ['agent_id' => $user->agent_id] : []));
 
         // Trace explicitement tout changement de profil.
         if ($roleChange) {
@@ -166,7 +171,7 @@ class UserController extends Controller
             ]);
         }
 
-        return $this->success(new UserResource($user->fresh()), 'Utilisateur mis à jour.');
+        return $this->success(new UserResource($user->fresh('agent')), 'Utilisateur mis à jour.');
     }
 
     /** Active ou désactive un compte (action dédiée, journalisée). */

@@ -340,6 +340,15 @@ components:
         role: { type: string, description: "Code de rôle (8 profils système ou rôle personnalisé)." }
         role_libelle: { type: string }
         telephone: { type: string, nullable: true }
+        agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne (règle « signataire non bénéficiaire »)." }
+        agent:
+          type: object
+          nullable: true
+          description: "Fiche agent rattachée (listes et réponses d'écriture)."
+          properties:
+            id: { type: integer }
+            nom_complet: { type: string }
+            matricule: { type: string }
         actif: { type: boolean }
         must_change_password: { type: boolean }
         derniere_connexion: { type: string, format: date-time, nullable: true }
@@ -2698,6 +2707,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 telephone: { type: string, maxLength: 30 }
+                agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne ; une fiche = un compte (422 sinon)." }
                 role: { type: string, description: "Code valide (`PermissionRepository::codes()`)." }
                 actif: { type: boolean }
       responses:
@@ -2734,6 +2744,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 telephone: { type: string, nullable: true }
+                agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne ; null la détache." }
                 role: { type: string }
                 actif: { type: boolean }
       responses:

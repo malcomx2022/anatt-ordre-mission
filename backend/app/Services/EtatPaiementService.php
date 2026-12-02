@@ -301,9 +301,37 @@ class EtatPaiementService
         return $etat->fresh();
     }
 
+    /**
+     * Conflit d'intérêts : on ne signe pas (contrôle, visa, validation) un état
+     * dont on est bénéficiaire. La personne est reconnue par la fiche agent
+     * rattachée à son compte (`users.agent_id`) ; un compte sans fiche n'est
+     * pas concerné. Bénéficiaires = OM du tableau figé de l'état (à défaut,
+     * tous les OM de la mission). Vaut pour tous les profils, SUPER_ADMIN compris,
+     * indépendamment de `workflow.separation_des_taches`.
+     */
+    private function exigerSignataireNonBeneficiaire(EtatPaiement $etat, User $user): void
+    {
+        if ($user->agent_id === null) {
+            return;
+        }
+
+        $references = $etat->referencesOm();
+        $om = OrdreMission::where('mission_id', $etat->mission_id)
+            ->where('agent_id', $user->agent_id)
+            ->when($references !== [], fn ($q) => $q->whereIn('reference_semo', $references))
+            ->first();
+
+        if ($om !== null) {
+            throw ValidationException::withMessages([
+                'signataire' => ["Vous êtes bénéficiaire de cet état (OM {$om->reference_semo}) : sa signature revient à une autre personne."],
+            ]);
+        }
+    }
+
     /** Étape 1 — contrôle de conformité : BROUILLON → CONTROLE. */
     public function controler(EtatPaiement $etat, User $user): EtatPaiement
     {
+        $this->exigerSignataireNonBeneficiaire($etat, $user);
         $etat = $this->transition($etat, ['BROUILLON'], 'CONTROLE', $user, Workflow::ETAPE_VERIFICATION, 'CONTROL_ETAT');
 
         // L'état contrôlé attend maintenant le « Vu » du DAF.
@@ -315,6 +343,8 @@ class EtatPaiementService
     /** Étape 2 — « Vu » du DAF : CONTROLE → VISA_DAF. Pas encore payable. */
     public function viser(EtatPaiement $etat, User $user): EtatPaiement
     {
+        $this->exigerSignataireNonBeneficiaire($etat, $user);
+
         // Séparation des tâches : le DAF est distinct du contrôleur.
         if (Workflow::separationDesTaches() && (int) $etat->controle_par === (int) $user->id) {
             throw ValidationException::withMessages([
@@ -338,6 +368,8 @@ class EtatPaiementService
      */
     public function approuver(EtatPaiement $etat, User $user): EtatPaiement
     {
+        $this->exigerSignataireNonBeneficiaire($etat, $user);
+
         // Séparation des tâches : la validation finale revient à une personne
         // distincte des DEUX signataires amont (contrôleur ET DAF).
         if (Workflow::separationDesTaches()

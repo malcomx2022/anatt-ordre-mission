@@ -45,6 +45,10 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   « Payé le » (date de confirmation par tranche, ou « non payé », « à recouvrer », « recouvré »), le versé à ce jour et le
   reste à payer (« néant (mission soldée) »), et le tableau des lots confirmés (n°, tranche, opérateur, séquence, fichier,
   montant, confirmé le / par). Les montants arrêtés restent ceux des instantanés signés. Pest 745.
+- **Signataire non bénéficiaire** — un compte peut être rattaché à sa fiche agent (`users.agent_id`, unique, facultatif ;
+  *Administration › Utilisateurs*, création et « Modifier le compte ») ; son titulaire ne contrôle, ne vise ni ne valide
+  un état dont il est bénéficiaire, et ne valide pas son propre OM (422 motivé). Toujours active, SUPER_ADMIN compris.
+  Pest 750, Vitest 280.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

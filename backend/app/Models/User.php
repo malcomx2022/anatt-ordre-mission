@@ -6,6 +6,7 @@ use App\Services\UserPermissionService;
 use App\Support\Permissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -41,6 +42,7 @@ class User extends Authenticatable
         'email',
         'password',
         'telephone',
+        'agent_id',
         'cree_par',
     ];
 
@@ -48,6 +50,15 @@ class User extends Authenticatable
      * Le role ne peut etre modifie que via assignRole() pour eviter
      * qu'un utilisateur s'auto-promeuve via mass assignment.
      */
+    /**
+     * Fiche agent de la personne derrière ce compte (facultative) : un signataire
+     * ne signe pas un état dont il est bénéficiaire (cf. docs/circuits-validation.md).
+     */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
+    }
+
     public function assignRole(string $role): self
     {
         $this->role = $role;

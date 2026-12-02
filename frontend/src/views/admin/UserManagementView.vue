@@ -11,7 +11,7 @@ import { useToast } from '@/composables/useToast'
 import type { User } from '@/types'
 import { ROLE_LABELS } from '@/types'
 import { badgeDeRole } from '@/utils/roles'
-import { rolesService } from '@/services'
+import { rolesService, agentsService } from '@/services'
 
 const api = useApi()
 const toast = useToast()
@@ -102,7 +102,16 @@ onMounted(() => {
 // ── Édition du rôle d'un utilisateur ──
 const editing = ref<User | null>(null)
 const editRole = ref('')
+/** Fiche agent de la personne : elle ne signera aucun état dont elle est bénéficiaire. */
+const editAgent = ref<ComboOption | null>(null)
 const savingRole = ref(false)
+
+async function chercherAgents(q: string): Promise<ComboOption[]> {
+  const agents = await agentsService.search(q)
+  return agents.map((a) => ({ value: a.id, label: `${a.nom} ${a.prenoms} — ${a.matricule}` }))
+}
+const agentModifie = computed(() =>
+  (editAgent.value ? Number(editAgent.value.value) : null) !== (editing.value?.agent_id ?? null))
 
 // Le profil SUPER_ADMIN n'est proposé qu'à un super admin (le serveur l'exige aussi).
 const rolesAssignables = computed(() =>
@@ -120,17 +129,22 @@ const rolesAssignablesCombo = computed<ComboOption[]>(() =>
 function openEditRole(u: User) {
   editing.value = u
   editRole.value = u.role
+  editAgent.value = u.agent ? { value: u.agent.id, label: `${u.agent.nom_complet} — ${u.agent.matricule}` } : null
 }
 
 async function saveRole() {
-  if (!editing.value || !editRole.value || editRole.value === editing.value.role) {
+  const roleModifie = !!editRole.value && editRole.value !== editing.value?.role
+  if (!editing.value || (!roleModifie && !agentModifie.value)) {
     editing.value = null
     return
   }
   savingRole.value = true
   try {
-    await api.put(`/api/admin/users/${editing.value.id}`, { role: editRole.value })
-    toast.success('Rôle mis à jour. Les sessions actives de l’utilisateur ont été révoquées.')
+    const payload: Record<string, unknown> = {}
+    if (roleModifie) payload.role = editRole.value
+    if (agentModifie.value) payload.agent_id = editAgent.value ? Number(editAgent.value.value) : null
+    await api.put(`/api/admin/users/${editing.value.id}`, payload)
+    toast.success(roleModifie ? 'Compte mis à jour. Les sessions actives de l’utilisateur ont été révoquées.' : 'Fiche agent du compte mise à jour.')
     editing.value = null
     loadUsers()
   } catch {
@@ -256,6 +270,7 @@ function copier(texte: string) {
                 <div>
                   <p class="text-sm font-display font-semibold text-gray-800">{{ u.name }}</p>
                   <p class="text-[11px] text-gray-400 font-body">{{ u.email }}</p>
+                  <p v-if="u.agent" class="text-[11px] text-gray-500 font-body" data-test="fiche-agent">Agent {{ u.agent.matricule }}</p>
                 </div>
               </div>
             </td>
@@ -275,7 +290,7 @@ function copier(texte: string) {
             <td class="px-5 py-4 text-center">
               <div class="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <!-- Modifier le rôle -->
-                <button v-if="peutGerer(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-purple-50 text-purple-500" title="Modifier le rôle" @click="openEditRole(u)">
+                <button v-if="peutGerer(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-purple-50 text-purple-500" title="Modifier le rôle et la fiche agent" @click="openEditRole(u)">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zM19.5 12.75v6.75A2.25 2.25 0 0117.25 21H5.25A2.25 2.25 0 013 18.75V6.75A2.25 2.25 0 015.25 4.5H12" /></svg>
                 </button>
                 <!-- Permissions (overrides par utilisateur) -->
@@ -327,7 +342,7 @@ function copier(texte: string) {
     <teleport to="body">
       <div v-if="editing" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="editing = null">
         <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl">
-          <h3 class="text-lg font-display font-bold text-gray-800 mb-1">Modifier le rôle</h3>
+          <h3 class="text-lg font-display font-bold text-gray-800 mb-1">Modifier le compte</h3>
           <p class="text-sm font-body text-gray-500 mb-4">
             Profil de <span class="font-semibold">{{ editing.name }}</span>.
             Changer le rôle révoque ses sessions actives (nouvelles permissions à la reconnexion).
@@ -342,9 +357,22 @@ function copier(texte: string) {
               @change="(o) => (editRole = o ? String(o.value) : '')"
             />
           </div>
+          <label class="block text-[11px] text-gray-400 uppercase font-body mb-1">Fiche agent (facultatif)</label>
+          <div class="mb-1" data-test="champ-fiche-agent">
+            <AppCombobox
+              :model-value="editAgent ? editAgent.value : null"
+              :fetcher="chercherAgents"
+              :selected-label="editAgent?.label ?? ''"
+              placeholder="Rechercher un agent (nom, matricule)…"
+              @change="(o) => (editAgent = o)"
+            />
+          </div>
+          <p class="text-[11px] text-gray-400 font-body mb-5">
+            La personne ne pourra ni contrôler, ni viser, ni valider un état dont elle est bénéficiaire.
+          </p>
           <div class="flex gap-2">
             <button class="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-display font-medium hover:bg-gray-50" :disabled="savingRole" @click="editing = null">Annuler</button>
-            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600 disabled:opacity-50" :disabled="savingRole || editRole === editing.role" @click="saveRole">
+            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600 disabled:opacity-50" :disabled="savingRole || (editRole === editing.role && !agentModifie)" @click="saveRole">
               {{ savingRole ? 'Enregistrement…' : 'Enregistrer' }}
             </button>
           </div>

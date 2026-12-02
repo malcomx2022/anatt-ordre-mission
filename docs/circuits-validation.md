@@ -58,6 +58,16 @@ qu'il a contrôlé, et le DG ne valide pas un état qu'il a contrôlé **ou** vi
 vaut aussi pour le SUPER_ADMIN, qui détient pourtant toutes les permissions. Elle ne
 concerne que le circuit par état : le circuit par OM n'a qu'une signature.
 
+**Signataire non bénéficiaire** (depuis le 02/12/2026) : on ne **contrôle**, ne **vise** ni ne **valide**
+un état dont on est bénéficiaire (« Vous êtes bénéficiaire de cet état (OM …) : sa signature revient à une
+autre personne. »), et l'on ne valide pas son propre OM sur le circuit par OM. La personne est reconnue
+par la **fiche agent rattachée à son compte** (`users.agent_id`, unique, facultative — *Administration ›
+Utilisateurs*, à la création ou dans « Modifier le compte ») ; un compte sans fiche n'est pas concerné.
+Bénéficiaires d'un état = OM de son tableau figé (`lignes`). Règle de conflit d'intérêts : elle s'applique
+à tous les profils, SUPER_ADMIN compris, que `separation_des_taches` soit activée ou non
+(`EtatPaiementService::exigerSignataireNonBeneficiaire`, `MissionService::valider` ;
+`tests/Feature/SignataireNonBeneficiaireTest.php`).
+
 **Refus expliqués** (depuis le 28/10/2026) : un refus du serveur (422) affiche son **motif** à
 l'écran — « Vous avez contrôlé cet état : le visa DAF revient à une autre personne. », « Renseignez
 le numéro de l'état avant la validation finale. », « Le numéro « … » est déjà attribué à un autre
