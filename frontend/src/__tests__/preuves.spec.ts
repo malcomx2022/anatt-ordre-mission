@@ -152,6 +152,37 @@ describe('Portail agent (/preuve)', () => {
     expect(w.text()).toContain('En vérification')
   })
 
+  it('affiche en tête le motif du DERNIER refus tant que le reliquat attend une preuve', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    const refus = (depot: string, motif: string, le: string) => ({ depot, nom: 'a.png', statut: 'REFUSEE' as const, motif_refus: motif, deposee_le: le })
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      preuves: [refus('DEP-2026-00003', 'Photo illisible, merci de rescanner.', '2026-11-20T10:00:00Z'), refus('DEP-2026-00007', 'Attestation au nom d’un autre agent.', '2026-11-25T10:00:00Z')],
+    })
+    const w = await monter()
+
+    const bandeau = w.find('[data-test="refus-motif"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('DEP-2026-00007')
+    expect(bandeau.text()).toContain('Attestation au nom d’un autre agent.')
+    expect(bandeau.text()).not.toContain('Photo illisible')
+  })
+
+  it('masque le bandeau de refus dès qu’une nouvelle preuve est en vérification', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      reliquat: { montant: 30000, statut: 'EN_VERIFICATION' },
+      preuves: [
+        { depot: 'DEP-2026-00007', nom: 'a.png', statut: 'REFUSEE', motif_refus: 'Attestation au nom d’un autre agent.', deposee_le: '2026-11-25T10:00:00Z' },
+        { depot: 'DEP-2026-00008', nom: 'b.pdf', statut: 'SOUMISE', motif_refus: null, deposee_le: '2026-11-26T10:00:00Z' },
+      ],
+    })
+    const w = await monter()
+
+    expect(w.find('[data-test="refus-motif"]').exists()).toBe(false)
+  })
+
   it('refuse un fichier qui n’est ni PDF ni image avant tout envoi', async () => {
     sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
     ordrePortail.mockResolvedValue(ORDRE)

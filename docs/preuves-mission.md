@@ -44,7 +44,7 @@ File des preuves `SOUMISE` → écran de vérification : aperçu du fichier (ouv
 - **date dans la période** de la mission.
 
 La comptabilité complète référence, date et lieu, puis **accepte** ou **refuse** (motif ≥ 10 caractères,
-affiché à l'agent sur le portail ; il peut redéposer). Chaque décision est auditée :
+affiché à l'agent sur le portail, en tête de page tant que le reliquat attend une preuve ; il peut redéposer). Chaque décision est auditée :
 `PREUVE_DEPOT`, `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`.
 
 ## 4. Verrou du paiement (`Versement::scopeEligiblesLot`)

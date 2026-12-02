@@ -48,6 +48,17 @@ const SUIVI: Record<SuiviReliquat, { libelle: string; classe: string; texte: str
 }
 
 const suivi = computed(() => (ordre.value ? SUIVI[ordre.value.reliquat.statut] : null))
+/**
+ * Dernier refus encore « actif » : le reliquat attend une preuve et aucune
+ * n'est en vérification ni acceptée. Affiché en tête pour que l'agent lise
+ * le motif avant de redéposer (il figurait seulement en bas, dans ses dépôts).
+ */
+const dernierRefus = computed(() => {
+  if (ordre.value?.reliquat.statut !== 'A_JUSTIFIER') return null
+  const refus = ordre.value.preuves.filter((p) => p.statut === 'REFUSEE' && p.motif_refus)
+  if (!refus.length) return null
+  return refus.reduce((a, b) => (Date.parse(b.deposee_le) > Date.parse(a.deposee_le) ? b : a))
+})
 const peutEnvoyer = computed(() => fichiers.value.length > 0 && certification.value && !chargement.value)
 
 const fmt = (v: number) => v.toLocaleString('fr-FR')
@@ -229,6 +240,21 @@ onMounted(async () => {
               Paiement sur votre numéro {{ ordre.operateur }} se terminant par {{ ordre.telephone_fin }}.
             </span>
           </p>
+        </section>
+
+        <!-- Motif du dernier refus : en tête, avant le formulaire de redépôt -->
+        <section
+          v-if="dernierRefus && !recu"
+          class="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-3"
+          role="alert"
+          data-test="refus-motif"
+        >
+          <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div class="text-sm text-red-800 min-w-0">
+            <p class="font-display font-bold">Votre preuve a été refusée — dépôt {{ dernierRefus.depot }}</p>
+            <p class="mt-1 break-words">Motif : {{ dernierRefus.motif_refus }}</p>
+            <p class="mt-2 text-red-700">Corrigez ce point puis déposez une nouvelle preuve ci-dessous.</p>
+          </div>
         </section>
 
         <!-- Accusé de réception -->
