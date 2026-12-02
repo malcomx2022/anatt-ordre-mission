@@ -9,6 +9,50 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Preuves : motif du refus visible, file triée par date (02/12/2026)
+
+- Quand le reliquat attend une preuve et que le dernier dépôt a été refusé, un encadré rouge reprend le
+  **motif du dernier refus** et le numéro de dépôt juste sous le récapitulatif de l'OM, avant le formulaire
+  de redépôt (il n'apparaissait qu'en bas de page, dans « Mes dépôts »). Masqué dès qu'une nouvelle preuve
+  est en vérification ou acceptée.
+- **File des preuves** (comptabilité) : le motif d'une preuve refusée s'affiche directement dans la liste, sous
+  le nom du fichier (texte complet au survol) ; tri du plus récent au plus ancien dans les onglets Acceptées,
+  Refusées et Toutes — l'onglet « À vérifier » reste dans l'ordre d'arrivée (premier déposé, premier vérifié).
+- **Écran de vérification d'une preuve refusée** : encadré rouge en tête de la colonne de droite (qui a refusé,
+  quand, motif) ; « Accepter » ouvre une **confirmation** (« Accepter une preuve refusée » : rappel du motif,
+  effet sur le reliquat, revirement tracé à l'audit) avant tout appel au serveur. Une preuve à vérifier
+  s'accepte toujours en un clic.
+- **Journal d'audit** : revenir sur une décision (preuve refusée puis acceptée, ou l'inverse) verse la décision
+  annulée à l'entrée (`donnees.decision_annulee` : statut, auteur, date UTC, motif d'un refus —
+  `PreuveService::decisionAnnulee`). Le journal la signale (« Revient sur une décision », résumé « Revient sur le
+  refus d'… du … — motif : … »), le détail l'encadre, l'historique de l'OM nomme les actions des preuves.
+- **Filtre « Actions » du journal** complété des codes émis qui manquaient : preuves (`PREUVE_DEPOT`,
+  `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`, `PORTAIL_ACCES`), session (`LOGIN_ECHEC`, `PWD_CHANGE`,
+  `PWD_RESET`), sauvegardes (`BACKUP_RESTORE`, entité `backup`) — verrouillé par `audit.spec.ts`.
+- **Portail agent, reliquat justifié** : le formulaire de dépôt est replié derrière « Ajouter une pièce » (« Aucune
+  autre pièce n'est nécessaire… »), rouvert à la demande, refermé après l'envoi ; le message de suivi annonce le
+  versement une fois l'état des reliquats signé (contrôle, visa du DAF, validation du DG) au lieu du « prochain lot ».
+  Pest 739, Vitest 269.
+- **Portail : étape exacte du reliquat justifié** — `reliquat.etape` (`EN_PREPARATION`, `CONTROLE`, `VISE_DAF`, `VALIDE`,
+  `FICHIER_TRANSMIS`, `HORS_ETAT`) calculée par `PortailPreuveController::etapeReliquat` ; le portail l'affiche en parcours
+  (Preuve acceptée → Contrôle → Visa du DAF → Validation du DG → Fichier de paiement → Versement) avec un message propre à
+  chaque étape, et prévient l'agent justifié après l'établissement de l'état. Pest 741, Vitest 272.
+- **Reliquat payé après l'avance** — `Versement::scopeEligiblesLot` exige désormais, pour un RELIQUAT, que l'avance de l'OM
+  soit `CONFIRME` (avance nulle exceptée, `OrdreMission::scopeAvanceReglee`) : sans quoi l'OM pouvait voir son reliquat payé
+  alors que son avance ne l'était pas, et ne passait jamais `SOLDE`. Aperçu de génération : compteur `avance_non_versee` et
+  bandeau. Portail : étape `AVANCE_A_VERSER`, et parcours conservé (tout franchi) une fois le reliquat versé. Pest 743, Vitest 276.
+- **État général : exécution du paiement** — le document de clôture (`/missions/:id/etat/final`) ajoute une colonne
+  « Payé le » (date de confirmation par tranche, ou « non payé », « à recouvrer », « recouvré »), le versé à ce jour et le
+  reste à payer (« néant (mission soldée) »), et le tableau des lots confirmés (n°, tranche, opérateur, séquence, fichier,
+  montant, confirmé le / par). Les montants arrêtés restent ceux des instantanés signés. Pest 745.
+- **Signataire non bénéficiaire** — un compte peut être rattaché à sa fiche agent (`users.agent_id`, unique, facultatif ;
+  *Administration › Utilisateurs*, création et « Modifier le compte ») ; son titulaire ne contrôle, ne vise ni ne valide
+  un état dont il est bénéficiaire, et ne valide pas son propre OM (422 motivé). Toujours active, SUPER_ADMIN compris.
+  Pest 750, Vitest 280.
+- **Payeur non bénéficiaire** — même règle pour l'agent financier : génération et confirmation d'un lot où il est payé,
+  constat du recouvrement de son propre trop-perçu refusés (422 `payeur`) ; l'aperçu renvoie `vous_beneficiaire`, l'écran de
+  génération l'annonce et désactive le bouton. Pest 753, Vitest 281.
+
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 
 - **Portail agent** `/preuve` (public, sans compte) : l'agent s'identifie par la référence de son OM et son

@@ -152,6 +152,119 @@ describe('Portail agent (/preuve)', () => {
     expect(w.text()).toContain('En vérification')
   })
 
+  it('affiche en tête le motif du DERNIER refus tant que le reliquat attend une preuve', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    const refus = (depot: string, motif: string, le: string) => ({ depot, nom: 'a.png', statut: 'REFUSEE' as const, motif_refus: motif, deposee_le: le })
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      preuves: [refus('DEP-2026-00003', 'Photo illisible, merci de rescanner.', '2026-11-20T10:00:00Z'), refus('DEP-2026-00007', 'Attestation au nom d’un autre agent.', '2026-11-25T10:00:00Z')],
+    })
+    const w = await monter()
+
+    const bandeau = w.find('[data-test="refus-motif"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('DEP-2026-00007')
+    expect(bandeau.text()).toContain('Attestation au nom d’un autre agent.')
+    expect(bandeau.text()).not.toContain('Photo illisible')
+  })
+
+  it('masque le bandeau de refus dès qu’une nouvelle preuve est en vérification', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      reliquat: { montant: 30000, statut: 'EN_VERIFICATION' },
+      preuves: [
+        { depot: 'DEP-2026-00007', nom: 'a.png', statut: 'REFUSEE', motif_refus: 'Attestation au nom d’un autre agent.', deposee_le: '2026-11-25T10:00:00Z' },
+        { depot: 'DEP-2026-00008', nom: 'b.pdf', statut: 'SOUMISE', motif_refus: null, deposee_le: '2026-11-26T10:00:00Z' },
+      ],
+    })
+    const w = await monter()
+
+    expect(w.find('[data-test="refus-motif"]').exists()).toBe(false)
+  })
+
+  it('replie le dépôt quand le reliquat est justifié et annonce la signature de l’état des reliquats', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({
+      ...ORDRE,
+      reliquat: { montant: 30000, statut: 'JUSTIFIE' },
+      preuves: [{ depot: 'DEP-2026-00008', nom: 'b.pdf', statut: 'ACCEPTEE', motif_refus: null, deposee_le: '2026-11-26T10:00:00Z' }],
+    })
+    const w = await monter()
+
+    expect(w.text()).toContain('une fois l’état des reliquats de la mission signé')
+    expect(w.text()).not.toContain('prochain lot')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(false)
+
+    await w.findAll('button').find((b) => b.text() === 'Ajouter une pièce')!.trigger('click')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(true)
+    expect(w.find('[data-test="ajout-replie"]').exists()).toBe(false)
+
+    await w.findAll('button').find((b) => b.text() === 'Annuler')!.trigger('click')
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(false)
+  })
+
+  it('montre l’étape exacte de l’état des reliquats sur le parcours du reliquat', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'VISE_DAF' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('visé par le DAF ; il attend la validation du DG')
+    const etapes = w.findAll('[data-test="parcours-reliquat"] li')
+    expect(etapes.map((e) => e.attributes('data-etat'))).toEqual(['fait', 'fait', 'fait', 'encours', 'avenir', 'avenir'])
+    expect(etapes[3]!.text()).toContain('Validation du DG — en cours')
+    expect(etapes[3]!.attributes('aria-current')).toBe('step')
+    expect(w.find('[data-test="hors-etat"]').exists()).toBe(false)
+  })
+
+  it('prévient l’agent dont la preuve est arrivée après l’établissement de l’état', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'HORS_ETAT' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('votre reliquat n’y figure pas')
+    expect(w.find('[data-test="hors-etat"]').exists()).toBe(true)
+    expect(w.find('[data-test="parcours-reliquat"]').exists()).toBe(false)
+  })
+
+  it('annonce que le reliquat attend le versement de l’avance', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'AVANCE_A_VERSER' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('Il sera mis en paiement après le versement de votre avance.')
+    const etats = w.findAll('[data-test="parcours-reliquat"] li').map((e) => e.attributes('data-etat'))
+    expect(etats).toEqual(['fait', 'fait', 'fait', 'fait', 'encours', 'avenir'])
+  })
+
+  it('garde le parcours, toutes étapes franchies, une fois le reliquat versé', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'PAYE', etape: null } })
+    const w = await monter()
+
+    expect(w.text()).toContain('Le reliquat a été versé')
+    const etapes = w.findAll('[data-test="parcours-reliquat"] li')
+    expect(etapes.map((e) => e.attributes('data-etat'))).toEqual(Array(6).fill('fait'))
+    expect(w.find('[aria-current="step"]').exists()).toBe(false)
+  })
+
+  it('ne montre aucun parcours tant que le reliquat n’est pas justifié', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'A_JUSTIFIER', etape: null } })
+    const w = await monter()
+
+    expect(w.find('[data-test="parcours-reliquat"]').exists()).toBe(false)
+  })
+
+  it('montre le formulaire de dépôt d’emblée tant que le reliquat attend une preuve', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue(ORDRE)
+    const w = await monter()
+
+    expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(true)
+    expect(w.find('[data-test="ajout-replie"]').exists()).toBe(false)
+  })
+
   it('refuse un fichier qui n’est ni PDF ni image avant tout envoi', async () => {
     sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
     ordrePortail.mockResolvedValue(ORDRE)
@@ -178,6 +291,26 @@ describe('Comptabilité', () => {
     expect(file).toHaveBeenCalledWith(expect.objectContaining({ statut: 'SOUMISE' }))
     expect(w.text()).toContain('DEP-2026-00005')
     expect(w.text()).toContain('ANT-12345')
+  })
+
+  it('affiche le motif d’une preuve refusée directement dans la liste', async () => {
+    file.mockResolvedValue({
+      page: {
+        items: [
+          { ...PREUVE, id: 7, statut: 'REFUSEE', motif_refus: 'Attestation au nom d’un autre agent.' },
+          { ...PREUVE, id: 8, statut: 'ACCEPTEE', motif_refus: null },
+        ],
+        meta: { current_page: 1, last_page: 1, per_page: 20, total: 2 },
+      },
+      compteurs: { soumises: 0, acceptees: 1, refusees: 1, om_sans_preuve: 1 },
+    })
+    const { default: View } = await import('../views/preuves/PreuveListView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+
+    const motifs = w.findAll('[data-test="motif-refus"]')
+    expect(motifs).toHaveLength(1)
+    expect(motifs[0]!.text()).toContain('Attestation au nom d’un autre agent.')
   })
 
   it('accepte avec les informations corrigées, puis passe à la preuve suivante', async () => {
@@ -208,6 +341,41 @@ describe('Comptabilité', () => {
     const confirmer = refus[refus.length - 1]!
     expect(confirmer.attributes('disabled')).toBeDefined()
     expect(refuser).not.toHaveBeenCalled()
+  })
+
+  it('signale en tête une preuve refusée et demande confirmation avant de l’accepter', async () => {
+    detail.mockResolvedValue({
+      ...PREUVE, statut: 'REFUSEE', motif_refus: 'Attestation d’une autre mission.',
+      verifiee_par_nom: 'Agent Financier', verifiee_le: '2026-12-02T09:00:00Z',
+    })
+    accepter.mockResolvedValue({ ...PREUVE, statut: 'ACCEPTEE' })
+    file.mockResolvedValue({ page: { items: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }, compteurs: {} })
+    const { default: View } = await import('../views/preuves/PreuveVerificationView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+
+    const bandeau = w.find('[data-test="preuve-refusee"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('Agent Financier')
+    expect(bandeau.text()).toContain('Attestation d’une autre mission.')
+
+    await w.findAll('button').find((b) => b.text() === 'Accepter')!.trigger('click')
+    await flushPromises()
+    expect(accepter).not.toHaveBeenCalled()
+    expect(w.find('[data-test="confirmation-acceptation"]').exists()).toBe(true)
+
+    await w.findAll('button').find((b) => b.text() === 'Accepter quand même')!.trigger('click')
+    await flushPromises()
+    expect(accepter).toHaveBeenCalledTimes(1)
+    expect(push).toHaveBeenCalledWith('/preuves')
+  })
+
+  it('n’affiche pas le bandeau de refus sur une preuve à vérifier', async () => {
+    detail.mockResolvedValue(PREUVE)
+    const { default: View } = await import('../views/preuves/PreuveVerificationView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('[data-test="preuve-refusee"]').exists()).toBe(false)
   })
 
   it('ne propose aucune décision sur une preuve figée par un état signé', async () => {

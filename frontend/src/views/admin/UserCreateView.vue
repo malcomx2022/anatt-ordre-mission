@@ -6,7 +6,9 @@ import AppButton from '@/components/shared/AppButton.vue'
 import { useApi, getValidationErrors } from '@/composables/useApi'
 import { useAuth } from '@/composables/useAuth'
 import { PROFILS } from '@/utils/roles'
-import { rolesService } from '@/services'
+import AppCombobox from '@/components/shared/AppCombobox.vue'
+import type { ComboOption } from '@/components/shared/combobox'
+import { rolesService, agentsService } from '@/services'
 
 /** Option de rôle présentée dans le formulaire (profil système OU personnalisé). */
 interface OptionRole {
@@ -23,6 +25,13 @@ const { isSuperAdmin } = useAuth()
 const loading = ref(false)
 const errors = ref<Record<string, string[]>>({})
 const showSuccess = ref(false)
+/** Fiche agent de la personne (facultative) : règle « signataire non bénéficiaire ». */
+const agentId = ref<number | null>(null)
+
+async function chercherAgents(q: string): Promise<ComboOption[]> {
+  const agents = await agentsService.search(q)
+  return agents.map((a) => ({ value: a.id, label: `${a.nom} ${a.prenoms} — ${a.matricule}` }))
+}
 
 const form = ref({
   nom: '',
@@ -98,6 +107,7 @@ async function handleSubmit() {
       password: form.value.password,
       role: form.value.role,
       actif: form.value.activateNow,
+      agent_id: agentId.value,
     })
     showSuccess.value = true
   } catch (e) {
@@ -160,6 +170,17 @@ async function handleSubmit() {
           <div>
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fonction</label>
             <input v-model="form.fonction" type="text" placeholder="Intitulé du poste" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
+          </div>
+          <div class="col-span-2" data-test="champ-fiche-agent">
+            <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fiche agent (facultatif)</label>
+            <AppCombobox
+              :model-value="agentId"
+              :fetcher="chercherAgents"
+              placeholder="Rechercher l’agent correspondant (nom, matricule)…"
+              @change="(o) => (agentId = o ? Number(o.value) : null)"
+            />
+            <p v-if="errors.agent_id" class="text-xs text-red-500 mt-1">{{ errors.agent_id[0] }}</p>
+            <p v-else class="text-xs text-gray-400 font-body mt-1">Si la personne est aussi bénéficiaire de missions, elle ne pourra ni contrôler, ni viser, ni valider un état où elle figure.</p>
           </div>
         </div>
       </div>
@@ -255,7 +276,7 @@ async function handleSubmit() {
           <p class="text-sm font-body text-gray-500 mb-6">Le compte a été créé avec succès.</p>
           <div class="flex gap-3">
             <button class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-display font-medium text-gray-700 hover:bg-gray-50" @click="router.push('/admin/utilisateurs')">Liste</button>
-            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600" @click="showSuccess = false; form = { nom: '', prenom: '', email: '', telephone: '', direction: '', fonction: '', role: '', password: '', forceChange: true, sendEmail: true, activateNow: true }">Créer un autre</button>
+            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600" @click="showSuccess = false; agentId = null; form = { nom: '', prenom: '', email: '', telephone: '', direction: '', fonction: '', role: '', password: '', forceChange: true, sendEmail: true, activateNow: true }">Créer un autre</button>
           </div>
         </div>
       </div>

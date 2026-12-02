@@ -150,7 +150,17 @@ onMounted(load)
                 <p class="text-xs text-gray-400 truncate max-w-[16rem]">{{ p.mission?.objet }} — {{ p.mission?.destination }}</p>
               </td>
               <td class="px-5 py-3 text-right font-display font-semibold text-gray-900">{{ fmt(p.ordre_mission?.reliquat ?? 0) }}</td>
-              <td class="px-5 py-3 text-gray-600 truncate max-w-[12rem]">{{ p.nom }}</td>
+              <td class="px-5 py-3 max-w-[16rem]">
+                <p class="text-gray-600 truncate">{{ p.nom }}</p>
+                <p
+                  v-if="p.statut === 'REFUSEE' && p.motif_refus"
+                  class="text-xs text-red-600 mt-0.5 line-clamp-2"
+                  :title="p.motif_refus"
+                  data-test="motif-refus"
+                >
+                  Motif : {{ p.motif_refus }}
+                </p>
+              </td>
               <td class="px-5 py-3">
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold" :class="BADGE[p.statut]">{{ STATUT_PREUVE_LABELS[p.statut] }}</span>
               </td>

@@ -119,3 +119,27 @@ describe('PaiementGeneration — opérateur désactivé dans les Paramètres', (
     expect(bouton?.attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('PaiementGeneration — reliquats retenus tant que l’avance n’est pas versée', () => {
+  it('signale les reliquats qui attendent la confirmation du lot d’avance', async () => {
+    previsualiser.mockResolvedValue({ part_avance: 70, nb_lignes: 0, total: 0, avance_non_versee: 2, beneficiaires: [] })
+    const bandeau = (await monterGeneration()).find('[data-test="avance-non-versee"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('2 reliquat(s) retenu(s) : l’avance de l’OM n’est pas encore versée')
+  })
+
+  it('reste discret quand aucune avance ne bloque', async () => {
+    previsualiser.mockResolvedValue({ part_avance: 70, nb_lignes: 1, total: 30000, avance_non_versee: 0, beneficiaires: [] })
+    expect((await monterGeneration()).find('[data-test="avance-non-versee"]').exists()).toBe(false)
+  })
+})
+
+describe('PaiementGeneration — payeur non bénéficiaire', () => {
+  it('prévient l’agent financier bénéficiaire du lot et bloque la génération', async () => {
+    previsualiser.mockResolvedValue({ part_avance: 70, operateur_actif: true, nb_lignes: 2, total: 90000, vous_beneficiaire: '0541405636', beneficiaires: [] })
+    const wrapper = await monterGeneration()
+    expect(wrapper.get('[data-test="vous-beneficiaire"]').text()).toContain('Vous êtes bénéficiaire de ce lot (OM 0541405636)')
+    const bouton = wrapper.findAll('button').find((b) => b.text().includes('Générer le fichier'))
+    expect(bouton?.attributes('disabled')).toBeDefined()
+  })
+})

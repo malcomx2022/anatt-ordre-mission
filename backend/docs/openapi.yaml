@@ -340,6 +340,15 @@ components:
         role: { type: string, description: "Code de rôle (8 profils système ou rôle personnalisé)." }
         role_libelle: { type: string }
         telephone: { type: string, nullable: true }
+        agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne (règle « signataire non bénéficiaire »)." }
+        agent:
+          type: object
+          nullable: true
+          description: "Fiche agent rattachée (listes et réponses d'écriture)."
+          properties:
+            id: { type: integer }
+            nom_complet: { type: string }
+            matricule: { type: string }
         actif: { type: boolean }
         must_change_password: { type: boolean }
         derniere_connexion: { type: string, format: date-time, nullable: true }
@@ -672,6 +681,14 @@ components:
           properties:
             montant: { type: integer }
             statut: { type: string, enum: [SANS_RELIQUAT, PAYE, JUSTIFIE, EN_VERIFICATION, A_JUSTIFIER] }
+            etape:
+              type: string
+              nullable: true
+              enum: [EN_PREPARATION, CONTROLE, VISE_DAF, AVANCE_A_VERSER, VALIDE, FICHIER_TRANSMIS, HORS_ETAT, null]
+              description: >-
+                Étape du paiement d'un reliquat JUSTIFIE (null sinon) : état des reliquats en préparation,
+                contrôlé, visé par le DAF, validé par le DG, avance de l’OM encore à verser, fichier de paiement transmis, ou OM absent
+                de l'état signé (preuve acceptée trop tard).
         operateur: { $ref: '#/components/schemas/Operateur' }
         telephone_fin: { type: string, nullable: true, description: "4 derniers chiffres." }
         peut_deposer: { type: boolean }
@@ -718,6 +735,8 @@ components:
         nb_lignes: { type: integer }
         total: { type: integer }
         sans_preuve: { type: integer, description: "Tranche RELIQUAT seulement : reliquats en attente retenus faute de preuve acceptée (ou absents de l'état des reliquats signé)." }
+        avance_non_versee: { type: integer, description: "Tranche RELIQUAT seulement : reliquats justifiés retenus parce que l'avance de l'OM n'est pas encore confirmée." }
+        vous_beneficiaire: { type: string, nullable: true, description: "Référence de l'OM du compte connecté (fiche agent rattachée) parmi les bénéficiaires : la génération lui est refusée (payeur non bénéficiaire)." }
         beneficiaires:
           type: array
           items:
@@ -2689,6 +2708,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 telephone: { type: string, maxLength: 30 }
+                agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne ; une fiche = un compte (422 sinon)." }
                 role: { type: string, description: "Code valide (`PermissionRepository::codes()`)." }
                 actif: { type: boolean }
       responses:
@@ -2725,6 +2745,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 telephone: { type: string, nullable: true }
+                agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne ; null la détache." }
                 role: { type: string }
                 actif: { type: boolean }
       responses:

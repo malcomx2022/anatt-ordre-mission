@@ -138,6 +138,9 @@ class PreuveService
                 throw ValidationException::withMessages(['statut' => ["L'ordre de mission est {$om->statut} : aucune preuve ne peut plus être acceptée."]]);
             }
 
+            // Revenir sur un refus : la décision annulée est versée au journal.
+            $decisionAnnulee = $this->decisionAnnulee($preuve);
+
             $champs = [
                 'statut' => OmPreuve::ACCEPTEE,
                 'motif_refus' => null,
@@ -168,7 +171,7 @@ class PreuveService
                 'preuve' => $preuve->id,
                 'depot' => $preuve->depot,
                 'reference' => $preuve->reference,
-            ]);
+            ] + $decisionAnnulee);
 
             return $preuve->fresh();
         });
@@ -176,6 +179,27 @@ class PreuveService
         $this->resynchroniser($preuve);
 
         return $preuve;
+    }
+
+    /**
+     * Décision qu'une nouvelle décision annule (preuve REFUSEE puis acceptée, ou
+     * ACCEPTEE puis refusée), à verser à l'entrée d'audit : statut, auteur, date
+     * et motif d'un refus. Vide pour une preuve encore SOUMISE.
+     *
+     * @return array<string, mixed>
+     */
+    private function decisionAnnulee(OmPreuve $preuve): array
+    {
+        if ($preuve->statut === OmPreuve::SOUMISE) {
+            return [];
+        }
+
+        return ['decision_annulee' => array_filter([
+            'statut' => $preuve->statut,
+            'par' => $preuve->verifiee_par_nom,
+            'le' => $preuve->verifiee_le?->copy()->utc()->toIso8601ZuluString(),
+            'motif' => $preuve->statut === OmPreuve::REFUSEE ? $preuve->motif_refus : null,
+        ], fn ($v) => $v !== null)];
     }
 
     /** Refus motivé (SOUMISE ou ACCEPTEE → REFUSEE) ; le motif est montré à l'agent. */
@@ -190,6 +214,9 @@ class PreuveService
 
             $this->exigerNonFigee($preuve);
 
+            // Revenir sur une acceptation : la décision annulée est versée au journal.
+            $decisionAnnulee = $this->decisionAnnulee($preuve);
+
             $preuve->update([
                 'statut' => OmPreuve::REFUSEE,
                 'motif_refus' => trim($motif),
@@ -203,7 +230,7 @@ class PreuveService
                 'preuve' => $preuve->id,
                 'depot' => $preuve->depot,
                 'motif' => trim($motif),
-            ]);
+            ] + $decisionAnnulee);
 
             return $preuve->fresh();
         });

@@ -23,6 +23,17 @@ class StoreUserRequest extends FormRequest
             'telephone' => 'nullable|string|max:30',
             'role' => ['required', Rule::in(app(PermissionRepository::class)->codes())],
             'actif' => 'sometimes|boolean',
+            // Fiche agent de la personne (signataire non bénéficiaire) ; une fiche = un compte.
+            'agent_id' => 'nullable|integer|exists:agents,id|unique:users,agent_id',
+        ];
+    }
+
+    /** @return array<string,string> */
+    public function messages(): array
+    {
+        return [
+            'agent_id.unique' => 'Cette fiche agent est déjà rattachée à un autre compte.',
+            'agent_id.exists' => 'Fiche agent introuvable.',
         ];
     }
 }

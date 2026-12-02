@@ -164,6 +164,22 @@ it('ouvre la file de vérification à la comptabilité, pas au lecteur', functio
         ->assertJsonPath('compteurs.om_sans_preuve', 1);
 });
 
+it('trie la file à vérifier par ordre d’arrivée, les autres onglets du plus récent au plus ancien', function () {
+    $creer = fn (string $depot, string $statut, string $le) => OmPreuve::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'depot' => $depot, 'statut' => $statut, 'created_at' => $le,
+    ]);
+    $creer('DEP-2026-00001', OmPreuve::SOUMISE, '2026-11-20 08:00:00');
+    $creer('DEP-2026-00002', OmPreuve::REFUSEE, '2026-11-21 08:00:00');
+    $creer('DEP-2026-00003', OmPreuve::SOUMISE, '2026-11-22 08:00:00');
+    $creer('DEP-2026-00004', OmPreuve::REFUSEE, '2026-11-23 08:00:00');
+
+    $depots = fn (string $url) => collect($this->actingAs($this->finance)->getJson($url)->assertOk()->json('data'))->pluck('depot')->all();
+
+    expect($depots('/api/preuves?statut=SOUMISE'))->toBe(['DEP-2026-00001', 'DEP-2026-00003'])
+        ->and($depots('/api/preuves?statut=REFUSEE'))->toBe(['DEP-2026-00004', 'DEP-2026-00002'])
+        ->and($depots('/api/preuves'))->toBe(['DEP-2026-00004', 'DEP-2026-00003', 'DEP-2026-00002', 'DEP-2026-00001']);
+});
+
 it('dépose au guichet pour un agent sans smartphone', function () {
     $this->actingAs($this->finance)->post("/api/ordres/{$this->om->id}/preuves", [
         'fichiers' => [pdfFactice()],
@@ -192,6 +208,30 @@ it('accepte une preuve, puis refuse avec un motif d’au moins 10 caractères', 
     $jeton = accesPortail($this);
     $this->withHeader('X-Jeton-Preuve', $jeton)->getJson('/api/portail/ordre')
         ->assertJsonPath('data.preuves.0.motif_refus', 'Attestation d’une autre mission.');
+});
+
+it('verse au journal la décision annulée quand on revient sur un refus ou une acceptation', function () {
+    $preuve = OmPreuve::factory()->create(['ordre_mission_id' => $this->om->id]);
+
+    // Première décision : aucune décision annulée.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/refuser", ['motif' => 'Attestation d’une autre mission.'])->assertOk();
+    $refus = AuditLog::where('action', 'PREUVE_REFUSEE')->latest('id')->first();
+    expect($refus->donnees)->not->toHaveKey('decision_annulee');
+
+    // Revenir sur le refus : statut, auteur, date et motif du refus annulé.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/accepter")->assertOk();
+    $acceptation = AuditLog::where('action', 'PREUVE_ACCEPTEE')->latest('id')->first();
+    expect($acceptation->donnees['decision_annulee'])->toMatchArray([
+        'statut' => 'REFUSEE',
+        'par' => 'Awa COMPTA',
+        'motif' => 'Attestation d’une autre mission.',
+    ])->and($acceptation->donnees['decision_annulee']['le'])->toEndWith('Z');
+
+    // Revenir sur l'acceptation : la décision annulée n'a pas de motif.
+    $this->actingAs($this->finance)->postJson("/api/preuves/{$preuve->id}/refuser", ['motif' => 'Cachet illisible, à redéposer.'])->assertOk();
+    $second = AuditLog::where('action', 'PREUVE_REFUSEE')->latest('id')->first();
+    expect($second->donnees['decision_annulee'])->toMatchArray(['statut' => 'ACCEPTEE', 'par' => 'Awa COMPTA'])
+        ->not->toHaveKey('motif');
 });
 
 it('refuse qu’une même référence de preuve justifie deux OM', function () {
@@ -358,4 +398,103 @@ it('ne paie pas un OM justifié après la signature de l’état des reliquats',
     ]))->assertOk()->json('data.beneficiaires');
 
     expect(collect($beneficiaires)->pluck('reference_semo')->all())->toBe([$this->om->reference_semo]);
+});
+
+// ── Étape exacte du reliquat sur le portail ──
+
+function jetonPortail(object $t, OrdreMission $om): string
+{
+    return $t->postJson('/api/portail/acces', [
+        'reference_semo' => $om->reference_semo, 'matricule' => $om->agent->matricule,
+    ])->assertOk()->json('data.jeton');
+}
+
+function etapePortail(object $t, string $jeton): ?string
+{
+    return $t->withHeader('X-Jeton-Preuve', $jeton)->getJson('/api/portail/ordre')
+        ->assertOk()->json('data.reliquat.etape');
+}
+
+it('suit sur le portail chaque étape de l’état des reliquats', function () {
+    $second = missionAvancesValidees($this);
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    Versement::updateOrCreate(
+        ['ordre_mission_id' => $this->om->id, 'type' => 'RELIQUAT'],
+        ['montant' => $this->om->fresh()->reliquat, 'operateur' => 'MTN', 'telephone' => '0190000000', 'statut' => 'EN_ATTENTE'],
+    );
+
+    $jeton = jetonPortail($this, $this->om);
+    $jetonSecond = jetonPortail($this, $second);
+
+    // Pas encore justifié : aucune étape à montrer.
+    expect(etapePortail($this, $jetonSecond))->toBeNull()
+        ->and(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+
+    $this->actingAs($this->gestionnaire)
+        ->postJson("/api/missions/{$this->mission->id}/etat/recapituler", ['tranche' => 'RELIQUAT'])->assertOk();
+    $etat = EtatPaiement::where('mission_id', $this->mission->id)->where('tranche', 'RELIQUAT')->firstOrFail();
+    expect(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+
+    $this->actingAs($this->controleur)->postJson("/api/etats/{$etat->id}/controler")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('CONTROLE');
+
+    $this->actingAs($this->daf)->postJson("/api/etats/{$etat->id}/viser")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('VISE_DAF');
+
+    $this->actingAs($this->daf)->putJson("/api/etats/{$etat->id}/numero", ['numero' => 'RL-1'])->assertOk();
+    $this->actingAs($this->dg)->postJson("/api/etats/{$etat->id}/approuver")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+
+    Versement::where('ordre_mission_id', $this->om->id)->where('type', 'RELIQUAT')->update(['statut' => 'GENERE']);
+    expect(etapePortail($this, $jeton))->toBe('FICHIER_TRANSMIS');
+
+    // Justifié après la signature : hors de l'état signé.
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $second->id]);
+    expect(etapePortail($this, $jetonSecond))->toBe('HORS_ETAT');
+});
+
+it('suit le circuit par OM quand la mission n’a aucun état', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    $jeton = jetonPortail($this, $this->om);
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+
+    $this->om->update(['statut' => 'IMPORTE']);
+    expect(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+});
+
+// ── Ordre des tranches : avance versée avant le reliquat ──
+
+it('ne paie le reliquat qu’une fois l’avance de l’OM versée', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    $avance = Versement::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'type' => 'AVANCE', 'montant' => 70000,
+        'operateur' => 'MTN', 'statut' => 'EN_ATTENTE',
+    ]);
+    $apercu = fn () => $this->actingAs($this->finance)->getJson('/api/paiements/lots/previsualiser?'.http_build_query([
+        'mission_id' => $this->mission->id, 'tranche' => 'RELIQUAT', 'operateur' => 'MTN',
+    ]))->assertOk();
+
+    $apercu()->assertJsonPath('data.nb_lignes', 0)
+        ->assertJsonPath('data.avance_non_versee', 1)
+        ->assertJsonPath('data.sans_preuve', 0);
+    $jeton = jetonPortail($this, $this->om);
+    expect(etapePortail($this, $jeton))->toBe('AVANCE_A_VERSER');
+
+    // Un lot d'avance seulement généré ne suffit pas : il faut sa confirmation.
+    $avance->update(['statut' => 'GENERE']);
+    $apercu()->assertJsonPath('data.nb_lignes', 0);
+
+    $avance->update(['statut' => 'CONFIRME']);
+    $apercu()->assertJsonPath('data.nb_lignes', 1)->assertJsonPath('data.avance_non_versee', 0);
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+});
+
+it('ne retient pas le reliquat d’un OM sans avance (part d’avance à 0 %)', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    Versement::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'type' => 'AVANCE', 'montant' => 0,
+        'operateur' => 'MTN', 'statut' => 'EN_ATTENTE',
+    ]);
+
+    expect(Versement::eligiblesLot($this->mission->id, 'RELIQUAT', 'MTN')->count())->toBe(1);
 });

@@ -4,6 +4,7 @@ import AppLayout from '@/components/shared/AppLayout.vue'
 import AppPagination from '@/components/shared/AppPagination.vue'
 import { auditService } from '@/services/audit'
 import type { AuditLog } from '@/types'
+import { decisionAnnulee, libelleDecisionAnnulee } from '@/utils/audit'
 
 const actionFilter = ref('')
 const entiteFilter = ref('')
@@ -41,8 +42,9 @@ function changePage(p: number) { currentPage.value = p; load() }
 
 function couleurAction(action: string): string {
   if (action.includes('IMPORT') || action.includes('CREATE')) return 'bg-blue-100 text-blue-700'
-  if (action.includes('VALIDATE') || action.includes('APPROVE')) return 'bg-green-100 text-green-700'
-  if (action.includes('REJECT') || action.includes('ERROR') || action.includes('DELETE')) return 'bg-red-100 text-red-700'
+  if (action.includes('VALIDATE') || action.includes('APPROVE') || action === 'PREUVE_ACCEPTEE') return 'bg-green-100 text-green-700'
+  if (action.includes('REJECT') || action.includes('ERROR') || action.includes('DELETE')
+    || ['PREUVE_REFUSEE', 'PREUVE_SUPPRIMEE', 'LOGIN_ECHEC'].includes(action)) return 'bg-red-100 text-red-700'
   if (action.includes('GENERATE') || action.includes('CONFIRM')) return 'bg-indigo-100 text-indigo-700'
   if (action === 'LOGIN') return 'bg-cyan-100 text-cyan-700'
   return 'bg-gray-100 text-gray-600'
@@ -54,7 +56,11 @@ function initiales(nom?: string): string {
 
 function resumeDonnees(d: AuditLog['donnees']): string {
   if (!d) return ''
-  return Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(' · ')
+  const annulee = decisionAnnulee(d)
+  const champs = Object.entries(d)
+    .filter(([k]) => k !== 'decision_annulee')
+    .map(([k, v]) => `${k}: ${typeof v === 'object' && v !== null ? JSON.stringify(v) : v}`)
+  return [annulee ? libelleDecisionAnnulee(annulee) : null, ...champs].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -82,6 +88,13 @@ function resumeDonnees(d: AuditLog['donnees']): string {
             <option value="GENERATE_LOT">Génération lot</option>
             <option value="CONFIRM_LOT">Confirmation lot</option>
             <option value="ERROR_LOT">Lot en erreur</option>
+          </optgroup>
+          <optgroup label="Preuves de mission">
+            <option value="PREUVE_DEPOT">Dépôt de preuve</option>
+            <option value="PREUVE_ACCEPTEE">Preuve acceptée</option>
+            <option value="PREUVE_REFUSEE">Preuve refusée</option>
+            <option value="PREUVE_SUPPRIMEE">Preuve supprimée</option>
+            <option value="PORTAIL_ACCES">Accès au portail agent</option>
           </optgroup>
           <optgroup label="Régularisations">
             <option value="RECOUVRER_VERSEMENT">Recouvrement trop-perçu</option>
@@ -111,6 +124,12 @@ function resumeDonnees(d: AuditLog['donnees']): string {
           </optgroup>
           <optgroup label="Session">
             <option value="LOGIN">Connexion</option>
+            <option value="LOGIN_ECHEC">Connexion échouée</option>
+            <option value="PWD_CHANGE">Changement de mot de passe</option>
+            <option value="PWD_RESET">Réinit. par lien e-mail</option>
+          </optgroup>
+          <optgroup label="Sauvegardes">
+            <option value="BACKUP_RESTORE">Restauration de la base</option>
           </optgroup>
         </select>
         <select v-model="entiteFilter" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-body focus:outline-none focus:border-anatt-500">
@@ -124,6 +143,7 @@ function resumeDonnees(d: AuditLog['donnees']): string {
           <option value="role">Rôle</option>
           <option value="role_permissions">Permissions de rôle</option>
           <option value="session">Session</option>
+          <option value="backup">Sauvegarde</option>
         </select>
         <div>
           <label class="block text-[11px] font-body text-gray-500 mb-1">Du</label>
@@ -161,9 +181,12 @@ function resumeDonnees(d: AuditLog['donnees']): string {
                   <span class="text-sm font-body text-gray-700">{{ e.utilisateur?.name ?? '—' }}</span>
                 </div>
               </td>
-              <td class="px-5 py-3"><span class="px-2.5 py-1 text-xs font-display font-semibold rounded-lg" :class="couleurAction(e.action)">{{ e.action }}</span></td>
+              <td class="px-5 py-3">
+                <span class="px-2.5 py-1 text-xs font-display font-semibold rounded-lg" :class="couleurAction(e.action)">{{ e.action }}</span>
+                <span v-if="decisionAnnulee(e.donnees)" class="block mt-1.5 text-[10px] font-display font-semibold text-gold-600" data-test="revirement">Revient sur une décision</span>
+              </td>
               <td class="px-5 py-3 font-body text-gray-600">{{ e.entite }}<span v-if="e.entite_id" class="text-gray-400"> #{{ e.entite_id }}</span></td>
-              <td class="px-5 py-3 font-body text-[11px] text-gray-500 max-w-xs truncate">{{ resumeDonnees(e.donnees) }}</td>
+              <td class="px-5 py-3 font-body text-[11px] text-gray-500 max-w-xs truncate" :title="resumeDonnees(e.donnees)">{{ resumeDonnees(e.donnees) }}</td>
               <td class="px-5 py-3 font-mono text-xs text-gray-400">{{ e.ip_address ?? '—' }}</td>
               <td class="px-5 py-3">
                 <router-link :to="`/audit/${e.id}`" class="text-anatt-500 hover:text-anatt-600 text-xs font-display font-semibold">Détail</router-link>

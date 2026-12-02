@@ -46,11 +46,12 @@ class PreuveController extends Controller
                     ->where('reference', 'like', $like)
                     ->orWhere('depot', 'like', $like)
                     ->orWhereHas('ordreMission', fn (Builder $om) => $om->search((string) $request->string('search'))));
-            })
-            // Les plus anciennes d'abord : on vérifie dans l'ordre d'arrivée.
-            ->orderByRaw("CASE statut WHEN 'SOUMISE' THEN 0 ELSE 1 END")
-            ->orderBy('created_at')
-            ->orderBy('id');
+            });
+
+        // File « à vérifier » : dans l'ordre d'arrivée (premier déposé, premier vérifié).
+        // Ailleurs (acceptées, refusées, toutes) : les plus récentes d'abord.
+        $sens = $request->string('statut')->toString() === OmPreuve::SOUMISE ? 'asc' : 'desc';
+        $query->orderBy('created_at', $sens)->orderBy('id', $sens);
 
         $page = $query->paginate($this->getPerPage($request, 20));
         $page->setCollection($page->getCollection()->map(fn (OmPreuve $p) => $this->presenter($p, true)));

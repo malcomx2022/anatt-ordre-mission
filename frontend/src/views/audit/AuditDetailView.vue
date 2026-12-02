@@ -6,6 +6,7 @@ import AppCard from '@/components/shared/AppCard.vue'
 import { auditService } from '@/services/audit'
 import { ROLE_LABELS } from '@/types'
 import type { AuditLog } from '@/types'
+import { decisionAnnulee, libelleDecisionAnnulee } from '@/utils/audit'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -44,6 +45,18 @@ onMounted(async () => {
           <dt class="text-gray-400">Adresse IP</dt><dd class="col-span-2 font-mono">{{ log.ip_address ?? '—' }}</dd>
         </dl>
       </AppCard>
+
+      <div
+        v-if="decisionAnnulee(log.donnees)"
+        class="bg-gold-50 border border-gold-200 rounded-2xl p-4 flex items-start gap-3"
+        data-test="decision-annulee"
+      >
+        <svg class="w-5 h-5 text-gold-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <div class="text-sm font-body">
+          <p class="font-display font-bold text-gold-700">Cette décision en annule une autre</p>
+          <p class="text-gray-700 mt-0.5">{{ libelleDecisionAnnulee(decisionAnnulee(log.donnees)!) }}</p>
+        </div>
+      </div>
 
       <AppCard v-if="log.donnees">
         <h3 class="font-display font-bold text-gray-800 mb-3">Données</h3>

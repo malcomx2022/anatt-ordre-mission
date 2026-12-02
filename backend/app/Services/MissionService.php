@@ -128,6 +128,13 @@ class MissionService
     {
         $this->exigerAbsenceDEtat($ordre, 'valider');
 
+        // Signataire non bénéficiaire (cf. EtatPaiementService) : on ne valide pas son propre OM.
+        if ($user->agent_id !== null && (int) $user->agent_id === (int) $ordre->agent_id) {
+            throw ValidationException::withMessages([
+                'signataire' => ['Vous êtes le bénéficiaire de cet ordre de mission : sa validation revient à une autre personne.'],
+            ]);
+        }
+
         $ordre = $this->transition(
             $ordre,
             ['IMPORTE'],

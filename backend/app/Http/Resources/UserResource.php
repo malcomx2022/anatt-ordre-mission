@@ -17,6 +17,13 @@ class UserResource extends JsonResource
             'role' => $this->role,
             'role_libelle' => Permissions::LIBELLES[$this->role] ?? $this->role,
             'telephone' => $this->telephone,
+            // Fiche agent de la personne (règle « signataire non bénéficiaire »).
+            'agent_id' => $this->agent_id,
+            'agent' => $this->whenLoaded('agent', fn () => $this->agent ? [
+                'id' => $this->agent->id,
+                'nom_complet' => $this->agent->nom_complet,
+                'matricule' => $this->agent->matricule,
+            ] : null),
             'actif' => (bool) $this->actif,
             'must_change_password' => (bool) $this->must_change_password,
             'derniere_connexion' => $this->derniere_connexion?->toISOString(),

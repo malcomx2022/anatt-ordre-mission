@@ -14,7 +14,7 @@ import axios from 'axios'
 import AppLogo from '@/components/shared/AppLogo.vue'
 import { portailService } from '@/services/preuves'
 import { getErrorMessage, diagnosticApiInjoignable } from '@/composables/useApi'
-import { STATUT_PREUVE_LABELS, type PortailOrdre, type SuiviReliquat } from '@/types'
+import { STATUT_PREUVE_LABELS, type EtapeReliquat, type PortailOrdre, type SuiviReliquat } from '@/types'
 
 const CLE_SESSION = 'anatt_portail_preuve'
 const TAILLE_MAX = 5 * 1024 * 1024
@@ -37,17 +37,65 @@ const certification = ref(false)
 const chargement = ref(false)
 const erreur = ref('')
 const recu = ref<{ depot: string; nb: number } | null>(null)
+/** Reliquat déjà justifié : le formulaire reste replié derrière « Ajouter une pièce ». */
+const ajoutOuvert = ref(false)
 const anneeCourante = new Date().getFullYear()
 
 const SUIVI: Record<SuiviReliquat, { libelle: string; classe: string; texte: string }> = {
   A_JUSTIFIER: { libelle: 'Preuve attendue', classe: 'bg-gold-50 text-gold-700', texte: 'Déposez votre attestation de mission pour recevoir le reliquat.' },
   EN_VERIFICATION: { libelle: 'En vérification', classe: 'bg-blue-50 text-blue-700', texte: 'Votre dépôt est en cours de vérification par la comptabilité.' },
-  JUSTIFIE: { libelle: 'Preuve acceptée', classe: 'bg-anatt-50 text-anatt-700', texte: 'Votre reliquat est justifié : il sera payé avec le prochain lot de la mission.' },
+  JUSTIFIE: { libelle: 'Preuve acceptée', classe: 'bg-anatt-50 text-anatt-700', texte: 'Votre reliquat est justifié. Il sera versé une fois l’état des reliquats de la mission signé (contrôle, visa du DAF, validation du DG).' },
   PAYE: { libelle: 'Reliquat payé', classe: 'bg-anatt-50 text-anatt-700', texte: 'Le reliquat a été versé sur votre compte Mobile Money.' },
   SANS_RELIQUAT: { libelle: 'Aucun reliquat', classe: 'bg-gray-100 text-gray-600', texte: 'Cet ordre de mission ne comporte pas de reliquat à justifier.' },
 }
 
-const suivi = computed(() => (ordre.value ? SUIVI[ordre.value.reliquat.statut] : null))
+/**
+ * Reliquat justifié : texte propre à l'étape exacte de l'état des reliquats
+ * (`reliquat.etape`, calculée par le serveur) au lieu d'un message générique.
+ */
+const ETAPE_TEXTE: Record<EtapeReliquat, string> = {
+  EN_PREPARATION: 'Votre reliquat est justifié. La comptabilité prépare l’état des reliquats de la mission ; il sera ensuite contrôlé, visé par le DAF puis validé par le DG.',
+  CONTROLE: 'Votre reliquat est justifié. L’état des reliquats de la mission a été contrôlé ; il attend le visa du DAF.',
+  VISE_DAF: 'Votre reliquat est justifié. L’état des reliquats de la mission a été visé par le DAF ; il attend la validation du DG.',
+  AVANCE_A_VERSER: 'Votre reliquat est justifié et l’état des reliquats est validé. Il sera mis en paiement après le versement de votre avance.',
+  VALIDE: 'Votre reliquat est justifié et son paiement est ouvert : la comptabilité va préparer le fichier de paiement.',
+  FICHIER_TRANSMIS: 'Le fichier de paiement de votre reliquat est prêt : il est en cours de dépôt auprès de l’opérateur Mobile Money.',
+  HORS_ETAT: 'Votre preuve a été acceptée après l’établissement de l’état des reliquats de la mission : votre reliquat n’y figure pas. La comptabilité doit reprendre l’état pour vous y inscrire ; rapprochez-vous d’elle.',
+}
+
+/** Étapes du parcours, dans l'ordre ; `fait` = nombre d'étapes franchies pour chaque code. */
+const ETAPES = ['Preuve acceptée', 'Contrôle de l’état', 'Visa du DAF', 'Validation du DG', 'Fichier de paiement', 'Versement'] as const
+const FRANCHIES: Record<Exclude<EtapeReliquat, 'HORS_ETAT'>, number> = {
+  EN_PREPARATION: 1, CONTROLE: 2, VISE_DAF: 3, AVANCE_A_VERSER: 4, VALIDE: 4, FICHIER_TRANSMIS: 5,
+}
+
+const etape = computed<EtapeReliquat | null>(() =>
+  ordre.value?.reliquat.statut === 'JUSTIFIE' ? (ordre.value.reliquat.etape ?? null) : null)
+const suivi = computed(() => {
+  if (!ordre.value) return null
+  const base = SUIVI[ordre.value.reliquat.statut]
+  return etape.value ? { ...base, texte: ETAPE_TEXTE[etape.value] } : base
+})
+/** Reliquat versé : le parcours reste affiché, toutes étapes franchies. */
+const parcours = computed(() => {
+  const paye = ordre.value?.reliquat.statut === 'PAYE'
+  if (!paye && (!etape.value || etape.value === 'HORS_ETAT')) return null
+  const fait = paye ? ETAPES.length : FRANCHIES[etape.value as Exclude<EtapeReliquat, 'HORS_ETAT'>]
+  return ETAPES.map((libelle, i) => ({ libelle, etat: i < fait ? 'fait' : i === fait ? 'encours' : 'avenir' }))
+})
+const dejaJustifie = computed(() => ordre.value?.reliquat.statut === 'JUSTIFIE')
+const formulaireVisible = computed(() => !!ordre.value?.peut_deposer && (!dejaJustifie.value || ajoutOuvert.value))
+/**
+ * Dernier refus encore « actif » : le reliquat attend une preuve et aucune
+ * n'est en vérification ni acceptée. Affiché en tête pour que l'agent lise
+ * le motif avant de redéposer (il figurait seulement en bas, dans ses dépôts).
+ */
+const dernierRefus = computed(() => {
+  if (ordre.value?.reliquat.statut !== 'A_JUSTIFIER') return null
+  const refus = ordre.value.preuves.filter((p) => p.statut === 'REFUSEE' && p.motif_refus)
+  if (!refus.length) return null
+  return refus.reduce((a, b) => (Date.parse(b.deposee_le) > Date.parse(a.deposee_le) ? b : a))
+})
 const peutEnvoyer = computed(() => fichiers.value.length > 0 && certification.value && !chargement.value)
 
 const fmt = (v: number) => v.toLocaleString('fr-FR')
@@ -126,6 +174,7 @@ async function envoyer() {
     dateRealisation.value = ''
     lieu.value = ''
     certification.value = false
+    ajoutOuvert.value = false
   } catch (e) {
     if (axios.isAxiosError(e) && e.response?.status === 401) quitter()
     erreur.value = messageErreur(e)
@@ -229,6 +278,66 @@ onMounted(async () => {
               Paiement sur votre numéro {{ ordre.operateur }} se terminant par {{ ordre.telephone_fin }}.
             </span>
           </p>
+
+          <!-- Étape exacte du reliquat justifié -->
+          <ol v-if="parcours" class="mt-5 space-y-0" data-test="parcours-reliquat" aria-label="Avancement du reliquat">
+            <li
+              v-for="(e, i) in parcours"
+              :key="e.libelle"
+              class="flex items-start gap-3"
+              :data-etat="e.etat"
+              :aria-current="e.etat === 'encours' ? 'step' : undefined"
+            >
+              <div class="flex flex-col items-center">
+                <span
+                  class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                  :class="{
+                    'bg-anatt-500 text-white': e.etat === 'fait',
+                    'border-2 border-gold-400 bg-gold-50 text-gold-600': e.etat === 'encours',
+                    'border-2 border-gray-200 bg-white text-gray-300': e.etat === 'avenir',
+                  }"
+                >
+                  <svg v-if="e.etat === 'fait'" class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg v-else-if="e.etat === 'encours'" class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span v-else class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                </span>
+                <span v-if="i < parcours.length - 1" class="w-0.5 h-5" :class="e.etat === 'fait' ? 'bg-anatt-500' : 'bg-gray-200'"></span>
+              </div>
+              <p
+                class="text-sm pt-0.5"
+                :class="{
+                  'text-gray-700': e.etat === 'fait',
+                  'font-display font-semibold text-gold-700': e.etat === 'encours',
+                  'text-gray-400': e.etat === 'avenir',
+                }"
+              >
+                {{ e.libelle }}<span v-if="e.etat === 'encours'" class="font-body font-normal text-gold-600"> — en cours</span>
+              </p>
+            </li>
+          </ol>
+          <div
+            v-else-if="etape === 'HORS_ETAT'"
+            class="mt-4 rounded-xl bg-gold-50 border border-gold-200 p-4 flex items-start gap-3 text-sm text-gold-700"
+            data-test="hors-etat"
+          >
+            <svg class="w-5 h-5 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <p>Reliquat hors de l’état signé : il sera versé quand la comptabilité l’aura repris.</p>
+          </div>
+        </section>
+
+        <!-- Motif du dernier refus : en tête, avant le formulaire de redépôt -->
+        <section
+          v-if="dernierRefus && !recu"
+          class="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-3"
+          role="alert"
+          data-test="refus-motif"
+        >
+          <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div class="text-sm text-red-800 min-w-0">
+            <p class="font-display font-bold">Votre preuve a été refusée — dépôt {{ dernierRefus.depot }}</p>
+            <p class="mt-1 break-words">Motif : {{ dernierRefus.motif_refus }}</p>
+            <p class="mt-2 text-red-700">Corrigez ce point puis déposez une nouvelle preuve ci-dessous.</p>
+          </div>
         </section>
 
         <!-- Accusé de réception -->
@@ -240,9 +349,24 @@ onMounted(async () => {
           </div>
         </section>
 
-        <!-- 3. Dépôt -->
-        <section v-if="ordre.peut_deposer" class="bg-white rounded-2xl border border-gray-100 p-6">
-          <h2 class="font-display font-bold text-gray-900">Déposer une preuve</h2>
+        <!-- 3. Dépôt — replié quand le reliquat est déjà justifié -->
+        <section
+          v-if="ordre.peut_deposer && dejaJustifie && !ajoutOuvert"
+          class="bg-white rounded-2xl border border-gray-100 p-5 flex items-center justify-between gap-4"
+          data-test="ajout-replie"
+        >
+          <p class="text-sm text-gray-600">Aucune autre pièce n’est nécessaire. Ajoutez-en une seulement si la comptabilité vous le demande.</p>
+          <button
+            class="shrink-0 px-4 py-2.5 rounded-xl border-2 border-anatt-500 text-anatt-600 font-display font-semibold text-sm hover:bg-anatt-500 hover:text-white transition-all duration-200"
+            @click="ajoutOuvert = true"
+          >Ajouter une pièce</button>
+        </section>
+
+        <section v-if="formulaireVisible" class="bg-white rounded-2xl border border-gray-100 p-6" data-test="formulaire-depot">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="font-display font-bold text-gray-900">{{ dejaJustifie ? 'Ajouter une pièce' : 'Déposer une preuve' }}</h2>
+            <button v-if="dejaJustifie" class="text-sm font-display font-semibold text-gray-500 hover:text-gray-700" @click="ajoutOuvert = false">Annuler</button>
+          </div>
           <p class="text-sm text-gray-500 mt-1">Attestation V-SEMO, compte rendu signé, photos… PDF, JPG ou PNG, 5 Mo maximum, jusqu’à 5 fichiers.</p>
 
           <label

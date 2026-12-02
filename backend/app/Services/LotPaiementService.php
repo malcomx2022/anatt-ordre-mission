@@ -33,7 +33,7 @@ class LotPaiementService
      * Bénéficiaires éligibles d'un lot : versements de la tranche/opérateur au statut
      * != CONFIRME, dont l'OM n'est ni rejeté ni annulé.
      */
-    public function previsualiser(int $missionId, string $tranche, string $operateur): array
+    public function previsualiser(int $missionId, string $tranche, string $operateur, ?User $payeur = null): array
     {
         $mission = Mission::findOrFail($missionId);
         $versements = Versement::eligiblesLot($missionId, $tranche, $operateur)->get();
@@ -60,6 +60,10 @@ class LotPaiementService
             // Reliquats retenus faute de preuve de mission acceptée (ou acceptée
             // après la signature de l'état des reliquats). Cf. docs/preuves-mission.md.
             'sans_preuve' => $tranche === 'RELIQUAT' ? $this->reliquatsSansPreuve($missionId, $operateur) : 0,
+            // Reliquats justifiés retenus parce que l'avance de l'OM n'est pas encore versée.
+            'avance_non_versee' => $tranche === 'RELIQUAT' ? $this->reliquatsAvanceNonVersee($missionId, $operateur) : 0,
+            // Payeur non bénéficiaire : référence de l'OM du compte courant dans ce lot (génération refusée).
+            'vous_beneficiaire' => $this->omDuPayeur($versements, $payeur),
             'beneficiaires' => $lignes,
         ];
     }
@@ -88,6 +92,23 @@ class LotPaiementService
     }
 
     /**
+     * Reliquats justifiés (hors verrou des preuves) que retient le seul ordre
+     * des tranches : l'avance de l'OM n'est pas encore confirmée.
+     */
+    private function reliquatsAvanceNonVersee(int $missionId, string $operateur): int
+    {
+        return Versement::where('type', 'RELIQUAT')
+            ->where('operateur', $operateur)
+            ->whereIn('statut', ['EN_ATTENTE', 'GENERE'])
+            ->where('montant', '>', 0)
+            ->whereHas('ordreMission', fn ($q) => $q->where('mission_id', $missionId)
+                ->whereNotIn('statut', ['REJETE', 'ANNULE'])
+                ->justifies()
+                ->whereNot(fn ($qq) => $qq->avanceReglee()))
+            ->count();
+    }
+
+    /**
      * Génère (ou régénère) le fichier d'un lot en déléguant au générateur autonome
      * de l'opérateur (qui pilote périmètre, lot GENERE, statuts versements, idempotence).
      *
@@ -96,10 +117,51 @@ class LotPaiementService
     public function generer(int $missionId, string $tranche, string $operateur, User $user): array
     {
         self::exigerOperateurActif($operateur);
+        $this->exigerPayeurNonBeneficiaire(
+            Versement::eligiblesLot($missionId, $tranche, $operateur)->get(), $user, 'sa génération',
+        );
 
         $generateur = $operateur === 'MTN' ? $this->mtnGenerator : $this->moovGenerator;
 
         return $generateur->generer($missionId, $tranche, $user);
+    }
+
+    /**
+     * Payeur non bénéficiaire (pendant de la règle des signataires, cf.
+     * EtatPaiementService) : on ne génère ni ne confirme un lot où l'on est soi-même
+     * payé, et l'on ne constate pas le recouvrement de son propre trop-perçu. La
+     * personne est reconnue par la fiche agent de son compte (`users.agent_id`).
+     *
+     * @param  iterable<Versement>  $versements
+     */
+    public function exigerPayeurNonBeneficiaire(iterable $versements, User $user, string $action): void
+    {
+        $reference = $this->omDuPayeur($versements, $user);
+        if ($reference !== null) {
+            throw ValidationException::withMessages([
+                'payeur' => ["Vous êtes bénéficiaire de ce paiement (OM {$reference}) : {$action} revient à une autre personne."],
+            ]);
+        }
+    }
+
+    /**
+     * Référence de l'OM du compte parmi ces versements, s'il y figure.
+     *
+     * @param  iterable<Versement>  $versements
+     */
+    private function omDuPayeur(iterable $versements, ?User $user): ?string
+    {
+        if ($user?->agent_id === null) {
+            return null;
+        }
+        foreach ($versements as $v) {
+            $om = $v->ordreMission;
+            if ($om !== null && (int) $om->agent_id === (int) $user->agent_id) {
+                return $om->reference_semo;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -132,6 +194,11 @@ class LotPaiementService
                     'lot' => ["Ce lot est au statut « {$lot->statut} » : seul un lot généré peut être confirmé (régénérez-le si nécessaire)."],
                 ]);
             }
+
+            $this->exigerPayeurNonBeneficiaire(
+                Versement::with('ordreMission')->where('lot_id', $lot->id)->where('statut', 'GENERE')->get(),
+                $user, 'sa confirmation',
+            );
 
             $now = now();
 
@@ -281,6 +348,8 @@ class LotPaiementService
                 'versement' => ["Ce versement est au statut « {$versement->statut} » : seule une régularisation « à recouvrer » peut être marquée recouvrée."],
             ]);
         }
+
+        $this->exigerPayeurNonBeneficiaire([$versement->loadMissing('ordreMission')], $user, 'le constat de son recouvrement');
 
         DB::transaction(function () use ($versement) {
             $versement->update(['statut' => 'RECOUVRE', 'date_paiement' => now()]);

@@ -68,9 +68,10 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
 - **Preuves de mission (condition du reliquat)** : un reliquat n'est payable qu'avec au moins **une preuve `ACCEPTEE`**
   (attestation V-SEMO, compte rendu, photos) — l'avance n'est jamais concernée. L'agent dépose lui-même sur le
   **portail public** `/preuve` (référence de l'OM + **matricule**, sans compte ; jeton chiffré 2 h, `X-Jeton-Preuve`,
-  throttle `portail` 10/min/IP) ; la comptabilité dépose au guichet (fiche OM) et vérifie (`paiements.preuves`,
+  throttle `portail` 10/min/IP) et y suit l'**étape exacte** de son reliquat (`reliquat.etape`) ; la comptabilité dépose au guichet (fiche OM) et vérifie (`paiements.preuves`,
   écran *Preuves de mission*). `Versement::scopeEligiblesLot` exige la preuve acceptée **et**, si la mission a un état
-  des reliquats, la présence de l'OM dans ses `lignes`. L'état des reliquats ne retient que les OM justifiés (autres en
+  des reliquats, la présence de l'OM dans ses `lignes`, **et** l'avance de l'OM réglée (`CONFIRME` ; avance nulle exceptée —
+  `OrdreMission::scopeAvanceReglee`, aperçu `avance_non_versee`). L'état des reliquats ne retient que les OM justifiés (autres en
   `exclus`), se recale à chaque acceptation en brouillon, joint le bordereau des pièces (A-1…) ; preuves **figées** dès
   le contrôle de l'état. Fichiers privés (`storage/app/private/preuves/`), type vérifié sur le contenu, SHA-256.
   Référence : `docs/preuves-mission.md`.
@@ -87,6 +88,11 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
     scellé HMAC (inclut la tranche) sur les montants signés.
   - **Séparation des tâches** (`workflow.separation_des_taches`, vaut aussi pour le SUPER_ADMIN) : le DAF ne vise pas
     un état qu'il a contrôlé ; le DG ne valide pas un état qu'il a contrôlé **ou** visé.
+  - **Signataire non bénéficiaire** (toujours active, tous profils) : on ne contrôle, ne vise ni ne valide un état
+    dont on est bénéficiaire, ni ne valide son propre OM (circuit par OM). Personne reconnue par la fiche agent du
+    compte (`users.agent_id`, unique, facultative, saisie en administration). Pendant côté paiement : l'agent financier
+    ne génère ni ne confirme un lot où il est payé, ni ne constate son propre recouvrement (aperçu `vous_beneficiaire`).
+    Cf. `docs/circuits-validation.md`.
   - **PDF de l'OM** : il reprend les signatures de l'**état des avances** qui couvre l'OM (OM présent dans `lignes`) —
     même instantané, paraphe archivé et code de vérification (`PdfGenerator::etatSignataire`). Une signature portée
     par l'OM lui-même (circuit par OM, données héritées) reste prioritaire ; OM `REJETE`/`ANNULE`, état `REJETE` et
@@ -191,7 +197,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (260 tests, 50 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (281 tests, 51 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -204,7 +210,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (737 tests, 80 fichiers : 728 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (753 tests, 81 fichiers : 744 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps
@@ -930,7 +936,7 @@ POST   /api/missions/:id/etat/recapituler → Établit/rafraîchit l'état d'une
                                             RELIQUAT : 422 tant que l'état des avances n'est pas VALIDE
 GET    /api/missions/:id/etat/brouillon   → PDF filigrané de la tranche (?tranche=, défaut AVANCE)
 GET    /api/missions/:id/etat/telecharger → PDF de la tranche (?tranche=) — filigrané tant que non validé
-GET    /api/missions/:id/etat/final       → État général consolidé (avances + reliquats) — 422 tant que les DEUX tranches ne sont pas VALIDE
+GET    /api/missions/:id/etat/final       → État général consolidé (avances + reliquats ; exécution : colonne « Payé le », versé / reste à payer, lots confirmés) — 422 tant que les DEUX tranches ne sont pas VALIDE
 GET    /api/etats                         → File de travail (filtres: statut, tranche, search) — per_page 5-100, défaut 20
 PUT    /api/etats/:id/numero              → Numéro de registre (unique ; figé à la validation finale)
 POST   /api/etats/:id/controler           → BROUILLON → CONTROLE (om.valider)

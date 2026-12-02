@@ -341,6 +341,10 @@ it('ouvre les paiements tranche par tranche, au fil des validations du circuit',
     $this->actingAs($this->daf)->putJson("/api/etats/{$reliquat->id}/numero", ['numero' => '0075/ANaTT/DAF/C-SFC'])->assertOk();
     $this->actingAs($this->dg)->postJson("/api/etats/{$reliquat->id}/approuver")->assertOk();
 
+    // Ordre des tranches : le reliquat attend que l'avance soit versée.
+    expect(Versement::eligiblesLot($this->mission->id, 'RELIQUAT', 'MTN')->count())->toBe(0);
+
+    Versement::where('ordre_mission_id', $this->om1->id)->where('type', 'AVANCE')->update(['statut' => 'CONFIRME']);
     expect(Versement::eligiblesLot($this->mission->id, 'RELIQUAT', 'MTN')->count())->toBe(1);
 });
 

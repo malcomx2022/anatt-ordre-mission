@@ -139,6 +139,8 @@ it('produit un reliquat NÉGATIF (trop-perçu) en forte réduction', function ()
 
 it('exclut un reliquat ≤ 0 du périmètre payable', function () {
     $this->om->update(['statut' => 'VALIDE']);
+    // Avance versée : seul le signe du reliquat est en jeu ici.
+    Versement::where('ordre_mission_id', $this->om->id)->where('type', 'AVANCE')->update(['statut' => 'CONFIRME']);
 
     Versement::where('ordre_mission_id', $this->om->id)->where('type', 'RELIQUAT')->update(['montant' => -54000]);
     expect(Versement::eligiblesLot($this->mission->id, 'RELIQUAT', 'MTN')->count())->toBe(0);

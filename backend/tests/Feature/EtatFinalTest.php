@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\EtatPaiement;
+use App\Models\LotPaiement;
 use App\Models\Mission;
 use App\Models\OrdreMission;
 use App\Models\User;
+use App\Models\Versement;
 use App\Services\EtatPaiementPdf;
 
 /*
@@ -135,4 +137,65 @@ it('consolide les montants des deux instantanés sans les recalculer', function 
     expect($donnees['references'][0]['numero'])->toBe('0069/ANaTT/DAF/C-SFC')
         ->and($donnees['references'][1]['numero'])->toBe('0070/ANaTT/DAF/C-SFC')
         ->and($donnees['references'][0]['signataire'])->toBe('Richard DADA');
+});
+
+// ── Exécution du paiement : colonne « Payé le » et lots confirmés ──
+
+it('rend compte des paiements : dates par tranche, versé, reste et lots confirmés', function () {
+    toutValider($this);
+    [$om1, $om2] = OrdreMission::where('mission_id', $this->mission->id)->orderBy('id')->get()->all();
+
+    $finance = User::factory()->agentFinancier()->create(['name' => 'Awa COMPTA']);
+    $lotAvance = LotPaiement::create([
+        'mission_id' => $this->mission->id, 'tranche' => 'AVANCE', 'operateur' => 'MTN', 'sequence' => 1,
+        'statut' => 'CONFIRME', 'nom_fichier' => 'paiements/1/mission_AVANCE.txt', 'nb_lignes' => 2, 'montant_total' => 241500,
+        'confirme_le' => '2026-12-01 10:00:00', 'confirme_par' => $finance->id,
+    ]);
+    LotPaiement::create([
+        'mission_id' => $this->mission->id, 'tranche' => 'RELIQUAT', 'operateur' => 'MTN', 'sequence' => 1,
+        'statut' => 'GENERE', 'nom_fichier' => 'mission_RELIQUAT.txt', 'nb_lignes' => 1, 'montant_total' => 63000,
+    ]);
+    foreach ([[$om1, 147000, 63000], [$om2, 94500, 40500]] as [$om, $av, $rel]) {
+        Versement::factory()->create(['ordre_mission_id' => $om->id, 'type' => 'AVANCE', 'montant' => $av,
+            'lot_id' => $lotAvance->id, 'statut' => 'CONFIRME', 'date_paiement' => '2026-12-01 10:00:00']);
+    }
+    Versement::factory()->create(['ordre_mission_id' => $om1->id, 'type' => 'RELIQUAT', 'montant' => 63000,
+        'statut' => 'CONFIRME', 'date_paiement' => '2026-12-02 09:00:00']);
+    Versement::factory()->create(['ordre_mission_id' => $om2->id, 'type' => 'RELIQUAT', 'montant' => 40500,
+        'statut' => 'GENERE']);
+
+    $avance = EtatPaiement::where('mission_id', $this->mission->id)->where('tranche', 'AVANCE')->firstOrFail();
+    $reliquat = EtatPaiement::where('mission_id', $this->mission->id)->where('tranche', 'RELIQUAT')->firstOrFail();
+    $donnees = app(EtatPaiementPdf::class)->donneesFinal($avance, $reliquat);
+
+    $paiements = collect($donnees['lignes'])->pluck('paiements', 'numero');
+    expect($paiements[$om1->reference_semo])->toBe(['Av. 01/12/2026', 'Rel. 02/12/2026'])
+        ->and($paiements[$om2->reference_semo])->toBe(['Av. 01/12/2026', 'Rel. non payé'])
+        ->and($donnees['total_verse'])->toBe('304 500')       // 241 500 + 63 000
+        ->and($donnees['reste_a_payer'])->toBe('40 500 FCFA');
+
+    // Seuls les lots CONFIRMÉS figurent, avec leur auteur.
+    expect($donnees['lots'])->toHaveCount(1)
+        ->and($donnees['lots'][0])->toMatchArray([
+            'id' => $lotAvance->id, 'tranche' => 'Avance', 'operateur' => 'MTN', 'sequence' => 'Initial',
+            'fichier' => 'mission_AVANCE.txt', 'montant' => '241 500', 'confirme_le' => '01/12/2026 10:00', 'confirme_par' => 'Awa COMPTA',
+        ]);
+
+    // Le PDF se produit avec ces données.
+    $this->actingAs($this->dg)->get("/api/missions/{$this->mission->id}/etat/final")
+        ->assertOk()->assertHeader('content-type', 'application/pdf');
+});
+
+it('annonce un trop-perçu à recouvrer dans la colonne « Payé le »', function () {
+    toutValider($this);
+    $om = OrdreMission::where('mission_id', $this->mission->id)->orderBy('id')->firstOrFail();
+    Versement::factory()->create(['ordre_mission_id' => $om->id, 'type' => 'AVANCE', 'montant' => 0, 'statut' => 'EN_ATTENTE']);
+    Versement::factory()->create(['ordre_mission_id' => $om->id, 'type' => 'RELIQUAT', 'montant' => -12000, 'statut' => 'A_RECOUVRER']);
+
+    $etats = EtatPaiement::where('mission_id', $this->mission->id)->get()->keyBy('tranche');
+    $donnees = app(EtatPaiementPdf::class)->donneesFinal($etats['AVANCE'], $etats['RELIQUAT']);
+
+    expect(collect($donnees['lignes'])->firstWhere('numero', $om->reference_semo)['paiements'])->toBe(['Rel. à recouvrer'])
+        ->and($donnees['lots'])->toBe([])
+        ->and($donnees['total_verse'])->toBe('0');
 });
