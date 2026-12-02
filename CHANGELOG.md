@@ -33,6 +33,10 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   autre pièce n'est nécessaire… »), rouvert à la demande, refermé après l'envoi ; le message de suivi annonce le
   versement une fois l'état des reliquats signé (contrôle, visa du DAF, validation du DG) au lieu du « prochain lot ».
   Pest 739, Vitest 269.
+- **Portail : étape exacte du reliquat justifié** — `reliquat.etape` (`EN_PREPARATION`, `CONTROLE`, `VISE_DAF`, `VALIDE`,
+  `FICHIER_TRANSMIS`, `HORS_ETAT`) calculée par `PortailPreuveController::etapeReliquat` ; le portail l'affiche en parcours
+  (Preuve acceptée → Contrôle → Visa du DAF → Validation du DG → Fichier de paiement → Versement) avec un message propre à
+  chaque étape, et prévient l'agent justifié après l'établissement de l'état. Pest 741, Vitest 272.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

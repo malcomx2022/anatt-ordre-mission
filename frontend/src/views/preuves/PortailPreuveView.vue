@@ -14,7 +14,7 @@ import axios from 'axios'
 import AppLogo from '@/components/shared/AppLogo.vue'
 import { portailService } from '@/services/preuves'
 import { getErrorMessage, diagnosticApiInjoignable } from '@/composables/useApi'
-import { STATUT_PREUVE_LABELS, type PortailOrdre, type SuiviReliquat } from '@/types'
+import { STATUT_PREUVE_LABELS, type EtapeReliquat, type PortailOrdre, type SuiviReliquat } from '@/types'
 
 const CLE_SESSION = 'anatt_portail_preuve'
 const TAILLE_MAX = 5 * 1024 * 1024
@@ -49,7 +49,37 @@ const SUIVI: Record<SuiviReliquat, { libelle: string; classe: string; texte: str
   SANS_RELIQUAT: { libelle: 'Aucun reliquat', classe: 'bg-gray-100 text-gray-600', texte: 'Cet ordre de mission ne comporte pas de reliquat à justifier.' },
 }
 
-const suivi = computed(() => (ordre.value ? SUIVI[ordre.value.reliquat.statut] : null))
+/**
+ * Reliquat justifié : texte propre à l'étape exacte de l'état des reliquats
+ * (`reliquat.etape`, calculée par le serveur) au lieu d'un message générique.
+ */
+const ETAPE_TEXTE: Record<EtapeReliquat, string> = {
+  EN_PREPARATION: 'Votre reliquat est justifié. La comptabilité prépare l’état des reliquats de la mission ; il sera ensuite contrôlé, visé par le DAF puis validé par le DG.',
+  CONTROLE: 'Votre reliquat est justifié. L’état des reliquats de la mission a été contrôlé ; il attend le visa du DAF.',
+  VISE_DAF: 'Votre reliquat est justifié. L’état des reliquats de la mission a été visé par le DAF ; il attend la validation du DG.',
+  VALIDE: 'Votre reliquat est justifié et son paiement est ouvert : la comptabilité va préparer le fichier de paiement.',
+  FICHIER_TRANSMIS: 'Le fichier de paiement de votre reliquat est prêt : il est en cours de dépôt auprès de l’opérateur Mobile Money.',
+  HORS_ETAT: 'Votre preuve a été acceptée après l’établissement de l’état des reliquats de la mission : votre reliquat n’y figure pas. La comptabilité doit reprendre l’état pour vous y inscrire ; rapprochez-vous d’elle.',
+}
+
+/** Étapes du parcours, dans l'ordre ; `fait` = nombre d'étapes franchies pour chaque code. */
+const ETAPES = ['Preuve acceptée', 'Contrôle de l’état', 'Visa du DAF', 'Validation du DG', 'Fichier de paiement', 'Versement'] as const
+const FRANCHIES: Record<Exclude<EtapeReliquat, 'HORS_ETAT'>, number> = {
+  EN_PREPARATION: 1, CONTROLE: 2, VISE_DAF: 3, VALIDE: 4, FICHIER_TRANSMIS: 5,
+}
+
+const etape = computed<EtapeReliquat | null>(() =>
+  ordre.value?.reliquat.statut === 'JUSTIFIE' ? (ordre.value.reliquat.etape ?? null) : null)
+const suivi = computed(() => {
+  if (!ordre.value) return null
+  const base = SUIVI[ordre.value.reliquat.statut]
+  return etape.value ? { ...base, texte: ETAPE_TEXTE[etape.value] } : base
+})
+const parcours = computed(() => {
+  if (!etape.value || etape.value === 'HORS_ETAT') return null
+  const fait = FRANCHIES[etape.value]
+  return ETAPES.map((libelle, i) => ({ libelle, etat: i < fait ? 'fait' : i === fait ? 'encours' : 'avenir' }))
+})
 const dejaJustifie = computed(() => ordre.value?.reliquat.statut === 'JUSTIFIE')
 const formulaireVisible = computed(() => !!ordre.value?.peut_deposer && (!dejaJustifie.value || ajoutOuvert.value))
 /**
@@ -245,6 +275,51 @@ onMounted(async () => {
               Paiement sur votre numéro {{ ordre.operateur }} se terminant par {{ ordre.telephone_fin }}.
             </span>
           </p>
+
+          <!-- Étape exacte du reliquat justifié -->
+          <ol v-if="parcours" class="mt-5 space-y-0" data-test="parcours-reliquat" aria-label="Avancement du reliquat">
+            <li
+              v-for="(e, i) in parcours"
+              :key="e.libelle"
+              class="flex items-start gap-3"
+              :data-etat="e.etat"
+              :aria-current="e.etat === 'encours' ? 'step' : undefined"
+            >
+              <div class="flex flex-col items-center">
+                <span
+                  class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                  :class="{
+                    'bg-anatt-500 text-white': e.etat === 'fait',
+                    'border-2 border-gold-400 bg-gold-50 text-gold-600': e.etat === 'encours',
+                    'border-2 border-gray-200 bg-white text-gray-300': e.etat === 'avenir',
+                  }"
+                >
+                  <svg v-if="e.etat === 'fait'" class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg v-else-if="e.etat === 'encours'" class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span v-else class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                </span>
+                <span v-if="i < parcours.length - 1" class="w-0.5 h-5" :class="e.etat === 'fait' ? 'bg-anatt-500' : 'bg-gray-200'"></span>
+              </div>
+              <p
+                class="text-sm pt-0.5"
+                :class="{
+                  'text-gray-700': e.etat === 'fait',
+                  'font-display font-semibold text-gold-700': e.etat === 'encours',
+                  'text-gray-400': e.etat === 'avenir',
+                }"
+              >
+                {{ e.libelle }}<span v-if="e.etat === 'encours'" class="font-body font-normal text-gold-600"> — en cours</span>
+              </p>
+            </li>
+          </ol>
+          <div
+            v-else-if="etape === 'HORS_ETAT'"
+            class="mt-4 rounded-xl bg-gold-50 border border-gold-200 p-4 flex items-start gap-3 text-sm text-gold-700"
+            data-test="hors-etat"
+          >
+            <svg class="w-5 h-5 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <p>Reliquat hors de l’état signé : il sera versé quand la comptabilité l’aura repris.</p>
+          </div>
         </section>
 
         <!-- Motif du dernier refus : en tête, avant le formulaire de redépôt -->

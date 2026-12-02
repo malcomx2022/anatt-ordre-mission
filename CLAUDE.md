@@ -68,7 +68,7 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
 - **Preuves de mission (condition du reliquat)** : un reliquat n'est payable qu'avec au moins **une preuve `ACCEPTEE`**
   (attestation V-SEMO, compte rendu, photos) — l'avance n'est jamais concernée. L'agent dépose lui-même sur le
   **portail public** `/preuve` (référence de l'OM + **matricule**, sans compte ; jeton chiffré 2 h, `X-Jeton-Preuve`,
-  throttle `portail` 10/min/IP) ; la comptabilité dépose au guichet (fiche OM) et vérifie (`paiements.preuves`,
+  throttle `portail` 10/min/IP) et y suit l'**étape exacte** de son reliquat (`reliquat.etape`) ; la comptabilité dépose au guichet (fiche OM) et vérifie (`paiements.preuves`,
   écran *Preuves de mission*). `Versement::scopeEligiblesLot` exige la preuve acceptée **et**, si la mission a un état
   des reliquats, la présence de l'OM dans ses `lignes`. L'état des reliquats ne retient que les OM justifiés (autres en
   `exclus`), se recale à chaque acceptation en brouillon, joint le bordereau des pièces (A-1…) ; preuves **figées** dès
@@ -191,7 +191,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (269 tests, 50 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (272 tests, 50 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -204,7 +204,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (739 tests, 80 fichiers : 730 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (741 tests, 80 fichiers : 732 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps

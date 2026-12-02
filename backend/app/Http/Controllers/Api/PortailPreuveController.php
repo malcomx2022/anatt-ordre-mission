@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\EtatPaiement;
 use App\Models\OmPreuve;
 use App\Models\OrdreMission;
+use App\Models\Versement;
 use App\Services\AuditService;
 use App\Services\PreuveService;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -163,7 +165,11 @@ class PortailPreuveController extends Controller
             ],
             'nb_jours' => (int) $om->nb_jours,
             'avance' => ['montant' => (int) ($avance?->montant ?? $om->avance), 'paye' => $avance?->statut === 'CONFIRME'],
-            'reliquat' => ['montant' => max(0, (int) $om->reliquat), 'statut' => $suivi],
+            'reliquat' => [
+                'montant' => max(0, (int) $om->reliquat),
+                'statut' => $suivi,
+                'etape' => $suivi === 'JUSTIFIE' ? $this->etapeReliquat($om, $reliquat) : null,
+            ],
             'operateur' => $reliquat?->operateur ?? $om->agent?->operateur,
             'telephone_fin' => $telephone !== '' ? substr(preg_replace('/\D/', '', $telephone) ?? '', -4) : null,
             'peut_deposer' => in_array($suivi, ['A_JUSTIFIER', 'EN_VERIFICATION', 'JUSTIFIE'], true),
@@ -175,5 +181,45 @@ class PortailPreuveController extends Controller
                 'deposee_le' => $p->created_at?->toISOString(),
             ])->values(),
         ];
+    }
+
+    /**
+     * Où en est le paiement d'un reliquat JUSTIFIÉ, en termes que l'agent comprend :
+     *
+     *   EN_PREPARATION   état des reliquats pas encore établi, en brouillon ou rejeté
+     *   CONTROLE         état contrôlé, en attente du visa du DAF
+     *   VISE_DAF         état visé, en attente de la validation du DG
+     *   VALIDE           état validé : le fichier de paiement reste à produire
+     *   FICHIER_TRANSMIS fichier MTN / Moov produit, en attente de dépôt et de confirmation
+     *   HORS_ETAT        preuve acceptée après la signature de l'état : l'OM n'y figure pas
+     *                    (la comptabilité doit reprendre l'état, cf. docs/preuves-mission.md §5)
+     *
+     * Mission sans aucun état (circuit par OM, reprise de données) : VALIDE dès l'OM validé.
+     */
+    private function etapeReliquat(OrdreMission $om, ?Versement $reliquat): string
+    {
+        $etats = EtatPaiement::where('mission_id', $om->mission_id)->get();
+        $etat = $etats->firstWhere('tranche', EtatPaiement::TRANCHE_RELIQUAT);
+
+        if ($etat === null) {
+            $circuitParOm = $etats->isEmpty() && $om->statut === 'VALIDE';
+
+            return ! $circuitParOm ? 'EN_PREPARATION'
+                : ($reliquat?->statut === 'GENERE' ? 'FICHIER_TRANSMIS' : 'VALIDE');
+        }
+
+        if (in_array($etat->statut, ['BROUILLON', 'REJETE'], true)) {
+            return 'EN_PREPARATION';
+        }
+
+        if (! in_array($om->reference_semo, $etat->referencesOm(), true)) {
+            return 'HORS_ETAT';
+        }
+
+        return match ($etat->statut) {
+            'CONTROLE' => 'CONTROLE',
+            'VISA_DAF' => 'VISE_DAF',
+            default => $reliquat?->statut === 'GENERE' ? 'FICHIER_TRANSMIS' : 'VALIDE',
+        };
     }
 }

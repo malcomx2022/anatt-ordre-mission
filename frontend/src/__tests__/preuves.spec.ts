@@ -204,6 +204,37 @@ describe('Portail agent (/preuve)', () => {
     expect(w.find('[data-test="formulaire-depot"]').exists()).toBe(false)
   })
 
+  it('montre l’étape exacte de l’état des reliquats sur le parcours du reliquat', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'VISE_DAF' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('visé par le DAF ; il attend la validation du DG')
+    const etapes = w.findAll('[data-test="parcours-reliquat"] li')
+    expect(etapes.map((e) => e.attributes('data-etat'))).toEqual(['fait', 'fait', 'fait', 'encours', 'avenir', 'avenir'])
+    expect(etapes[3]!.text()).toContain('Validation du DG — en cours')
+    expect(etapes[3]!.attributes('aria-current')).toBe('step')
+    expect(w.find('[data-test="hors-etat"]').exists()).toBe(false)
+  })
+
+  it('prévient l’agent dont la preuve est arrivée après l’établissement de l’état', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'HORS_ETAT' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('votre reliquat n’y figure pas')
+    expect(w.find('[data-test="hors-etat"]').exists()).toBe(true)
+    expect(w.find('[data-test="parcours-reliquat"]').exists()).toBe(false)
+  })
+
+  it('ne montre aucun parcours tant que le reliquat n’est pas justifié', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'A_JUSTIFIER', etape: null } })
+    const w = await monter()
+
+    expect(w.find('[data-test="parcours-reliquat"]').exists()).toBe(false)
+  })
+
   it('montre le formulaire de dépôt d’emblée tant que le reliquat attend une preuve', async () => {
     sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
     ordrePortail.mockResolvedValue(ORDRE)

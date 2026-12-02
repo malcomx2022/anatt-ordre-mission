@@ -29,7 +29,18 @@ existe) ; limite de 10 requêtes par minute et par adresse IP (`throttle:portail
 l'en-tête `X-Jeton-Preuve`, jamais dans l'URL. L'agent voit son OM (mission, avance, reliquat et son suivi),
 dépose jusqu'à **5 fichiers** (PDF, JPG, PNG, **5 Mo** chacun) en certifiant leur authenticité, et reçoit
 un **numéro de dépôt** `DEP-AAAA-NNNNN`. Une fois une preuve acceptée, le formulaire se replie derrière « Ajouter
-une pièce » et le portail annonce le versement après la signature de l'état des reliquats.
+une pièce » et le portail affiche l'**étape exacte** du reliquat (`reliquat.etape`) sur un parcours
+Preuve acceptée → Contrôle de l'état → Visa du DAF → Validation du DG → Fichier de paiement → Versement :
+
+| `etape` | Situation |
+|---------|-----------|
+| `EN_PREPARATION` | état des reliquats pas encore établi, en brouillon ou rejeté (circuit par OM : OM non validé) |
+| `CONTROLE` / `VISE_DAF` | état contrôlé, puis visé par le DAF |
+| `VALIDE` | état validé par le DG (circuit par OM : OM validé) — paiement ouvert |
+| `FICHIER_TRANSMIS` | versement du reliquat dans un fichier généré, en attente de dépôt |
+| `HORS_ETAT` | preuve acceptée après l'établissement de l'état : l'OM n'y figure pas (cf. limite connue, §5) |
+
+`etape` vaut `null` hors du statut `JUSTIFIE` (le reliquat versé passe à `PAYE`).
 
 Le type est contrôlé d'après le **contenu** du fichier (un faux PDF est refusé), et chaque fichier reçoit
 son empreinte **SHA-256**. Les fichiers vivent sur le disque local privé (`storage/app/private/preuves/{mission}/{om}/`),

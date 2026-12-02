@@ -672,6 +672,14 @@ components:
           properties:
             montant: { type: integer }
             statut: { type: string, enum: [SANS_RELIQUAT, PAYE, JUSTIFIE, EN_VERIFICATION, A_JUSTIFIER] }
+            etape:
+              type: string
+              nullable: true
+              enum: [EN_PREPARATION, CONTROLE, VISE_DAF, VALIDE, FICHIER_TRANSMIS, HORS_ETAT, null]
+              description: >-
+                Étape du paiement d'un reliquat JUSTIFIE (null sinon) : état des reliquats en préparation,
+                contrôlé, visé par le DAF, validé par le DG, fichier de paiement transmis, ou OM absent
+                de l'état signé (preuve acceptée trop tard).
         operateur: { $ref: '#/components/schemas/Operateur' }
         telephone_fin: { type: string, nullable: true, description: "4 derniers chiffres." }
         peut_deposer: { type: boolean }

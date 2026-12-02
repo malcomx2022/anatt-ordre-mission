@@ -71,6 +71,13 @@ export interface PreuvesOrdre {
 /** Suivi du reliquat vu par l'agent sur le portail. */
 export type SuiviReliquat = 'SANS_RELIQUAT' | 'PAYE' | 'JUSTIFIE' | 'EN_VERIFICATION' | 'A_JUSTIFIER'
 
+/**
+ * Étape du reliquat justifié (`reliquat.etape`, renseignée seulement pour JUSTIFIE) :
+ * où en est l'état des reliquats de la mission, puis le fichier de paiement.
+ * HORS_ETAT : preuve acceptée après l'établissement de l'état, l'OM n'y figure pas.
+ */
+export type EtapeReliquat = 'EN_PREPARATION' | 'CONTROLE' | 'VISE_DAF' | 'VALIDE' | 'FICHIER_TRANSMIS' | 'HORS_ETAT'
+
 /** Ce que l'agent voit de SON ordre de mission (portail public). */
 export interface PortailOrdre {
   reference_semo: string
@@ -78,7 +85,7 @@ export interface PortailOrdre {
   mission: { objet: string | null; destination: string | null; date_depart: string | null; date_retour: string | null }
   nb_jours: number
   avance: { montant: number; paye: boolean }
-  reliquat: { montant: number; statut: SuiviReliquat }
+  reliquat: { montant: number; statut: SuiviReliquat; etape?: EtapeReliquat | null }
   operateur: Operateur | null
   telephone_fin: string | null
   peut_deposer: boolean

@@ -399,3 +399,65 @@ it('ne paie pas un OM justifié après la signature de l’état des reliquats',
 
     expect(collect($beneficiaires)->pluck('reference_semo')->all())->toBe([$this->om->reference_semo]);
 });
+
+// ── Étape exacte du reliquat sur le portail ──
+
+function jetonPortail(object $t, OrdreMission $om): string
+{
+    return $t->postJson('/api/portail/acces', [
+        'reference_semo' => $om->reference_semo, 'matricule' => $om->agent->matricule,
+    ])->assertOk()->json('data.jeton');
+}
+
+function etapePortail(object $t, string $jeton): ?string
+{
+    return $t->withHeader('X-Jeton-Preuve', $jeton)->getJson('/api/portail/ordre')
+        ->assertOk()->json('data.reliquat.etape');
+}
+
+it('suit sur le portail chaque étape de l’état des reliquats', function () {
+    $second = missionAvancesValidees($this);
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    Versement::updateOrCreate(
+        ['ordre_mission_id' => $this->om->id, 'type' => 'RELIQUAT'],
+        ['montant' => $this->om->fresh()->reliquat, 'operateur' => 'MTN', 'telephone' => '0190000000', 'statut' => 'EN_ATTENTE'],
+    );
+
+    $jeton = jetonPortail($this, $this->om);
+    $jetonSecond = jetonPortail($this, $second);
+
+    // Pas encore justifié : aucune étape à montrer.
+    expect(etapePortail($this, $jetonSecond))->toBeNull()
+        ->and(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+
+    $this->actingAs($this->gestionnaire)
+        ->postJson("/api/missions/{$this->mission->id}/etat/recapituler", ['tranche' => 'RELIQUAT'])->assertOk();
+    $etat = EtatPaiement::where('mission_id', $this->mission->id)->where('tranche', 'RELIQUAT')->firstOrFail();
+    expect(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+
+    $this->actingAs($this->controleur)->postJson("/api/etats/{$etat->id}/controler")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('CONTROLE');
+
+    $this->actingAs($this->daf)->postJson("/api/etats/{$etat->id}/viser")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('VISE_DAF');
+
+    $this->actingAs($this->daf)->putJson("/api/etats/{$etat->id}/numero", ['numero' => 'RL-1'])->assertOk();
+    $this->actingAs($this->dg)->postJson("/api/etats/{$etat->id}/approuver")->assertOk();
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+
+    Versement::where('ordre_mission_id', $this->om->id)->where('type', 'RELIQUAT')->update(['statut' => 'GENERE']);
+    expect(etapePortail($this, $jeton))->toBe('FICHIER_TRANSMIS');
+
+    // Justifié après la signature : hors de l'état signé.
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $second->id]);
+    expect(etapePortail($this, $jetonSecond))->toBe('HORS_ETAT');
+});
+
+it('suit le circuit par OM quand la mission n’a aucun état', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    $jeton = jetonPortail($this, $this->om);
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+
+    $this->om->update(['statut' => 'IMPORTE']);
+    expect(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
+});
