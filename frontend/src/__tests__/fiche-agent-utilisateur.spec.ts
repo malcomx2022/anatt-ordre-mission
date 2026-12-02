@@ -122,6 +122,9 @@ describe('Création d’un utilisateur — fiche agent', () => {
     await flushPromises()
     const aide = w.get('[data-test="aide-fiche-agent"]').text()
     expect(aide).toContain('ni contrôler, ni viser, ni valider un état ou un OM')
+    // titres de section accentués
+    expect(w.text()).toContain('Rôle et permissions')
+    expect(w.text()).toContain('Sécurité du compte')
     expect(aide).toContain('ni générer ou confirmer un lot de paiement où elle est payée')
   })
 })
