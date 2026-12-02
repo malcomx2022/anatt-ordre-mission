@@ -197,7 +197,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (283 tests, 51 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (285 tests, 52 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -310,7 +310,7 @@ anatt-ordre-mission/
     ├── SCENARIO-DEMO.md · revue-projet-2026-10.md
     ├── circuits-validation.md · amendement-om.md · rbac-flexible.md · workflows-par-profil.md
     ├── parametrage-part-avance.md · annee-fiscale.md · categories-indice.md
-    ├── checklist-post-deploiement.md · runbook-mise-a-jour-cron.md · mise-a-jour-2026-11-04.md (déroulé du 04/11)
+    ├── checklist-post-deploiement.md · runbook-mise-a-jour-cron.md · mise-a-jour-2026-11-04.md · mise-a-jour-2026-12-02.md (déroulés des 04/11 et 02/12)
     ├── 00_galerie_index.html … 56_preuve_verification.html  ← pages d'écran tirées des CAPTURES de l'app réelle (ecrans/*.jpg),
     │                                           générées par generer_maquettes.py (refonte du 26/10/2026 ; recapturées le 02/12/2026 avec les preuves de mission)
     └── capturer_ecrans.cjs · ecrans/        ← captures Playwright (API + SPA sur les données de démonstration)
