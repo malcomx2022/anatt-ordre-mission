@@ -98,6 +98,28 @@ class OrdreMission extends Model
         return $this->belongsTo(Agent::class);
     }
 
+    /**
+     * OM dont l'avance est réglée : aucun versement AVANCE non nul encore à
+     * payer. Condition du paiement du reliquat (Versement::scopeEligiblesLot).
+     */
+    public function scopeAvanceReglee(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('versements', fn (Builder $v) => $v
+            ->where('type', 'AVANCE')
+            ->where('montant', '>', 0)
+            ->where('statut', '!=', 'CONFIRME'));
+    }
+
+    /** L'avance de cet OM est-elle réglée (cf. scopeAvanceReglee) ? */
+    public function avanceReglee(): bool
+    {
+        return ! $this->versements()
+            ->where('type', 'AVANCE')
+            ->where('montant', '>', 0)
+            ->where('statut', '!=', 'CONFIRME')
+            ->exists();
+    }
+
     public function versements(): HasMany
     {
         return $this->hasMany(Versement::class);

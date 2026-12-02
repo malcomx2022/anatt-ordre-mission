@@ -227,6 +227,27 @@ describe('Portail agent (/preuve)', () => {
     expect(w.find('[data-test="parcours-reliquat"]').exists()).toBe(false)
   })
 
+  it('annonce que le reliquat attend le versement de l’avance', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'JUSTIFIE', etape: 'AVANCE_A_VERSER' } })
+    const w = await monter()
+
+    expect(w.text()).toContain('Il sera mis en paiement après le versement de votre avance.')
+    const etats = w.findAll('[data-test="parcours-reliquat"] li').map((e) => e.attributes('data-etat'))
+    expect(etats).toEqual(['fait', 'fait', 'fait', 'fait', 'encours', 'avenir'])
+  })
+
+  it('garde le parcours, toutes étapes franchies, une fois le reliquat versé', async () => {
+    sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
+    ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'PAYE', etape: null } })
+    const w = await monter()
+
+    expect(w.text()).toContain('Le reliquat a été versé')
+    const etapes = w.findAll('[data-test="parcours-reliquat"] li')
+    expect(etapes.map((e) => e.attributes('data-etat'))).toEqual(Array(6).fill('fait'))
+    expect(w.find('[aria-current="step"]').exists()).toBe(false)
+  })
+
   it('ne montre aucun parcours tant que le reliquat n’est pas justifié', async () => {
     sessionStorage.setItem('anatt_portail_preuve', JSON.stringify({ jeton: 'J', exp: Date.now() + 60_000 }))
     ordrePortail.mockResolvedValue({ ...ORDRE, reliquat: { montant: 30000, statut: 'A_JUSTIFIER', etape: null } })

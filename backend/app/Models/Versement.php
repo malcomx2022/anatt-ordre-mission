@@ -78,9 +78,19 @@ class Versement extends Model
                         ->where('tranche', $tranche)
                         ->where('statut', 'VALIDE'))))
             // Preuves de mission : le RELIQUAT n'est dû que sur justification.
-            ->when($tranche === 'RELIQUAT', fn (Builder $q) => self::exigerJustification($q, $missionId))
+            ->when($tranche === 'RELIQUAT', fn (Builder $q) => self::exigerAvanceVersee(self::exigerJustification($q, $missionId)))
             ->with('ordreMission.agent')
             ->orderBy('id');
+    }
+
+    /**
+     * Ordre des tranches : le RELIQUAT ne part qu'une fois l'AVANCE de l'OM
+     * réglée (CONFIRME). Une avance nulle (part d'avance à 0 %) ou absente ne
+     * retient rien. Cf. docs/preuves-mission.md.
+     */
+    private static function exigerAvanceVersee(Builder $query): Builder
+    {
+        return $query->whereHas('ordreMission', fn (Builder $om) => $om->avanceReglee());
     }
 
     /**

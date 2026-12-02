@@ -74,9 +74,10 @@ export type SuiviReliquat = 'SANS_RELIQUAT' | 'PAYE' | 'JUSTIFIE' | 'EN_VERIFICA
 /**
  * Étape du reliquat justifié (`reliquat.etape`, renseignée seulement pour JUSTIFIE) :
  * où en est l'état des reliquats de la mission, puis le fichier de paiement.
+ * AVANCE_A_VERSER : état validé, mais le reliquat attend le versement de l'avance.
  * HORS_ETAT : preuve acceptée après l'établissement de l'état, l'OM n'y figure pas.
  */
-export type EtapeReliquat = 'EN_PREPARATION' | 'CONTROLE' | 'VISE_DAF' | 'VALIDE' | 'FICHIER_TRANSMIS' | 'HORS_ETAT'
+export type EtapeReliquat = 'EN_PREPARATION' | 'CONTROLE' | 'VISE_DAF' | 'AVANCE_A_VERSER' | 'VALIDE' | 'FICHIER_TRANSMIS' | 'HORS_ETAT'
 
 /** Ce que l'agent voit de SON ordre de mission (portail public). */
 export interface PortailOrdre {

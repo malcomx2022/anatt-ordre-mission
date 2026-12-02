@@ -57,6 +57,7 @@ const ETAPE_TEXTE: Record<EtapeReliquat, string> = {
   EN_PREPARATION: 'Votre reliquat est justifié. La comptabilité prépare l’état des reliquats de la mission ; il sera ensuite contrôlé, visé par le DAF puis validé par le DG.',
   CONTROLE: 'Votre reliquat est justifié. L’état des reliquats de la mission a été contrôlé ; il attend le visa du DAF.',
   VISE_DAF: 'Votre reliquat est justifié. L’état des reliquats de la mission a été visé par le DAF ; il attend la validation du DG.',
+  AVANCE_A_VERSER: 'Votre reliquat est justifié et l’état des reliquats est validé. Il sera mis en paiement après le versement de votre avance.',
   VALIDE: 'Votre reliquat est justifié et son paiement est ouvert : la comptabilité va préparer le fichier de paiement.',
   FICHIER_TRANSMIS: 'Le fichier de paiement de votre reliquat est prêt : il est en cours de dépôt auprès de l’opérateur Mobile Money.',
   HORS_ETAT: 'Votre preuve a été acceptée après l’établissement de l’état des reliquats de la mission : votre reliquat n’y figure pas. La comptabilité doit reprendre l’état pour vous y inscrire ; rapprochez-vous d’elle.',
@@ -65,7 +66,7 @@ const ETAPE_TEXTE: Record<EtapeReliquat, string> = {
 /** Étapes du parcours, dans l'ordre ; `fait` = nombre d'étapes franchies pour chaque code. */
 const ETAPES = ['Preuve acceptée', 'Contrôle de l’état', 'Visa du DAF', 'Validation du DG', 'Fichier de paiement', 'Versement'] as const
 const FRANCHIES: Record<Exclude<EtapeReliquat, 'HORS_ETAT'>, number> = {
-  EN_PREPARATION: 1, CONTROLE: 2, VISE_DAF: 3, VALIDE: 4, FICHIER_TRANSMIS: 5,
+  EN_PREPARATION: 1, CONTROLE: 2, VISE_DAF: 3, AVANCE_A_VERSER: 4, VALIDE: 4, FICHIER_TRANSMIS: 5,
 }
 
 const etape = computed<EtapeReliquat | null>(() =>
@@ -75,9 +76,11 @@ const suivi = computed(() => {
   const base = SUIVI[ordre.value.reliquat.statut]
   return etape.value ? { ...base, texte: ETAPE_TEXTE[etape.value] } : base
 })
+/** Reliquat versé : le parcours reste affiché, toutes étapes franchies. */
 const parcours = computed(() => {
-  if (!etape.value || etape.value === 'HORS_ETAT') return null
-  const fait = FRANCHIES[etape.value]
+  const paye = ordre.value?.reliquat.statut === 'PAYE'
+  if (!paye && (!etape.value || etape.value === 'HORS_ETAT')) return null
+  const fait = paye ? ETAPES.length : FRANCHIES[etape.value as Exclude<EtapeReliquat, 'HORS_ETAT'>]
   return ETAPES.map((libelle, i) => ({ libelle, etat: i < fait ? 'fait' : i === fait ? 'encours' : 'avenir' }))
 })
 const dejaJustifie = computed(() => ordre.value?.reliquat.statut === 'JUSTIFIE')

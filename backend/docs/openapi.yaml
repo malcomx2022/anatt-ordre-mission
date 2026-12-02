@@ -675,10 +675,10 @@ components:
             etape:
               type: string
               nullable: true
-              enum: [EN_PREPARATION, CONTROLE, VISE_DAF, VALIDE, FICHIER_TRANSMIS, HORS_ETAT, null]
+              enum: [EN_PREPARATION, CONTROLE, VISE_DAF, AVANCE_A_VERSER, VALIDE, FICHIER_TRANSMIS, HORS_ETAT, null]
               description: >-
                 Étape du paiement d'un reliquat JUSTIFIE (null sinon) : état des reliquats en préparation,
-                contrôlé, visé par le DAF, validé par le DG, fichier de paiement transmis, ou OM absent
+                contrôlé, visé par le DAF, validé par le DG, avance de l’OM encore à verser, fichier de paiement transmis, ou OM absent
                 de l'état signé (preuve acceptée trop tard).
         operateur: { $ref: '#/components/schemas/Operateur' }
         telephone_fin: { type: string, nullable: true, description: "4 derniers chiffres." }
@@ -726,6 +726,7 @@ components:
         nb_lignes: { type: integer }
         total: { type: integer }
         sans_preuve: { type: integer, description: "Tranche RELIQUAT seulement : reliquats en attente retenus faute de preuve acceptée (ou absents de l'état des reliquats signé)." }
+        avance_non_versee: { type: integer, description: "Tranche RELIQUAT seulement : reliquats justifiés retenus parce que l'avance de l'OM n'est pas encore confirmée." }
         beneficiaires:
           type: array
           items:

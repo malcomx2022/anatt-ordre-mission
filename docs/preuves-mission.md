@@ -36,11 +36,13 @@ Preuve acceptée → Contrôle de l'état → Visa du DAF → Validation du DG �
 |---------|-----------|
 | `EN_PREPARATION` | état des reliquats pas encore établi, en brouillon ou rejeté (circuit par OM : OM non validé) |
 | `CONTROLE` / `VISE_DAF` | état contrôlé, puis visé par le DAF |
-| `VALIDE` | état validé par le DG (circuit par OM : OM validé) — paiement ouvert |
+| `AVANCE_A_VERSER` | état validé (circuit par OM : OM validé), mais l'avance de l'OM n'est pas encore confirmée |
+| `VALIDE` | état validé par le DG (circuit par OM : OM validé), avance versée — paiement ouvert |
 | `FICHIER_TRANSMIS` | versement du reliquat dans un fichier généré, en attente de dépôt |
 | `HORS_ETAT` | preuve acceptée après l'établissement de l'état : l'OM n'y figure pas (cf. limite connue, §5) |
 
-`etape` vaut `null` hors du statut `JUSTIFIE` (le reliquat versé passe à `PAYE`).
+`etape` vaut `null` hors du statut `JUSTIFIE`. Le reliquat versé passe à `PAYE` : le parcours reste affiché,
+toutes étapes franchies.
 
 Le type est contrôlé d'après le **contenu** du fichier (un faux PDF est refusé), et chaque fichier reçoit
 son empreinte **SHA-256**. Les fichiers vivent sur le disque local privé (`storage/app/private/preuves/{mission}/{om}/`),
@@ -69,9 +71,12 @@ Un versement **RELIQUAT** n'est éligible à un fichier MTN/Moov que si :
 
 1. son OM a au moins une preuve `ACCEPTEE` (vaut pour les deux circuits de validation) ;
 2. si la mission a un **état des reliquats**, l'OM figure dans son tableau figé : on ne paie que ce que les
-   signataires ont vu et signé.
+   signataires ont vu et signé ;
+3. l'**avance** de l'OM est réglée (`CONFIRME`) — ordre des tranches, `OrdreMission::scopeAvanceReglee`. Une avance
+   nulle (part d'avance à 0 %) ou absente ne retient rien ; un lot d'avance seulement généré ne suffit pas.
 
-L'aperçu de génération signale les bénéficiaires écartés (`sans_preuve`) : « N reliquat(s) en attente de preuve ».
+L'aperçu de génération signale les bénéficiaires écartés : `sans_preuve` (« N reliquat(s) retenu(s) faute de preuve »)
+et `avance_non_versee` (« N reliquat(s) retenu(s) : l'avance de l'OM n'est pas encore versée »).
 
 ## 5. État des reliquats
 

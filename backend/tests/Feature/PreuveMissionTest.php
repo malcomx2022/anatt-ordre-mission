@@ -461,3 +461,40 @@ it('suit le circuit par OM quand la mission n’a aucun état', function () {
     $this->om->update(['statut' => 'IMPORTE']);
     expect(etapePortail($this, $jeton))->toBe('EN_PREPARATION');
 });
+
+// ── Ordre des tranches : avance versée avant le reliquat ──
+
+it('ne paie le reliquat qu’une fois l’avance de l’OM versée', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    $avance = Versement::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'type' => 'AVANCE', 'montant' => 70000,
+        'operateur' => 'MTN', 'statut' => 'EN_ATTENTE',
+    ]);
+    $apercu = fn () => $this->actingAs($this->finance)->getJson('/api/paiements/lots/previsualiser?'.http_build_query([
+        'mission_id' => $this->mission->id, 'tranche' => 'RELIQUAT', 'operateur' => 'MTN',
+    ]))->assertOk();
+
+    $apercu()->assertJsonPath('data.nb_lignes', 0)
+        ->assertJsonPath('data.avance_non_versee', 1)
+        ->assertJsonPath('data.sans_preuve', 0);
+    $jeton = jetonPortail($this, $this->om);
+    expect(etapePortail($this, $jeton))->toBe('AVANCE_A_VERSER');
+
+    // Un lot d'avance seulement généré ne suffit pas : il faut sa confirmation.
+    $avance->update(['statut' => 'GENERE']);
+    $apercu()->assertJsonPath('data.nb_lignes', 0);
+
+    $avance->update(['statut' => 'CONFIRME']);
+    $apercu()->assertJsonPath('data.nb_lignes', 1)->assertJsonPath('data.avance_non_versee', 0);
+    expect(etapePortail($this, $jeton))->toBe('VALIDE');
+});
+
+it('ne retient pas le reliquat d’un OM sans avance (part d’avance à 0 %)', function () {
+    OmPreuve::factory()->acceptee()->create(['ordre_mission_id' => $this->om->id]);
+    Versement::factory()->create([
+        'ordre_mission_id' => $this->om->id, 'type' => 'AVANCE', 'montant' => 0,
+        'operateur' => 'MTN', 'statut' => 'EN_ATTENTE',
+    ]);
+
+    expect(Versement::eligiblesLot($this->mission->id, 'RELIQUAT', 'MTN')->count())->toBe(1);
+});

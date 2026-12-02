@@ -60,6 +60,8 @@ class LotPaiementService
             // Reliquats retenus faute de preuve de mission acceptée (ou acceptée
             // après la signature de l'état des reliquats). Cf. docs/preuves-mission.md.
             'sans_preuve' => $tranche === 'RELIQUAT' ? $this->reliquatsSansPreuve($missionId, $operateur) : 0,
+            // Reliquats justifiés retenus parce que l'avance de l'OM n'est pas encore versée.
+            'avance_non_versee' => $tranche === 'RELIQUAT' ? $this->reliquatsAvanceNonVersee($missionId, $operateur) : 0,
             'beneficiaires' => $lignes,
         ];
     }
@@ -84,6 +86,23 @@ class LotPaiementService
                 ->where(fn ($qq) => $qq
                     ->whereDoesntHave('preuves', fn ($p) => $p->where('statut', OmPreuve::ACCEPTEE))
                     ->when($references !== null, fn ($w) => $w->orWhereNotIn('reference_semo', $references))))
+            ->count();
+    }
+
+    /**
+     * Reliquats justifiés (hors verrou des preuves) que retient le seul ordre
+     * des tranches : l'avance de l'OM n'est pas encore confirmée.
+     */
+    private function reliquatsAvanceNonVersee(int $missionId, string $operateur): int
+    {
+        return Versement::where('type', 'RELIQUAT')
+            ->where('operateur', $operateur)
+            ->whereIn('statut', ['EN_ATTENTE', 'GENERE'])
+            ->where('montant', '>', 0)
+            ->whereHas('ordreMission', fn ($q) => $q->where('mission_id', $missionId)
+                ->whereNotIn('statut', ['REJETE', 'ANNULE'])
+                ->justifies()
+                ->whereNot(fn ($qq) => $qq->avanceReglee()))
             ->count();
     }
 

@@ -65,6 +65,8 @@ export interface LotPreview {
   total: number
   /** Tranche RELIQUAT : reliquats retenus faute de preuve de mission acceptée. */
   sans_preuve?: number
+  /** Tranche RELIQUAT : reliquats justifiés retenus tant que l'avance de l'OM n'est pas confirmée. */
+  avance_non_versee?: number
   beneficiaires: LotBeneficiaire[]
 }
 

@@ -37,6 +37,10 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   `FICHIER_TRANSMIS`, `HORS_ETAT`) calculée par `PortailPreuveController::etapeReliquat` ; le portail l'affiche en parcours
   (Preuve acceptée → Contrôle → Visa du DAF → Validation du DG → Fichier de paiement → Versement) avec un message propre à
   chaque étape, et prévient l'agent justifié après l'établissement de l'état. Pest 741, Vitest 272.
+- **Reliquat payé après l'avance** — `Versement::scopeEligiblesLot` exige désormais, pour un RELIQUAT, que l'avance de l'OM
+  soit `CONFIRME` (avance nulle exceptée, `OrdreMission::scopeAvanceReglee`) : sans quoi l'OM pouvait voir son reliquat payé
+  alors que son avance ne l'était pas, et ne passait jamais `SOLDE`. Aperçu de génération : compteur `avance_non_versee` et
+  bandeau. Portail : étape `AVANCE_A_VERSER`, et parcours conservé (tout franchi) une fois le reliquat versé. Pest 743, Vitest 276.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

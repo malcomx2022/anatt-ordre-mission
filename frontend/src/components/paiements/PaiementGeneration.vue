@@ -283,6 +283,10 @@ async function marquerErreur() {
           {{ apercu.sans_preuve }} reliquat(s) retenu(s) faute de preuve de mission acceptée (ou absent(s) de l’état des reliquats signé).
           <router-link to="/preuves" class="font-display font-semibold underline">Voir les preuves de mission</router-link>
         </div>
+        <!-- Ordre des tranches : le reliquat ne part qu'après l'avance confirmée. -->
+        <div v-if="apercu.avance_non_versee" class="mb-4 bg-gold-50 border border-gold-200 rounded-xl p-3 text-sm font-body text-gold-700" data-test="avance-non-versee">
+          {{ apercu.avance_non_versee }} reliquat(s) retenu(s) : l’avance de l’OM n’est pas encore versée. Générez et confirmez d’abord le lot d’avance.
+        </div>
         <div v-if="!apercu.nb_lignes" class="text-center text-gray-400 font-body py-6">
           <span v-if="confirme">Tous les versements de ce lot sont confirmés (rien à régénérer).</span>
           <span v-else>Aucun versement éligible pour cette sélection.</span>

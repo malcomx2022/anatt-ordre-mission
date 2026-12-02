@@ -119,3 +119,17 @@ describe('PaiementGeneration — opérateur désactivé dans les Paramètres', (
     expect(bouton?.attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('PaiementGeneration — reliquats retenus tant que l’avance n’est pas versée', () => {
+  it('signale les reliquats qui attendent la confirmation du lot d’avance', async () => {
+    previsualiser.mockResolvedValue({ part_avance: 70, nb_lignes: 0, total: 0, avance_non_versee: 2, beneficiaires: [] })
+    const bandeau = (await monterGeneration()).find('[data-test="avance-non-versee"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('2 reliquat(s) retenu(s) : l’avance de l’OM n’est pas encore versée')
+  })
+
+  it('reste discret quand aucune avance ne bloque', async () => {
+    previsualiser.mockResolvedValue({ part_avance: 70, nb_lignes: 1, total: 30000, avance_non_versee: 0, beneficiaires: [] })
+    expect((await monterGeneration()).find('[data-test="avance-non-versee"]').exists()).toBe(false)
+  })
+})

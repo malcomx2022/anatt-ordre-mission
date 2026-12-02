@@ -190,6 +190,8 @@ class PortailPreuveController extends Controller
      *   CONTROLE         état contrôlé, en attente du visa du DAF
      *   VISE_DAF         état visé, en attente de la validation du DG
      *   VALIDE           état validé : le fichier de paiement reste à produire
+     *   AVANCE_A_VERSER  état validé, mais l'avance de l'OM n'est pas encore versée : le
+     *                    reliquat ne part qu'après elle (Versement::scopeEligiblesLot)
      *   FICHIER_TRANSMIS fichier MTN / Moov produit, en attente de dépôt et de confirmation
      *   HORS_ETAT        preuve acceptée après la signature de l'état : l'OM n'y figure pas
      *                    (la comptabilité doit reprendre l'état, cf. docs/preuves-mission.md §5)
@@ -204,8 +206,7 @@ class PortailPreuveController extends Controller
         if ($etat === null) {
             $circuitParOm = $etats->isEmpty() && $om->statut === 'VALIDE';
 
-            return ! $circuitParOm ? 'EN_PREPARATION'
-                : ($reliquat?->statut === 'GENERE' ? 'FICHIER_TRANSMIS' : 'VALIDE');
+            return $circuitParOm ? $this->etapePaiement($om, $reliquat) : 'EN_PREPARATION';
         }
 
         if (in_array($etat->statut, ['BROUILLON', 'REJETE'], true)) {
@@ -219,7 +220,17 @@ class PortailPreuveController extends Controller
         return match ($etat->statut) {
             'CONTROLE' => 'CONTROLE',
             'VISA_DAF' => 'VISE_DAF',
-            default => $reliquat?->statut === 'GENERE' ? 'FICHIER_TRANSMIS' : 'VALIDE',
+            default => $this->etapePaiement($om, $reliquat),
+        };
+    }
+
+    /** Reliquat ouvert au paiement : avance d'abord, puis fichier produit. */
+    private function etapePaiement(OrdreMission $om, ?Versement $reliquat): string
+    {
+        return match (true) {
+            $reliquat?->statut === 'GENERE' => 'FICHIER_TRANSMIS',
+            ! $om->avanceReglee() => 'AVANCE_A_VERSER',
+            default => 'VALIDE',
         };
     }
 }
