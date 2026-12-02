@@ -44,7 +44,9 @@ File des preuves (onglet « À vérifier » dans l'ordre d'arrivée ; Acceptées
 - **date dans la période** de la mission.
 
 La comptabilité complète référence, date et lieu, puis **accepte** ou **refuse** (motif ≥ 10 caractères,
-affiché à l'agent sur le portail, en tête de page tant que le reliquat attend une preuve ; il peut redéposer). Chaque décision est auditée :
+affiché à l'agent sur le portail, en tête de page tant que le reliquat attend une preuve ; il peut redéposer).
+Une preuve refusée porte un encadré rouge (auteur, date, motif) sur l'écran de vérification ; revenir sur ce refus
+reste possible, mais « Accepter » demande alors une confirmation. Chaque décision est auditée :
 `PREUVE_DEPOT`, `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`.
 
 ## 4. Verrou du paiement (`Versement::scopeEligiblesLot`)

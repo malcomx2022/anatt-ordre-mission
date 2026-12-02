@@ -261,6 +261,41 @@ describe('Comptabilité', () => {
     expect(refuser).not.toHaveBeenCalled()
   })
 
+  it('signale en tête une preuve refusée et demande confirmation avant de l’accepter', async () => {
+    detail.mockResolvedValue({
+      ...PREUVE, statut: 'REFUSEE', motif_refus: 'Attestation d’une autre mission.',
+      verifiee_par_nom: 'Agent Financier', verifiee_le: '2026-12-02T09:00:00Z',
+    })
+    accepter.mockResolvedValue({ ...PREUVE, statut: 'ACCEPTEE' })
+    file.mockResolvedValue({ page: { items: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }, compteurs: {} })
+    const { default: View } = await import('../views/preuves/PreuveVerificationView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+
+    const bandeau = w.find('[data-test="preuve-refusee"]')
+    expect(bandeau.exists()).toBe(true)
+    expect(bandeau.text()).toContain('Agent Financier')
+    expect(bandeau.text()).toContain('Attestation d’une autre mission.')
+
+    await w.findAll('button').find((b) => b.text() === 'Accepter')!.trigger('click')
+    await flushPromises()
+    expect(accepter).not.toHaveBeenCalled()
+    expect(w.find('[data-test="confirmation-acceptation"]').exists()).toBe(true)
+
+    await w.findAll('button').find((b) => b.text() === 'Accepter quand même')!.trigger('click')
+    await flushPromises()
+    expect(accepter).toHaveBeenCalledTimes(1)
+    expect(push).toHaveBeenCalledWith('/preuves')
+  })
+
+  it('n’affiche pas le bandeau de refus sur une preuve à vérifier', async () => {
+    detail.mockResolvedValue(PREUVE)
+    const { default: View } = await import('../views/preuves/PreuveVerificationView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('[data-test="preuve-refusee"]').exists()).toBe(false)
+  })
+
   it('ne propose aucune décision sur une preuve figée par un état signé', async () => {
     detail.mockResolvedValue({ ...PREUVE, statut: 'ACCEPTEE', figee: true })
     const { default: View } = await import('../views/preuves/PreuveVerificationView.vue')

@@ -18,7 +18,11 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 - **File des preuves** (comptabilité) : le motif d'une preuve refusée s'affiche directement dans la liste, sous
   le nom du fichier (texte complet au survol) ; tri du plus récent au plus ancien dans les onglets Acceptées,
   Refusées et Toutes — l'onglet « À vérifier » reste dans l'ordre d'arrivée (premier déposé, premier vérifié).
-  Pest 738, Vitest 263.
+- **Écran de vérification d'une preuve refusée** : encadré rouge en tête de la colonne de droite (qui a refusé,
+  quand, motif) ; « Accepter » ouvre une **confirmation** (« Accepter une preuve refusée » : rappel du motif,
+  effet sur le reliquat, revirement tracé à l'audit) avant tout appel au serveur. Une preuve à vérifier
+  s'accepte toujours en un clic.
+  Pest 738, Vitest 265.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

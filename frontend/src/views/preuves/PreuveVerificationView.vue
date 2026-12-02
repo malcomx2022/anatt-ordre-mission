@@ -26,6 +26,7 @@ const reference = ref('')
 const dateRealisation = ref('')
 const lieu = ref('')
 const modaleRefus = ref(false)
+const modaleAcceptation = ref(false)
 const motif = ref('')
 
 const id = computed(() => Number(route.params.id))
@@ -56,6 +57,12 @@ async function suivante() {
   router.push(prochaine ? `/preuves/${prochaine.id}` : '/preuves')
 }
 
+/** Une preuve déjà refusée ne s'accepte qu'après confirmation (revirement tracé à l'audit). */
+function demanderAcceptation() {
+  if (preuve.value?.statut === 'REFUSEE') modaleAcceptation.value = true
+  else accepter()
+}
+
 async function accepter() {
   enCours.value = true
   try {
@@ -64,6 +71,7 @@ async function accepter() {
       date_realisation: dateRealisation.value || undefined,
       lieu: lieu.value.trim() || undefined,
     })
+    modaleAcceptation.value = false
     toast.success('Preuve acceptée : le reliquat est justifié.')
     await suivante()
   } catch (e) {
@@ -128,6 +136,20 @@ watch(id, load, { immediate: true })
       </div>
 
       <div class="lg:col-span-2 space-y-4">
+        <section
+          v-if="preuve.statut === 'REFUSEE'"
+          class="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-3"
+          role="alert" data-test="preuve-refusee"
+        >
+          <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <div class="min-w-0 text-sm">
+            <p class="font-display font-bold text-red-700">Preuve refusée</p>
+            <p v-if="preuve.verifiee_par_nom" class="text-red-700/80 text-xs mt-0.5">par {{ preuve.verifiee_par_nom }} le {{ dateHeure(preuve.verifiee_le) }}</p>
+            <p v-if="preuve.motif_refus" class="text-red-800 mt-2">Motif : {{ preuve.motif_refus }}</p>
+            <p class="text-xs text-red-700/80 mt-2">L’agent voit ce motif sur le portail. L’accepter malgré tout demande une confirmation.</p>
+          </div>
+        </section>
+
         <section class="bg-white rounded-2xl border border-gray-100 p-5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -202,9 +224,8 @@ watch(id, load, { immediate: true })
             </div>
           </div>
 
-          <div v-if="preuve.verifiee_par_nom" class="mt-4 text-xs text-gray-500">
-            {{ preuve.statut === 'ACCEPTEE' ? 'Acceptée' : 'Refusée' }} par {{ preuve.verifiee_par_nom }} le {{ dateHeure(preuve.verifiee_le) }}.
-            <span v-if="preuve.motif_refus" class="block text-red-600 mt-1">Motif : {{ preuve.motif_refus }}</span>
+          <div v-if="preuve.statut === 'ACCEPTEE' && preuve.verifiee_par_nom" class="mt-4 text-xs text-gray-500">
+            Acceptée par {{ preuve.verifiee_par_nom }} le {{ dateHeure(preuve.verifiee_le) }}.
           </div>
 
           <div v-if="preuve.figee" class="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-800">
@@ -212,7 +233,7 @@ watch(id, load, { immediate: true })
           </div>
 
           <div v-if="decidable" class="flex flex-wrap gap-2 mt-5">
-            <AppButton v-if="preuve.statut !== 'ACCEPTEE'" :loading="enCours" @click="accepter">Accepter</AppButton>
+            <AppButton v-if="preuve.statut !== 'ACCEPTEE'" :loading="enCours" @click="demanderAcceptation">Accepter</AppButton>
             <AppButton v-else variant="outline" :loading="enCours" @click="accepter">Enregistrer</AppButton>
             <AppButton v-if="preuve.statut !== 'REFUSEE'" variant="danger" :disabled="enCours" @click="modaleRefus = true">Refuser</AppButton>
             <AppButton variant="ghost" :disabled="enCours" @click="supprimer">Supprimer</AppButton>
@@ -232,6 +253,20 @@ watch(id, load, { immediate: true })
       <template #footer>
         <AppButton variant="ghost" @click="modaleRefus = false">Annuler</AppButton>
         <AppButton variant="danger" :loading="enCours" :disabled="motif.trim().length < 10" @click="refuser">Refuser</AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal :show="modaleAcceptation" title="Accepter une preuve refusée" size="sm" @close="modaleAcceptation = false">
+      <div data-test="confirmation-acceptation" class="text-sm font-body text-gray-700 space-y-3">
+        <p>
+          Cette preuve a été refusée<template v-if="preuve?.verifiee_par_nom"> par {{ preuve.verifiee_par_nom }} le {{ dateHeure(preuve.verifiee_le) }}</template>.
+        </p>
+        <p v-if="preuve?.motif_refus" class="bg-red-50 border border-red-100 rounded-xl p-3 text-red-800">Motif : {{ preuve.motif_refus }}</p>
+        <p>L’accepter justifiera le reliquat de l’OM et le rendra payable. Ce revirement est tracé au journal d’audit.</p>
+      </div>
+      <template #footer>
+        <AppButton variant="ghost" :disabled="enCours" @click="modaleAcceptation = false">Annuler</AppButton>
+        <AppButton :loading="enCours" data-test="confirmer-acceptation" @click="accepter">Accepter quand même</AppButton>
       </template>
     </AppModal>
   </AppLayout>
