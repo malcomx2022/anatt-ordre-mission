@@ -253,6 +253,32 @@ Sans création de données :
 - [ ] **Récapitulatif sans effet** : sur un état en brouillon, « Rafraîchir » sans rien changer n'ajoute aucune notification au contrôleur ; après un nouvel OM retranscrit dans la mission, « Rafraîchir » le notifie de nouveau.
 - [ ] **Lot confirmé entre-temps** : ouvrir la génération d'un lot `GENERE` dans deux onglets, confirmer dans le premier, puis « Marquer en erreur » dans le second → « Un lot confirmé ne peut pas être marqué en erreur. » ; le lot reste `CONFIRME`.
 
+### Preuves de mission et non-bénéficiaire (02/12/2026)
+
+Code de l'API (`app/`, `config/`, `database/`, `resources/`, `routes/`), **2 migrations** additives
+(`om_preuves` + `etats_paiement.exclus`, `users.agent_id`), `vendor/` renvoyé si l'instance est en Symfony 7.4.22,
+**SPA redéployé avec son `.htaccess`**, cache des PDF d'OM vidé. Déroulé : [`mise-a-jour-2026-12-02.md`](mise-a-jour-2026-12-02.md).
+
+Sans création de données :
+
+- [ ] **Migrations** : `migrate:status` ne montre plus aucune ligne `Pending` ; `om_preuves` existe (phpMyAdmin).
+- [ ] **Routes** : `https://api-omsemo.anatt.bj/api/portail/ordre` sans jeton → **401 en JSON** (et non 404).
+- [ ] **Limites PHP** du domaine de l'API : `upload_max_filesize` ≥ 5M, `post_max_size` ≥ 30M, `max_file_uploads` ≥ 5.
+- [ ] **SPA** : `http://omsemo.anatt.bj` et `https://www.omsemo.anatt.bj` redirigent vers `https://omsemo.anatt.bj` ; `public_html/.htaccess` contient `img-src 'self' data: blob:; frame-src 'self' blob:`.
+- [ ] **Portail** `https://omsemo.anatt.bj/preuve` en navigation privée : formulaire référence + matricule ; un mauvais matricule donne un message unique.
+- [ ] **PDF de l'OM** (reliquat à payer) : encadré « Preuve de mission — paiement du reliquat » avec l'adresse `https://omsemo.anatt.bj/preuve?om=…` (une adresse en `api-omsemo` = `FRONTEND_URL` manquant).
+- [ ] **Permission** : *Matrice des permissions*, `AGENT_FINANCIER` porte *Vérifier les preuves de mission (reliquat)* ; après reconnexion, le menu *Finances* affiche *Preuves de mission*.
+- [ ] **Fiches agents** : chaque compte `CONTROLEUR`, `DAF`, `DG`, `AGENT_FINANCIER` susceptible d'être bénéficiaire est rattaché à sa fiche (*Utilisateurs*, champ *Fiche agent (facultatif)*).
+- [ ] **Aperçu d'une preuve** (dès la première preuve réelle) : l'image ou le PDF s'affiche ; aucun message CSP dans la console.
+
+#### Sur l'instance de recette uniquement
+
+- [ ] **Parcours d'une preuve** : dépôt sur le portail (image + PDF), acceptation par la comptabilité, étape du reliquat mise à jour sur le portail ; refus motivé affiché en tête du portail.
+- [ ] **Dépôt lourd** : 5 fichiers de 4 à 5 Mo acceptés en un seul envoi.
+- [ ] **Verrou du reliquat** : sans preuve acceptée, l'aperçu du lot affiche « … reliquat(s) retenu(s) faute de preuve de mission acceptée » ; après acceptation (avance confirmée), le reliquat entre dans le lot.
+- [ ] **Non-bénéficiaire** : un `CONTROLEUR` rattaché à un bénéficiaire ne peut pas contrôler l'état ; un `AGENT_FINANCIER` payé dans un lot voit « Vous êtes bénéficiaire de ce lot » et ne peut ni générer ni confirmer.
+- [ ] **Imprimer l'état + preuves** (état des reliquats) : un seul PDF, l'état puis les pièces A-1, A-2…
+
 ---
 
 ## 07 · Filet de sécurité

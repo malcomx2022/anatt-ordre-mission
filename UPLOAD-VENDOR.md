@@ -29,6 +29,10 @@ git diff --stat <commit-deploye> HEAD -- backend/composer.lock
 Aucune ligne affichée → `vendor/` est inchangé : **ne rien envoyer**, passez directement au
 déploiement du code (`DEPLOY-CPANEL.md` § *Mise à jour*).
 
+> **Mise à jour du 02/12/2026** : `composer.lock` a changé le 11/11 (Symfony 7.4.23, même nombre de paquets) →
+> **renvoyer `vendor/`** si `vendor/symfony/http-kernel/Kernel.php` en ligne affiche encore `7.4.22`.
+> Déroulé : `docs/mise-a-jour-2026-12-02.md`.
+>
 > **Maintenance du 04/11/2026** : `composer.lock` **a changé** (correctifs de sécurité : Laravel 12.71, Guzzle,
 > PhpSpreadsheet 1.30.7, Symfony…) → **renvoyer `vendor/`**. Même nombre de paquets (95 de production, 51 de
 > développement). Déroulé : `docs/mise-a-jour-2026-11-04.md`.

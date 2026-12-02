@@ -45,6 +45,12 @@
 > **SPA inchangé** (build identique : ne rien envoyer dans `public_html/`). Maintenance **obligatoire** avec
 > `--render` (étape 3 bis). Déroulé dédié, pas à pas : [`mise-a-jour-2026-11-04.md`](mise-a-jour-2026-11-04.md).
 >
+> **Mise à jour du 02/12/2026** (preuves de mission, non-bénéficiaire, livraisons des 09 et 11/11) : code de l'API,
+> **2 migrations** additives (`om_preuves`, `users.agent_id`), `vendor/` à renvoyer si l'instance est encore en
+> Symfony 7.4.22, **SPA à redéployer avec son `.htaccess`** (redirection HTTPS, CSP de l'aperçu des preuves),
+> limites d'envoi PHP à vérifier, cache des PDF d'OM à vider, permission `paiements.preuves` à contrôler.
+> Maintenance **obligatoire**. Déroulé dédié : [`mise-a-jour-2026-12-02.md`](mise-a-jour-2026-12-02.md).
+>
 > *Relu le 24/10/2026 contre le code* : 34 migrations, `routes/console.php`, `bootstrap/app.php`,
 > `vendor/composer/platform_check.php`. *Relu le 27/10/2026 (version 1.4)* : fuseau dans le `.env`,
 > SPA servi pendant la maintenance, sortie de maintenance vérifiée, recette et retour arrière 1.4.

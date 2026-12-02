@@ -9,6 +9,21 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Mise à jour de l'instance en ligne du 02/12/2026 ; CSP de l'aperçu des preuves (02/12/2026)
+
+- Nouveau `docs/mise-a-jour-2026-12-02.md` : déroulé pas à pas vers `main` du 02/12 (preuves de mission,
+  non-bénéficiaire, livraisons des 09 et 11/11). Il couvre les 2 migrations additives, `vendor/` (Symfony 7.4.23)
+  selon la version en ligne, le SPA et son `.htaccess`, les limites d'envoi PHP (5 fichiers de 5 Mo), `FRONTEND_URL`,
+  le cache des PDF d'OM, la permission `paiements.preuves` d'un profil personnalisé, la reprise des reliquats en
+  attente (requête SQL pour les lister), la recette et le retour arrière. Checklist (§06), runbook et
+  `UPLOAD-VENDOR.md` y renvoient.
+- **CSP du SPA** (`frontend/public/.htaccess`) : `img-src` accepte `blob:` et `frame-src 'self' blob:` est ajouté.
+  L'aperçu d'une preuve affiche le fichier téléchargé avec le jeton par une URL `blob:`. Avec l'ancienne
+  politique, le navigateur bloquait l'image et le cadre PDF : l'écran de vérification restait vide en production.
+  Vite et Playwright n'appliquent pas ce fichier, d'où l'écart passé inaperçu. Constat fait sous Chromium avec
+  l'en-tête exact. Nouveau test `htaccess-csp.spec.ts`, qui verrouille ces directives et les protections
+  (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`). Vitest 285 (52 fichiers).
+
 ### Preuves : motif du refus visible, file triée par date (02/12/2026)
 
 - Quand le reliquat attend une preuve et que le dernier dépôt a été refusé, un encadré rouge reprend le
