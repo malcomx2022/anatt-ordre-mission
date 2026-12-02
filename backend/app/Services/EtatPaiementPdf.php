@@ -3,7 +3,11 @@
 namespace App\Services;
 
 use App\Models\EtatPaiement;
+use App\Models\LotPaiement;
 use App\Models\Mission;
+use App\Models\OrdreMission;
+use App\Models\User;
+use App\Models\Versement;
 use App\Support\MontantEnLettres;
 use App\Support\PdfAssets;
 use App\Support\Workflow;
@@ -130,7 +134,17 @@ class EtatPaiementPdf
             }
         }
 
-        $lignes = array_map(function (array $l) use ($fmt) {
+        // Exécution du paiement (document de clôture) : versements RÉELS des OM,
+        // à côté des montants arrêtés — ceux-ci restent ceux des instantanés.
+        $oms = OrdreMission::with('versements')
+            ->where('mission_id', $avance->mission_id)
+            ->whereIn('reference_semo', array_map('strval', array_keys($parNumero)))
+            ->get()->keyBy('reference_semo');
+
+        $lignes = array_map(function (array $l) use ($fmt, $oms) {
+            $om = $oms->get((string) ($l['numero'] ?? ''));
+            $l['paiements'] = $om ? $this->mentionsPaiement($om) : [];
+
             // Le total de la ligne est la somme des DEUX tranches scellées, pas
             // le montant_total_brut d'un instantané pris isolément.
             $total = $l['avance_brut'] + $l['reliquat_brut'];
@@ -141,6 +155,10 @@ class EtatPaiementPdf
 
             return $l;
         }, array_values($parNumero));
+
+        // Total effectivement versé (CONFIRME) aux bénéficiaires de l'état.
+        $totalVerse = (int) $oms->flatMap->versements
+            ->where('statut', 'CONFIRME')->where('montant', '>', 0)->sum('montant');
 
         $totalAvance = (int) $avance->montant_total;
         $totalReliquat = (int) $reliquat->montant_total;
@@ -167,8 +185,68 @@ class EtatPaiementPdf
                 'signataire' => $e->valide_dg_nom,
                 'fonction' => $e->valide_dg_fonction ?: 'Le Directeur Général',
             ], [$avance, $reliquat]),
+            // Exécution : versé à ce jour, reste à payer, lots confirmés.
+            'total_verse' => number_format($totalVerse, 0, ',', ' '),
+            // Rien à payer : « néant » plutôt que le tiret des cellules vides.
+            'reste_a_payer' => $total > $totalVerse ? $fmt($total - $totalVerse).' FCFA' : 'néant (mission soldée)',
+            'lots' => $this->lotsConfirmes((int) $avance->mission_id),
             'date_generation' => now()->format('d/m/Y'),
         ];
+    }
+
+    /**
+     * Colonne « Payé le » : une mention par tranche non nulle de l'OM —
+     * date de confirmation, ou ce qui reste à faire (non payé, trop-perçu).
+     *
+     * @return list<string>
+     */
+    private function mentionsPaiement(OrdreMission $om): array
+    {
+        $mentions = [];
+        foreach (['AVANCE' => 'Av.', 'RELIQUAT' => 'Rel.'] as $type => $abrege) {
+            /** @var Versement|null $v */
+            $v = $om->versements->firstWhere('type', $type);
+            if ($v === null || (int) $v->montant === 0) {
+                continue;
+            }
+            $mentions[] = $abrege.' '.match ($v->statut) {
+                'CONFIRME' => $v->date_paiement?->format('d/m/Y') ?? 'payé',
+                'RECOUVRE' => 'recouvré'.($v->date_paiement ? ' le '.$v->date_paiement->format('d/m/Y') : ''),
+                'A_RECOUVRER' => 'à recouvrer',
+                'ANNULE' => 'annulé',
+                default => 'non payé',
+            };
+        }
+
+        return $mentions;
+    }
+
+    /**
+     * Lots de paiement CONFIRMÉS de la mission (avances puis reliquats, par
+     * opérateur et séquence) : la trace des fichiers déposés chez les opérateurs.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function lotsConfirmes(int $missionId): array
+    {
+        $lots = LotPaiement::where('mission_id', $missionId)
+            ->where('statut', 'CONFIRME')
+            ->orderByRaw("CASE tranche WHEN 'AVANCE' THEN 0 ELSE 1 END")
+            ->orderBy('operateur')->orderBy('sequence')
+            ->get();
+        $noms = User::whereIn('id', $lots->pluck('confirme_par')->filter()->unique())->pluck('name', 'id');
+
+        return $lots->map(fn (LotPaiement $lot) => [
+            'id' => $lot->id,
+            'tranche' => $lot->tranche === 'AVANCE' ? 'Avance' : 'Reliquat',
+            'operateur' => $lot->operateur === 'MOOV' ? 'Moov' : 'MTN',
+            'sequence' => $lot->sequence > 1 ? 'Complémentaire '.$lot->sequence : 'Initial',
+            'fichier' => $lot->nom_fichier !== null ? basename($lot->nom_fichier) : null,
+            'nb_lignes' => $lot->nb_lignes,
+            'montant' => number_format((int) $lot->montant_total, 0, ',', ' '),
+            'confirme_le' => $lot->confirme_le?->format('d/m/Y H:i'),
+            'confirme_par' => $noms[$lot->confirme_par] ?? null,
+        ])->values()->all();
     }
 
     private function nomFichierFinal(EtatPaiement $avance): string

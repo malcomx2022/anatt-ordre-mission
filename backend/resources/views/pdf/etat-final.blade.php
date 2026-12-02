@@ -25,6 +25,11 @@
         .totaux td { font-weight: bold; background: #EDFAF2; }
 
         .arret { margin-top: 8px; font-size: 8.5px; }
+        .paye { font-size: 7px; white-space: nowrap; }
+        .execution { margin-top: 4px; font-size: 8.5px; }
+        .sous-titre { margin-top: 14px; font-size: 8.5px; font-weight: bold; color: #0F5C2E;
+            text-transform: uppercase; letter-spacing: 1px; }
+        .references.lots { margin-top: 4px; }
 
         .references { width: 100%; margin-top: 14px; border-collapse: collapse; }
         .references th, .references td { border: 0.5px solid #6b7280; padding: 3px 5px;
@@ -71,6 +76,7 @@
                 <th>Total<br>général</th>
                 <th>Avance</th>
                 <th>Reliquat</th>
+                <th>Payé le</th>
                 <th>Contact</th>
             </tr>
         </thead>
@@ -94,12 +100,19 @@
                             <td class="num" rowspan="{{ $n }}">{{ $ligne['total'] }}</td>
                             <td class="num" rowspan="{{ $n }}">{{ $ligne['avance'] }}</td>
                             <td class="num" rowspan="{{ $n }}">{{ $ligne['reliquat'] }}</td>
+                            <td class="paye" rowspan="{{ $n }}">
+                                @forelse($ligne['paiements'] as $mention)
+                                    {{ $mention }}@if(!$loop->last)<br>@endif
+                                @empty
+                                    —
+                                @endforelse
+                            </td>
                             <td class="ctr" rowspan="{{ $n }}">{{ $ligne['contact'] }}</td>
                         @endif
                     </tr>
                 @endforeach
             @empty
-                <tr><td colspan="13" class="ctr">Aucun bénéficiaire dans cet état.</td></tr>
+                <tr><td colspan="14" class="ctr">Aucun bénéficiaire dans cet état.</td></tr>
             @endforelse
 
             <tr class="totaux">
@@ -108,6 +121,7 @@
                 <td class="num">{{ $total_avance }}</td>
                 <td class="num">{{ $total_reliquat }}</td>
                 <td></td>
+                <td></td>
             </tr>
         </tbody>
     </table>
@@ -115,6 +129,9 @@
     {{-- Mention d'arrêt sur le total général (avances + reliquats). --}}
     <div class="arret">
         Arrêté le présent état général de paiement à la somme de : <strong>{{ $mention_arret }}</strong>.
+    </div>
+    <div class="execution">
+        Versé à ce jour : <strong>{{ $total_verse }} FCFA</strong> &nbsp;·&nbsp; Reste à payer : <strong>{{ $reste_a_payer }}</strong>
     </div>
 
     {{-- Pas de nouvelle signature : l'état général consolide deux documents
@@ -137,6 +154,41 @@
                     <td>{{ $ref['signataire'] ?? '—' }}{{ $ref['fonction'] ? ', '.$ref['fonction'] : '' }}</td>
                 </tr>
             @endforeach
+        </tbody>
+    </table>
+
+    {{-- Exécution : fichiers MTN / Moov déposés et confirmés (anti-double-paiement). --}}
+    <div class="sous-titre">Lots de paiement confirmés</div>
+    <table class="references lots">
+        <thead>
+            <tr>
+                <th>Lot</th>
+                <th>Tranche</th>
+                <th>Opérateur</th>
+                <th>Séquence</th>
+                <th>Fichier</th>
+                <th>Bénéf.</th>
+                <th>Montant</th>
+                <th>Confirmé le</th>
+                <th>Confirmé par</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($lots as $lot)
+                <tr>
+                    <td>N°{{ $lot['id'] }}</td>
+                    <td>{{ $lot['tranche'] }}</td>
+                    <td>{{ $lot['operateur'] }}</td>
+                    <td>{{ $lot['sequence'] }}</td>
+                    <td>{{ $lot['fichier'] ?? '—' }}</td>
+                    <td>{{ $lot['nb_lignes'] }}</td>
+                    <td>{{ $lot['montant'] }}</td>
+                    <td>{{ $lot['confirme_le'] ?? '—' }}</td>
+                    <td>{{ $lot['confirme_par'] ?? '—' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="9">Aucun lot confirmé à ce jour.</td></tr>
+            @endforelse
         </tbody>
     </table>
 

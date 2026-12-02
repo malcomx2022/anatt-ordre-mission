@@ -41,6 +41,10 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   soit `CONFIRME` (avance nulle exceptée, `OrdreMission::scopeAvanceReglee`) : sans quoi l'OM pouvait voir son reliquat payé
   alors que son avance ne l'était pas, et ne passait jamais `SOLDE`. Aperçu de génération : compteur `avance_non_versee` et
   bandeau. Portail : étape `AVANCE_A_VERSER`, et parcours conservé (tout franchi) une fois le reliquat versé. Pest 743, Vitest 276.
+- **État général : exécution du paiement** — le document de clôture (`/missions/:id/etat/final`) ajoute une colonne
+  « Payé le » (date de confirmation par tranche, ou « non payé », « à recouvrer », « recouvré »), le versé à ce jour et le
+  reste à payer (« néant (mission soldée) »), et le tableau des lots confirmés (n°, tranche, opérateur, séquence, fichier,
+  montant, confirmé le / par). Les montants arrêtés restent ceux des instantanés signés. Pest 745.
 
 ### Preuves de mission : le reliquat se paie sur justificatif (02/12/2026)
 

@@ -205,7 +205,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (743 tests, 80 fichiers : 734 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (745 tests, 80 fichiers : 736 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps
@@ -931,7 +931,7 @@ POST   /api/missions/:id/etat/recapituler → Établit/rafraîchit l'état d'une
                                             RELIQUAT : 422 tant que l'état des avances n'est pas VALIDE
 GET    /api/missions/:id/etat/brouillon   → PDF filigrané de la tranche (?tranche=, défaut AVANCE)
 GET    /api/missions/:id/etat/telecharger → PDF de la tranche (?tranche=) — filigrané tant que non validé
-GET    /api/missions/:id/etat/final       → État général consolidé (avances + reliquats) — 422 tant que les DEUX tranches ne sont pas VALIDE
+GET    /api/missions/:id/etat/final       → État général consolidé (avances + reliquats ; exécution : colonne « Payé le », versé / reste à payer, lots confirmés) — 422 tant que les DEUX tranches ne sont pas VALIDE
 GET    /api/etats                         → File de travail (filtres: statut, tranche, search) — per_page 5-100, défaut 20
 PUT    /api/etats/:id/numero              → Numéro de registre (unique ; figé à la validation finale)
 POST   /api/etats/:id/controler           → BROUILLON → CONTROLE (om.valider)
