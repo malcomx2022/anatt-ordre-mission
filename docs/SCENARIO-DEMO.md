@@ -68,6 +68,11 @@ est nécessaire pour rejouer le scénario, les références SEMO du §3 étant u
 > Pour essayer le seul circuit de validation sur une mission déjà prête, il existe aussi
 > `php artisan db:seed --class=DemoCircuitSeeder` (comptes `demo.controleur@`, `demo.daf@`,
 > `demo.dg@`, mot de passe `CircuitTest2026!`) ; ce scénario-ci part, lui, des comptes ci-dessus.
+> Pour que chaque compte trouve du travail à sa connexion, `php artisan db:seed --class=NiveauxDemoSeeder`
+> (ou `.\start-dev.ps1 -Fresh -Niveaux`) ajoute 13 missions arrêtées chacune à une étape : état en brouillon,
+> contrôlé, visé, rejeté, avances à payer, lot en erreur, preuves à vérifier, reliquats, mission close, avenant
+> avec trop-perçu, exonération. Il rattache `finance@` et `daf@` à une fiche agent pour montrer les refus
+> « payeur / signataire non bénéficiaire ». Il complète la base seedée : il ne remplace pas ce scénario.
 >
 > **Vérifier avant la démo** : `node scripts/recette/rejeu-scenario.cjs` rejoue tout le §3 et le §7 sur
 > une base neuve en quatre minutes environ (prérequis et commandes : `scripts/recette/README.md`). Il

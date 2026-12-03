@@ -9,6 +9,17 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Vérificateur non bénéficiaire ; jeux de données par niveau (03/12/2026)
+
+- **Preuves de mission** : un compte rattaché à une fiche agent n'accepte, ne refuse ni ne supprime une preuve de son
+  propre OM (422 `verificateur`, `PreuveService::exigerVerificateurNonBeneficiaire`). Avant, l'agent financier pouvait
+  accepter sa propre attestation et débloquer ainsi son reliquat ; les règles signataire et payeur ne couvraient pas
+  ce cas. Test dans `SignataireNonBeneficiaireTest`.
+- **`NiveauxDemoSeeder`** (local, à la demande) : 13 missions arrêtées chacune à une étape du workflow (état en
+  brouillon, contrôlé, visé, rejeté, avances à payer, lot en erreur, preuves à vérifier, reliquats, mission close,
+  avenant avec trop-perçu, exonération), par les services métier ; `finance@` et `daf@` rattachés à une fiche agent.
+  `.\start-dev.ps1 -Fresh -Niveaux` ; le script liste désormais les 8 comptes de démonstration.
+
 ### Mise à jour de l'instance en ligne du 02/12/2026 ; CSP de l'aperçu des preuves (02/12/2026)
 
 - Nouveau `docs/mise-a-jour-2026-12-02.md` : déroulé pas à pas vers `main` du 02/12 (preuves de mission,
