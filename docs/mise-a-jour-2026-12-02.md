@@ -1,9 +1,9 @@
 # Guide de mise à jour de l'instance en ligne — 2 décembre 2026
 
 > Mise à jour de l'instance de production (`https://omsemo.anatt.bj`, API `https://api-omsemo.anatt.bj`)
-> vers l'état de `main` au 02/12/2026. Elle livre les **preuves de mission** : le reliquat n'est payé que sur
+> vers l'état de `main` au 03/12/2026 (commit `8a31552`, PR #223 comprise). Elle livre les **preuves de mission** : le reliquat n'est payé que sur
 > justificatif accepté, via un portail public pour les agents. Elle livre aussi les règles **signataire et payeur
-> non bénéficiaire**, l'**état général** avec ses colonnes d'exécution, et rattrape les livraisons non
+> non bénéficiaire** (et, depuis le 03/12, **vérificateur non bénéficiaire**), l'**état général** avec ses colonnes d'exécution, et rattrape les livraisons non
 > déployées des 9 et 11/11 : défauts de paiement, Symfony 7.4.23, redirection HTTPS du SPA.
 > À suivre dans l'ordre, cases à cocher. Ce guide complète le runbook générique
 > [`runbook-mise-a-jour-cron.md`](runbook-mise-a-jour-cron.md), auquel il renvoie pour les gestes communs.
@@ -40,7 +40,8 @@
   jusqu'au dépôt et à l'acceptation d'une preuve, y compris quand l'état des reliquats est déjà validé.
   L'avance n'est jamais concernée. Prévenir la comptabilité et les agents (§0.3).
 - **Signataires** : personne ne peut plus contrôler, viser ni valider un état dont il est bénéficiaire, ni générer
-  ou confirmer un lot où il est payé, à condition que son compte soit rattaché à sa fiche agent (étape 8).
+  ou confirmer un lot où il est payé, ni accepter, refuser ou supprimer la preuve de son propre OM, à condition
+  que son compte soit rattaché à sa fiche agent (étape 8).
 - **Mission close** : l'état général (*Télécharger l'état général*, fiche de l'état) montre la colonne « Payé le », le versé, le reste
   à payer et les lots confirmés.
 
@@ -54,7 +55,7 @@
 
 ### 0.1 Sur le poste de déploiement (Windows, WAMP)
 
-- [ ] Récupérer `main` à jour (`git pull`), commit `767942e` ou plus récent.
+- [ ] Récupérer `main` à jour (`git pull`), commit `8a31552` ou plus récent.
 - [ ] **Savoir si `vendor/` est à renvoyer** : dans le Gestionnaire de fichiers de cPanel, ouvrir
       `anatt-api/vendor/symfony/http-kernel/Kernel.php` et lire `const VERSION`.
       `'7.4.23'` : la livraison du 11/11 est déjà en ligne, `vendor/` **ne change pas** (sautez la suite de 0.1
@@ -80,7 +81,9 @@
       apparaît avec une barre **oblique** `/`. Sinon, recréer l'archive avec `tar -a -c -f vendor.zip vendor`.
 - [ ] **Préparer le code de l'API** : les dossiers `backend/app/`, `backend/config/`, `backend/database/`,
       `backend/resources/` et `backend/routes/`, envoyés entiers (runbook, étape 4). Aucun fichier n'a été
-      supprimé du dépôt depuis le 04/11 : rien à effacer sur le serveur.
+      supprimé du dépôt depuis le 04/11 : rien à effacer sur le serveur. `database/seeders/` contient désormais
+      `NiveauxDemoSeeder.php` (données de démonstration, 03/12) : il est envoyé avec le dossier mais n'est appelé
+      par aucun autre seeder. **Ne jamais lancer `db:seed` sur la production**, ni ce seeder ni un autre.
 - [ ] **Récupérer le SPA** : l'archive `frontend-dist` du run CI de `main` (onglet *Actions*, run du commit
       déployé, section *Artifacts*), ou un build local :
 
@@ -276,7 +279,7 @@ Runbook, étape 7 :
 - [ ] **Rattacher les signataires et payeurs à leur fiche agent** : *Administration › Utilisateurs*, modifier
       le compte, champ *Fiche agent (facultatif)*, pour chaque compte `CONTROLEUR`, `DAF`, `DG` et `AGENT_FINANCIER` dont le titulaire peut être
       bénéficiaire d'une mission. Sans ce rattachement, l'application ne peut pas reconnaître la personne, et
-      les règles « signataire non bénéficiaire » et « payeur non bénéficiaire » ne s'appliquent pas à son compte.
+      les règles « signataire », « payeur » et « vérificateur non bénéficiaire » ne s'appliquent pas à son compte.
 - [ ] Les comptes `AGENT_FINANCIER` se déconnectent puis se reconnectent : le menu *Finances* affiche
       **Preuves de mission**.
 
@@ -316,6 +319,9 @@ Runbook, étape 7 :
       bénéficiaire d'un état en brouillon ; « Contrôler » est refusé avec un motif explicite.
 - [ ] **Payeur non bénéficiaire** : même chose avec un compte `AGENT_FINANCIER` payé dans un lot : le bandeau
       « Vous êtes bénéficiaire de ce lot » s'affiche et la génération est refusée.
+- [ ] **Vérificateur non bénéficiaire** : le même compte `AGENT_FINANCIER`, rattaché à sa fiche, ouvre une preuve
+      de **son propre** OM et clique « Accepter » : refus « Vous êtes bénéficiaire de cet ordre de mission (OM …) :
+      l’acceptation de sa preuve revient à une autre personne. » Même refus pour « Refuser » et « Supprimer ».
 - [ ] **Imprimer l'état + preuves** sur un état des reliquats : un seul PDF, état puis pièces (A-1, A-2…).
 - [ ] *(Facultatif)* Recette automatisée `scripts/recette/` (jamais contre la production) : la CI la joue déjà
       à chaque PR (297 contrôles au 02/12).
@@ -336,7 +342,7 @@ Checklist complète : [`checklist-post-deploiement.md`](checklist-post-deploieme
       justificatives. Comme les paraphes et les fichiers de paiement, elles **ne sont pas dans `db:backup`** :
       les inclure dans la sauvegarde régulière de `storage/` (cPanel › *Backup* ou copie périodique).
 - [ ] Message aux agents envoyé (§0.3).
-- [ ] Noter la date de mise à jour et le commit déployé (`767942e` ou plus récent).
+- [ ] Noter la date de mise à jour et le commit déployé (`8a31552` ou plus récent).
 
 ---
 

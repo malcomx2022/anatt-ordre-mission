@@ -276,7 +276,7 @@ Sans création de données :
 - [ ] **Parcours d'une preuve** : dépôt sur le portail (image + PDF), acceptation par la comptabilité, étape du reliquat mise à jour sur le portail ; refus motivé affiché en tête du portail.
 - [ ] **Dépôt lourd** : 5 fichiers de 4 à 5 Mo acceptés en un seul envoi.
 - [ ] **Verrou du reliquat** : sans preuve acceptée, l'aperçu du lot affiche « … reliquat(s) retenu(s) faute de preuve de mission acceptée » ; après acceptation (avance confirmée), le reliquat entre dans le lot.
-- [ ] **Non-bénéficiaire** : un `CONTROLEUR` rattaché à un bénéficiaire ne peut pas contrôler l'état ; un `AGENT_FINANCIER` payé dans un lot voit « Vous êtes bénéficiaire de ce lot » et ne peut ni générer ni confirmer.
+- [ ] **Non-bénéficiaire** : un `CONTROLEUR` rattaché à un bénéficiaire ne peut pas contrôler l'état ; un `AGENT_FINANCIER` payé dans un lot voit « Vous êtes bénéficiaire de ce lot » et ne peut ni générer ni confirmer ; rattaché à sa fiche, il ne peut ni accepter, ni refuser, ni supprimer la preuve de son propre OM (« Vous êtes bénéficiaire de cet ordre de mission… »).
 - [ ] **Imprimer l'état + preuves** (état des reliquats) : un seul PDF, l'état puis les pièces A-1, A-2…
 
 ---
