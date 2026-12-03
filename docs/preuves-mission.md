@@ -65,6 +65,10 @@ dans l'autre) verse la décision annulée à l'entrée d'audit (`decision_annule
 refus) ; le journal la signale « Revient sur une décision ». Chaque décision est auditée :
 `PREUVE_DEPOT`, `PREUVE_ACCEPTEE`, `PREUVE_REFUSEE`, `PREUVE_SUPPRIMEE`.
 
+**Vérificateur non bénéficiaire** : un compte rattaché à une fiche agent n'accepte, ne refuse ni ne supprime une
+preuve de son propre OM (422 `verificateur` : « Vous êtes bénéficiaire de cet ordre de mission (OM …) :
+l'acceptation de sa preuve revient à une autre personne. »), SUPER_ADMIN compris. Le dépôt, lui, reste possible.
+
 ## 4. Verrou du paiement (`Versement::scopeEligiblesLot`)
 
 Un versement **RELIQUAT** n'est éligible à un fichier MTN/Moov que si :

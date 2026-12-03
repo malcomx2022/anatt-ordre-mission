@@ -15,12 +15,16 @@
 .PARAMETER Fresh
     Reinitialise la base puis la re-seede (migrate:fresh --seed). DESTRUCTIF.
 
+.PARAMETER Niveaux
+    Avec -Fresh : ajoute une mission arretee a chaque etape du workflow (NiveauxDemoSeeder).
+
 .PARAMETER NoWorker
     Ne lance pas le worker de file (queue:work).
 
 .EXAMPLE
     .\start-dev.ps1
     .\start-dev.ps1 -Install -Fresh
+    .\start-dev.ps1 -Fresh -Niveaux
     .\start-dev.ps1 -NoWorker
 #>
 
@@ -28,6 +32,7 @@
 param(
     [switch]$Install,
     [switch]$Fresh,
+    [switch]$Niveaux,
     [switch]$NoWorker
 )
 
@@ -93,6 +98,10 @@ Push-Location $Backend
 if ($Fresh) {
     Write-Step 'migrate:fresh --seed (DESTRUCTIF)'
     php artisan migrate:fresh --seed --force
+    if ($Niveaux) {
+        Write-Step 'Jeux de donnees par niveau (NiveauxDemoSeeder)'
+        php artisan db:seed --class=NiveauxDemoSeeder --force
+    }
 } else {
     Write-Step 'migrate (migrations en attente)'
     php artisan migrate --force
@@ -124,8 +133,12 @@ Write-Ok 'Frontend -> http://localhost:5173'
 Write-Host ''
 Write-Host 'Application : ' -NoNewline; Write-Host 'http://localhost:5173' -ForegroundColor Green
 Write-Host 'Comptes de demo (mot de passe : password) :'
+Write-Host '  superadmin@anatt.bj (super_admin)'
 Write-Host '  admin@anatt.bj      (admin)'
 Write-Host '  gestion@anatt.bj    (gestionnaire_om)'
+Write-Host '  controle@anatt.bj   (controleur)'
+Write-Host '  daf@anatt.bj        (daf)'
+Write-Host '  dg@anatt.bj         (dg)'
 Write-Host '  finance@anatt.bj    (agent_financier)'
 Write-Host '  lecteur@anatt.bj    (lecteur)'
 Write-Host ''
