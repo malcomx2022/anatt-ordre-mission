@@ -129,6 +129,7 @@ class PreuveService
         $preuve = DB::transaction(function () use ($preuve, $user, $meta) {
             $preuve = OmPreuve::lockForUpdate()->findOrFail($preuve->id);
             $om = $preuve->ordreMission;
+            $this->exigerVerificateurNonBeneficiaire($preuve, $user, 'l’acceptation');
 
             if ($preuve->statut === OmPreuve::ACCEPTEE) {
                 throw ValidationException::withMessages(['statut' => ['Cette preuve est déjà acceptée.']]);
@@ -207,6 +208,7 @@ class PreuveService
     {
         $preuve = DB::transaction(function () use ($preuve, $motif, $user) {
             $preuve = OmPreuve::lockForUpdate()->findOrFail($preuve->id);
+            $this->exigerVerificateurNonBeneficiaire($preuve, $user, 'le refus');
 
             if ($preuve->statut === OmPreuve::REFUSEE) {
                 throw ValidationException::withMessages(['statut' => ['Cette preuve est déjà refusée.']]);
@@ -245,6 +247,7 @@ class PreuveService
     {
         $chemin = DB::transaction(function () use ($preuve, $user) {
             $preuve = OmPreuve::lockForUpdate()->findOrFail($preuve->id);
+            $this->exigerVerificateurNonBeneficiaire($preuve, $user, 'la suppression');
             $this->exigerNonFigee($preuve);
 
             AuditService::log($user, 'PREUVE_SUPPRIMEE', 'ordre_mission', $preuve->ordre_mission_id, [
@@ -384,6 +387,22 @@ class PreuveService
         if ($paye) {
             throw ValidationException::withMessages([
                 'ordre_mission' => ['Le reliquat de cet ordre de mission est déjà payé.'],
+            ]);
+        }
+    }
+
+    /**
+     * Vérificateur non bénéficiaire (pendant des règles signataire et payeur, cf.
+     * EtatPaiementService, LotPaiementService) : on ne décide pas de la preuve qui
+     * débloque son propre reliquat. Personne reconnue par `users.agent_id`.
+     */
+    private function exigerVerificateurNonBeneficiaire(OmPreuve $preuve, User $user, string $action): void
+    {
+        $om = $preuve->ordreMission;
+
+        if ($user->agent_id !== null && $om !== null && (int) $om->agent_id === (int) $user->agent_id) {
+            throw ValidationException::withMessages([
+                'verificateur' => ["Vous êtes bénéficiaire de cet ordre de mission (OM {$om->reference_semo}) : {$action} de sa preuve revient à une autre personne."],
             ]);
         }
     }

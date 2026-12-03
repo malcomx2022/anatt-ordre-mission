@@ -91,7 +91,8 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
   - **Signataire non bénéficiaire** (toujours active, tous profils) : on ne contrôle, ne vise ni ne valide un état
     dont on est bénéficiaire, ni ne valide son propre OM (circuit par OM). Personne reconnue par la fiche agent du
     compte (`users.agent_id`, unique, facultative, saisie en administration). Pendant côté paiement : l'agent financier
-    ne génère ni ne confirme un lot où il est payé, ni ne constate son propre recouvrement (aperçu `vous_beneficiaire`).
+    ne génère ni ne confirme un lot où il est payé, ni ne constate son propre recouvrement (aperçu `vous_beneficiaire`),
+    ni n'accepte, ne refuse ou ne supprime la preuve de mission de son propre OM (422 `verificateur`).
     Cf. `docs/circuits-validation.md`.
   - **PDF de l'OM** : il reprend les signatures de l'**état des avances** qui couvre l'OM (OM présent dans `lignes`) —
     même instantané, paraphe archivé et code de vérification (`PdfGenerator::etatSignataire`). Une signature portée
@@ -210,7 +211,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (753 tests, 81 fichiers : 744 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (754 tests, 81 fichiers : 745 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps

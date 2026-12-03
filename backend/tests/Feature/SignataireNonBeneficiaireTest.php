@@ -4,9 +4,11 @@ use App\Models\Agent;
 use App\Models\EtatPaiement;
 use App\Models\LotPaiement;
 use App\Models\Mission;
+use App\Models\OmPreuve;
 use App\Models\OrdreMission;
 use App\Models\User;
 use App\Models\Versement;
+use Illuminate\Support\Facades\Storage;
 
 /*
  * Signataire non bénéficiaire : on ne contrôle, ne vise ni ne valide un état
@@ -154,6 +156,24 @@ it('laisse l’agent financier traiter un lot où il ne figure pas', function ()
     $this->actingAs($payeur)->post('/api/paiements/lots/generer', [
         'mission_id' => $autreMission->id, 'tranche' => 'AVANCE', 'operateur' => 'MTN',
     ])->assertOk();
+});
+
+it('refuse à l’agent financier de vérifier la preuve de son propre OM', function () {
+    Storage::fake('local');
+    $preuve = OmPreuve::factory()->create(['ordre_mission_id' => $this->omDg->id]);
+    $verificateur = User::factory()->agentFinancier()->create(['agent_id' => $this->agentDg->id]);
+    $motif = fn (string $action) => "Vous êtes bénéficiaire de cet ordre de mission (OM {$this->omDg->reference_semo}) : {$action} de sa preuve revient à une autre personne.";
+
+    $this->actingAs($verificateur)->postJson("/api/preuves/{$preuve->id}/accepter")
+        ->assertStatus(422)->assertJsonPath('errors.verificateur.0', $motif('l’acceptation'));
+    $this->actingAs($verificateur)->postJson("/api/preuves/{$preuve->id}/refuser", ['motif' => 'Attestation illisible.'])
+        ->assertStatus(422)->assertJsonPath('errors.verificateur.0', $motif('le refus'));
+    $this->actingAs($verificateur)->deleteJson("/api/preuves/{$preuve->id}")
+        ->assertStatus(422)->assertJsonPath('errors.verificateur.0', $motif('la suppression'));
+    expect($preuve->fresh()->statut)->toBe(OmPreuve::SOUMISE);
+
+    $this->actingAs(User::factory()->agentFinancier()->create())
+        ->postJson("/api/preuves/{$preuve->id}/accepter")->assertOk();
 });
 
 it('refuse de constater le recouvrement de son propre trop-perçu', function () {
