@@ -9,6 +9,14 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Guide de mise à jour du 02/12 aligné sur `main` du 03/12 (03/12/2026)
+
+- `docs/mise-a-jour-2026-12-02.md` vise désormais le commit `8a31552` (PR #222 et #223 comprises). Aucune
+  migration ni changement de `vendor/` depuis : les deux migrations annoncées restent les seules. Le guide ajoute
+  la règle **vérificateur non bénéficiaire** (effets, rattachement des fiches agents, contrôle de recette) et
+  signale que `NiveauxDemoSeeder`, envoyé avec `database/`, ne doit jamais être lancé en production. La
+  checklist (§06) est complétée.
+
 ### Vérificateur non bénéficiaire ; jeux de données par niveau (03/12/2026)
 
 - **Preuves de mission** : un compte rattaché à une fiche agent n'accepte, ne refuse ni ne supprime une preuve de son
