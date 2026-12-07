@@ -32,7 +32,7 @@
 > ### ⚠️ Avant de commencer : les données en ligne sont-elles réelles ?
 >
 > Si l'instance a servi en **production réelle** (états signés par le DG, lots confirmés, retenues constatées),
-> ces données sont des **pièces comptables** : l'archive de l'étape 1 est alors à conserver selon les règles
+> ces données sont des **pièces comptables** : l'archive de l'étape 2 est alors à conserver selon les règles
 > d'archivage de la DAF, et la décision de repartir de zéro doit être validée par elle. Les fichiers de paiement
 > déjà déposés chez MTN/Moov ne doivent **pas** être ressaisis dans la nouvelle instance comme s'ils étaient à payer.
 >
@@ -58,7 +58,7 @@ cd C:\anatt-deploy
 git log -1 --format="%h %s"
 ```
 
-- [ ] Le commit affiché est celui du §1 (*Version livrée*). Notez-le.
+- [ ] Le commit affiché est `788fc11 Merge pull request #225…` ou plus récent, avec une CI verte (§1). Notez-le.
 
 ### 0.2 Construire l'API
 
@@ -110,7 +110,7 @@ Au choix :
 
 ### 0.4 Préparer les valeurs du `.env`
 
-Réunissez, hors ligne : mot de passe MySQL (nouveau, étape 4), identifiants SMTP, adresse et **mot de passe du
+Réunissez, hors ligne : mot de passe MySQL (nouveau, étape 3.4), identifiants SMTP, adresse et **mot de passe du
 super administrateur** (≥ 12 caractères, propre à ce compte), compte payeur MTN confirmé par la DAF (`MTN_COMPTE`).
 
 ---
@@ -119,7 +119,7 @@ super administrateur** (≥ 12 caractères, propre à ce compte), compte payeur 
 
 | | |
 |---|---|
-| Commit de référence | `main` au jour J, **après fusion de la PR de la revue du 07/12/2026** (CI **verte** sur ce commit : Lint, Pest, Pest MySQL, Vitest, Playwright, Recette, Build) |
+| Commit de référence | `main` à `788fc11` ou plus récent, **fusion de la revue du 07/12/2026 comprise** (CI **verte** sur ce commit : Lint, Pest, Pest MySQL, Vitest, Playwright, Recette, Build) |
 | Migrations | **36** (toutes jouées sur la base vide) |
 | Seeders joués en production | `UserSeeder` (super admin seul), `ZoneSeeder` (4 zones), `BaremeSeeder` (45 taux) |
 | Données de démonstration | **Aucune** : `DatabaseSeeder` ne les joue qu'en `local`/`testing` ; `NiveauxDemoSeeder` et `DemoCircuitSeeder` refusent la production |
@@ -145,7 +145,7 @@ Tout se télécharge **sur votre PC** et sur un second support. Rien n'est effac
 - [ ] **Tâches Cron** : cPanel › *Cron Jobs* › recopiez les lignes existantes dans un fichier texte de l'archive.
 - [ ] **Gestionnaire PHP du sous-domaine** : ouvrez `anatt-api/public/.htaccess`. S'il contient un bloc
       `# php -- BEGIN cPanel-generated handler, do not edit`, notez-le : il fixe la version PHP du sous-domaine
-      (*MultiPHP Manager*) et disparaîtra avec le dossier (voir étape 6).
+      (*MultiPHP Manager*) et disparaîtra avec le dossier (voir étape 5.4).
 - [ ] Les archives s'ouvrent sur le PC (au moins une vérification : le `.sql.gz` se décompresse, le zip se liste).
 
 ---
