@@ -95,6 +95,13 @@ valide, et c'est lui qui ouvre la génération des fichiers de paiement.
 données reprises d'avant l'introduction des états, ou correction unitaire d'un
 import. Il n'a pas vocation à être utilisé quand un état existe.
 
+**Il se ferme par configuration** (revue du 07/12/2026) : `WORKFLOW_VALIDATION_PAR_OM=false`
+(valeur de `.env.production.example`) refuse la **validation** par OM (422 `circuit`), même pour
+une mission sans état. Toute mission passe alors par l'état des avances, donc par le contrôle, le
+visa du DAF et la validation du DG. Le **rejet** par OM reste possible. La valeur `true` (défaut,
+tests) ne sert qu'à une base qui porte des données reprises. La SPA lit le réglage sur
+`parametres/application` (`validation_par_om`) et masque alors « Valider » sur la fiche OM.
+
 ---
 
 ## 2. L'invariant : exclusivité **par mission**

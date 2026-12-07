@@ -93,6 +93,7 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
     compte (`users.agent_id`, unique, facultative, saisie en administration). Pendant côté paiement : l'agent financier
     ne génère ni ne confirme un lot où il est payé, ni ne constate son propre recouvrement (aperçu `vous_beneficiaire`),
     ni n'accepte, ne refuse ou ne supprime la preuve de mission de son propre OM (422 `verificateur`).
+    Sur **son propre compte**, nul ne change son profil ni la fiche agent déjà rattachée (422, `UserController::update`).
     Cf. `docs/circuits-validation.md`.
   - **PDF de l'OM** : il reprend les signatures de l'**état des avances** qui couvre l'OM (OM présent dans `lignes`) —
     même instantané, paraphe archivé et code de vérification (`PdfGenerator::etatSignataire`). Une signature portée
@@ -100,7 +101,8 @@ SEMO émet l'OM → retranscription dans l'app → regroupement par mission
     brouillon n'en montrent aucune. Clé de cache `ordres/OM-{ref}-{statut}[-ETAT-{statut_etat}][-AMD{n}].pdf` (n = nombre d'amendements).
     Après un amendement, les libellés suivent la répartition réelle (avance engagée, reliquat ajusté, trop-perçu) —
     sur le PDF comme sur la fiche et l'aperçu OM-07 (`utils/repartition.ts`, miroir de `PdfGenerator::libellesRepartition`).
-  - **Deux circuits de validation** (par état = canonique ; par OM = repli des missions sans état) :
+  - **Deux circuits de validation** (par état = canonique ; par OM = repli des missions sans état,
+    **fermé en production** par `WORKFLOW_VALIDATION_PAR_OM=false` : validation par OM refusée en 422, rejet permis) :
     ils sont **exclusifs par mission** (verrou `MissionService::exigerAbsenceDEtat`) et unifiés à la porte
     de paiement (`Versement::scopeEligiblesLot`). Référence unique : `docs/circuits-validation.md`.
 - **Amendement d'un OM (avenant) après paiement de l'avance** — un OM peut voir ses **jours facturés**
@@ -198,7 +200,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (285 tests, 52 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (294 tests, 53 fichiers) ; Playwright (parcours critique e2e, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -211,7 +213,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **Cache/Queue** : Redis **facultatif** — en mutualisé `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (ou `database`)
 - **PDF** : DomPDF (barryvdh/laravel-dompdf 3.1)
 - **Excel** : Maatwebsite/Laravel-Excel 3.1
-- **Tests** : Pest 3 + PHPUnit 11 (754 tests, 81 fichiers : 745 sur SQLite + groupe `mysql` de 9 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
+- **Tests** : Pest 3 + PHPUnit 11 (763 tests, 82 fichiers : 751 sur SQLite + groupe `mysql` de 12 tests sur un vrai MySQL ; s'exécute sans `.env`, `APP_KEY` de test dans `phpunit.xml`)
 - **Debug** : Laravel Telescope (require-dev), enregistré **uniquement** en `local` et s'il est installé (`AppServiceProvider`)
 
 ### DevOps
@@ -308,7 +310,7 @@ anatt-ordre-mission/
 └── docs/                        ← Documentation
     ├── Guide-Utilisateur-ANaTT.docx              ← généré par generer_guide_utilisateur.py
     ├── ANaTT_Documentation_Technique_Fonctionnelle.docx ← généré par generer_documentation_technique.py
-    ├── SCENARIO-DEMO.md · revue-projet-2026-10.md
+    ├── SCENARIO-DEMO.md · revue-projet-2026-10.md · revue-projet-2026-12.md · reinstallation-complete-2026-12.md
     ├── circuits-validation.md · amendement-om.md · rbac-flexible.md · workflows-par-profil.md
     ├── parametrage-part-avance.md · annee-fiscale.md · categories-indice.md
     ├── checklist-post-deploiement.md · runbook-mise-a-jour-cron.md · mise-a-jour-2026-11-04.md · mise-a-jour-2026-12-02.md (déroulés des 04/11 et 02/12)
@@ -1236,7 +1238,9 @@ PAIEMENT_ASYNC_SEUIL=50    # au-delà, génération en file (202 + tracking_id)
 ---
 
 *Ce fichier est maintenu par l'équipe développement ANaTT.*  
-*Dernière mise à jour : 4 novembre 2026 (failles des dépendances corrigées — Laravel 12.71, `composer audit` et `npm audit` à 0 ;
+*Dernière mise à jour : 7 décembre 2026 (revue complète avant réinstallation — `docs/revue-projet-2026-12.md` : verrous
+anti-double-paiement à la génération, validation OM par OM fermée en production, audit des agents, quota du portail ;
+guide `docs/reinstallation-complete-2026-12.md`) — 4 novembre 2026 (failles des dépendances corrigées — Laravel 12.71, `composer audit` et `npm audit` à 0 ;
 actions GitHub en Node 24 ; point de clôture `docs/revue-projet-2026-10.md` §8.5) — 3 novembre 2026 (compteurs de tests après la revue fonctionnelle : Pest 713, dont 9 sur MySQL ;
 Playwright 1.64.1, compatible avec Ubuntu 26.04) — 29 octobre 2026 (dette technique soldée : Vue 3.5.44 stable, tests Pest sur MySQL réel et recette
 `scripts/recette/` exécutés en CI, défauts n° 50 à 58 ; motif de tout refus affiché une fois et en français ; point final de la

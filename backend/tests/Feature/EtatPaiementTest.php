@@ -192,6 +192,19 @@ it('ne rend pas payable un OM rejeté avant le récapitulatif', function () {
         ->and(Versement::eligiblesLot($this->mission->id, 'AVANCE', 'MTN')->where('ordre_mission_id', $this->om2->id)->exists())->toBeFalse();
 });
 
+it('ne solde pas un OM exonéré rejeté avant le récapitulatif', function () {
+    // Revue du 07/12/2026 : la clôture des OM à montant nul oubliait REJETE.
+    $this->om2->update([
+        'statut' => 'REJETE', 'commentaire_rejet' => 'Prise en charge contestée.',
+        'montant_total' => 0, 'avance' => 0, 'reliquat' => 0,
+    ]);
+
+    conduire($this, 'VALIDE');
+
+    expect($this->om1->fresh()->statut)->toBe('VALIDE')
+        ->and($this->om2->fresh()->statut)->toBe('REJETE');
+});
+
 it('contraint l’ordre des étapes', function () {
     $etat = conduire($this, 'BROUILLON');
 

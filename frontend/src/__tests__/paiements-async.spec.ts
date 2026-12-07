@@ -9,11 +9,15 @@ import { defineComponent, h, ref } from 'vue'
  * TERMINE (puis télécharge le lot) ou ERREUR, et arrête le sondage au démontage.
  */
 
+const peut = vi.fn((_: string) => true)
+vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ can: (p: string) => peut(p) }) }))
+
 const previsualiser = vi.fn()
 const lots = vi.fn()
 const generer = vi.fn()
 const statutJob = vi.fn()
 const telechargerLot = vi.fn()
+const confirmer = vi.fn()
 
 vi.mock('@/services/paiements', () => ({
   paiementsService: {
@@ -22,7 +26,7 @@ vi.mock('@/services/paiements', () => ({
     generer: (...a: unknown[]) => generer(...a),
     statutJob: (...a: unknown[]) => statutJob(...a),
     telechargerLot: (...a: unknown[]) => telechargerLot(...a),
-    confirmer: vi.fn(),
+    confirmer: (...a: unknown[]) => confirmer(...a),
     marquerErreur: vi.fn(),
   },
 }))
@@ -64,7 +68,8 @@ function boutonGenerer(wrapper: Awaited<ReturnType<typeof monter>>) {
 
 beforeEach(() => {
   vi.useFakeTimers()
-  for (const m of [previsualiser, lots, generer, statutJob, telechargerLot, toastSuccess, toastError, toastShow]) m.mockReset()
+  for (const m of [previsualiser, lots, generer, statutJob, telechargerLot, confirmer, toastSuccess, toastError, toastShow]) m.mockReset()
+  peut.mockImplementation(() => true)
   previsualiser.mockResolvedValue({ nb_lignes: 60, total: 600000, beneficiaires: [] })
   lots.mockResolvedValue({ items: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } })
   generer.mockResolvedValue({ async: true, tracking_id: 'abc-123', nb_lignes: 60, message: 'Gros lot : génération lancée en file.' })
@@ -182,6 +187,59 @@ describe('PaiementGeneration — lot complémentaire', () => {
 
     expect(wrapper.text()).toContain('réinclusion bloquée')
     expect(wrapper.findAll('button').some((x) => x.text().includes('Générer'))).toBe(false)
+  })
+})
+
+describe('PaiementGeneration — confirmation du paiement (revue du 07/12/2026)', () => {
+  const lotGenere = {
+    id: 7, mission_id: 5, tranche: 'AVANCE', operateur: 'MTN', sequence: 1, statut: 'GENERE',
+    nom_fichier: 'mission_AVANCE.txt', nb_lignes: 60, montant_total: 600000,
+  }
+
+  it('demande confirmation et rappelle le lot visé avant de confirmer', async () => {
+    lots.mockResolvedValue({ items: [lotGenere], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } })
+    confirmer.mockResolvedValue(undefined)
+    const wrapper = await monter()
+
+    await wrapper.get('[data-test="confirmer-paiement"]').trigger('click')
+    await flushPromises()
+    expect(confirmer).not.toHaveBeenCalled()
+    const fenetre = document.body.querySelector('[data-test="confirmation-paiement"]')
+    expect(fenetre?.textContent).toContain('MTN / AVANCE')
+    expect(fenetre?.textContent).toContain('600')
+
+    ;(document.body.querySelector('[data-test="confirmer-paiement-ok"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(confirmer).toHaveBeenCalledWith(7)
+    wrapper.unmount()
+  })
+
+  it('n’offre pas « Confirmer » sans la permission paiements.confirmer', async () => {
+    peut.mockImplementation((p: string) => p !== 'paiements.confirmer')
+    lots.mockResolvedValue({ items: [lotGenere], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } })
+    const wrapper = await monter()
+
+    expect(wrapper.find('[data-test="confirmer-paiement"]').exists()).toBe(false)
+  })
+
+  it('ne laisse pas le lot d’une autre tranche actionnable pendant le changement de sélection', async () => {
+    lots.mockResolvedValueOnce({ items: [lotGenere], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } })
+    const wrapper = await monter()
+    expect(wrapper.find('[data-test="confirmer-paiement"]').exists()).toBe(true)
+
+    // Passage au RELIQUAT : l'aperçu tarde, puis échoue. Le lot AVANCE ne doit plus
+    // être confirmable (le bandeau aurait affiché « RELIQUAT » sur le lot AVANCE).
+    let echouer: (e: Error) => void = () => {}
+    previsualiser.mockReturnValueOnce(new Promise((_, rej) => { echouer = rej }))
+    await wrapper.findAll('select')[0]!.setValue('RELIQUAT')
+    await flushPromises()
+    expect(wrapper.find('[data-test="confirmer-paiement"]').exists()).toBe(false)
+
+    echouer(new Error('Réseau indisponible'))
+    await flushPromises()
+    expect(toastError).toHaveBeenCalledWith('Réseau indisponible')
+    expect(wrapper.find('[data-test="confirmer-paiement"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Lot MTN / RELIQUAT')
   })
 })
 

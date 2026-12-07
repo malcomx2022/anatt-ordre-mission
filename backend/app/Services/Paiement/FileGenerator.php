@@ -87,7 +87,13 @@ abstract class FileGenerator
     public function generer(int $missionId, string $tranche, User $user): array
     {
         return DB::transaction(function () use ($missionId, $tranche, $user) {
-            $mission = Mission::findOrFail($missionId);
+            // Verrou de la MISSION avant toute lecture. Sous InnoDB (REPEATABLE READ), la
+            // première lecture simple fige l'instantané de la transaction : une lecture
+            // non verrouillante ici laisserait eligiblesLot voir des versements GENERE
+            // qu'une confirmation concurrente vient de passer CONFIRME (double paiement).
+            // Verrouiller la mission sérialise aussi les générations concurrentes, même
+            // quand aucun lot n'existe encore.
+            $mission = Mission::lockForUpdate()->findOrFail($missionId);
 
             // Dernier lot de la clé (mission, tranche, opérateur).
             $lot = LotPaiement::where('mission_id', $missionId)
@@ -100,7 +106,9 @@ abstract class FileGenerator
             $this->exigerEtatValide($mission, $tranche);
 
             // Idempotence : les versements CONFIRME sont exclus du périmètre.
-            $versements = Versement::eligiblesLot($missionId, $tranche, $this->operateur())->get();
+            // Lecture VERROUILLANTE : elle lit la dernière version validée des versements et
+            // les retient jusqu'à la fin de la génération (un amendement concurrent attend).
+            $versements = Versement::eligiblesLot($missionId, $tranche, $this->operateur())->lockForUpdate()->get();
 
             if ($versements->isEmpty()) {
                 throw ValidationException::withMessages([
@@ -142,8 +150,16 @@ abstract class FileGenerator
                     'statut' => DB::raw("CASE WHEN statut = 'GENERE' THEN 'EN_ATTENTE' ELSE statut END"),
                 ]);
 
-            Versement::whereIn('id', $versements->pluck('id'))
+            // Seconde barrière : un versement CONFIRME n'est jamais rattaché à un autre lot.
+            $rattaches = Versement::whereIn('id', $versements->pluck('id'))
+                ->whereNotIn('statut', ['CONFIRME', 'ANNULE', 'A_RECOUVRER', 'RECOUVRE'])
                 ->update(['lot_id' => $lot->id, 'statut' => 'GENERE']);
+
+            if ($rattaches !== $versements->count()) {
+                throw ValidationException::withMessages([
+                    'lot' => ['Des versements ont changé de statut pendant la génération : relancez-la.'],
+                ]);
+            }
 
             AuditService::log($user, 'GENERATE_LOT', 'lot_paiement', $lot->id, [
                 'mission' => $mission->destination,

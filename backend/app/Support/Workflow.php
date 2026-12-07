@@ -36,6 +36,15 @@ class Workflow
     }
 
     /**
+     * Validation OM par OM (repli des missions sans état) autorisée ? Désactivée,
+     * toute mission passe par le circuit à trois signatures de l'état.
+     */
+    public static function validationParOm(): bool
+    {
+        return (bool) config('workflow.validation_par_om', true);
+    }
+
+    /**
      * Statuts depuis lesquels un rejet d'OM reste possible : avant validation.
      *
      * @return array<int,string>

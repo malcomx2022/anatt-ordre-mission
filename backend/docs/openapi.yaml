@@ -3097,7 +3097,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [nom, operateurs]
+                    required: [nom, operateurs, validation_par_om]
                     properties:
                       nom: { type: string, example: "ANaTT Missions" }
                       operateurs:
@@ -3106,6 +3106,9 @@ paths:
                         properties:
                           MTN: { type: boolean }
                           MOOV: { type: boolean }
+                      validation_par_om:
+                        type: boolean
+                        description: "Validation OM par OM ouverte (`WORKFLOW_VALIDATION_PAR_OM`). Fermée, `POST /ordres/{id}/valider` répond 422 : toute mission passe par l'état des avances."
 
   /admin/settings:
     get:

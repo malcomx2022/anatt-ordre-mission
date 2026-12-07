@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Agent;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -172,4 +173,36 @@ it('journalise distinctement la réinitialisation du mot de passe d’un super_a
     $this->assertDatabaseHas('audit_logs', [
         'action' => 'RESET_PASSWORD_SUPERADMIN', 'entite' => 'user', 'entite_id' => $autreSuperAdmin->id,
     ]);
+});
+
+it('on ne modifie ni son propre profil ni la fiche agent déjà rattachée à son compte', function () {
+    // Revue du 07/12/2026 : un ADMIN se donnait le profil DG, ou se détachait de sa
+    // fiche agent pour échapper à la règle « signataire / payeur non bénéficiaire ».
+    $fiche = Agent::factory()->create();
+    $autre = Agent::factory()->create();
+
+    $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->admin->id}", ['role' => User::ROLE_DG])
+        ->assertStatus(422);
+    expect($this->admin->fresh()->role)->toBe(User::ROLE_ADMIN);
+
+    // Premier rattachement : il ne fait qu'ajouter un contrôle, il reste permis.
+    $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->admin->id}", ['agent_id' => $fiche->id])
+        ->assertOk();
+
+    // Le retirer ou le changer, en revanche, revient à un autre administrateur.
+    $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->admin->id}", ['agent_id' => null])
+        ->assertStatus(422);
+    $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->admin->id}", ['agent_id' => $autre->id])
+        ->assertStatus(422);
+    expect($this->admin->fresh()->agent_id)->toBe($fiche->id);
+
+    // Le même profil renvoyé (formulaire complet) et ses autres champs restent modifiables.
+    $this->actingAs($this->admin)->putJson("/api/admin/users/{$this->admin->id}", [
+        'role' => User::ROLE_ADMIN, 'agent_id' => $fiche->id, 'telephone' => '0190000000',
+    ])->assertOk();
+
+    // Un autre administrateur peut changer le rattachement.
+    $this->actingAs($this->superAdmin)->putJson("/api/admin/users/{$this->admin->id}", ['agent_id' => $autre->id])
+        ->assertOk();
+    expect($this->admin->fresh()->agent_id)->toBe($autre->id);
 });

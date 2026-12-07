@@ -18,6 +18,10 @@
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
   RewriteRule ^index\.html$ - [L]
+  # Un fichier d'assets/ absent (ancienne version après un déploiement) répond un
+  # vrai 404, pas index.html servi en text/html à la place d'un script : le SPA
+  # détecte l'échec et se recharge sur la nouvelle version.
+  RewriteRule ^assets/ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]

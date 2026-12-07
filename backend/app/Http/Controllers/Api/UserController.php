@@ -124,6 +124,25 @@ class UserController extends Controller
             'Vous ne pouvez pas désactiver votre propre compte.',
         );
 
+        // Sur son propre compte, on ne change ni son profil (un ADMIN se donnerait le
+        // profil DG ou AGENT_FINANCIER) ni la fiche agent déjà rattachée (la retirer
+        // lèverait la règle « on ne signe, ne paie ni ne vérifie pour soi-même »).
+        // Rattacher une fiche à un compte qui n'en a pas reste possible : cela ne fait
+        // qu'ajouter un contrôle. Revue du 07/12/2026.
+        if ($user->id === $request->user()->id) {
+            abort_if(
+                isset($data['role']) && $data['role'] !== $user->role,
+                422,
+                'Vous ne pouvez pas modifier votre propre profil : demandez-le à un autre administrateur.',
+            );
+            abort_if(
+                array_key_exists('agent_id', $data) && $user->agent_id !== null
+                    && (int) $data['agent_id'] !== (int) $user->agent_id,
+                422,
+                'Vous ne pouvez pas modifier la fiche agent rattachée à votre propre compte : demandez-le à un autre administrateur.',
+            );
+        }
+
         $ancienRole = $user->role;
 
         if (isset($data['name'])) {

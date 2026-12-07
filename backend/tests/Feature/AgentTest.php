@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Agent;
+use App\Models\AuditLog;
 use App\Models\User;
 
 beforeEach(function () {
@@ -92,4 +93,34 @@ it('filtre les agents par catégorie', function () {
     $this->actingAs($this->gestion)->getJson('/api/agents?categorie=INDICE_SUP_800')
         ->assertOk()
         ->assertJsonCount(1, 'data');
+});
+
+it('trace au journal chaque création, modification et désactivation d’agent', function () {
+    // Revue du 07/12/2026 : le numéro Mobile Money est recopié sur les versements
+    // en attente (prochain fichier de paiement) ; son changement doit être tracé.
+    $this->actingAs($this->gestion)->postJson('/api/agents', [
+        'nom' => 'DADA', 'prenoms' => 'Richard', 'matricule' => 'ANT-AUD',
+        'telephone' => '0190000001', 'operateur' => 'MTN', 'indice' => 850,
+    ])->assertStatus(201);
+    $agent = Agent::where('matricule', 'ANT-AUD')->firstOrFail();
+
+    $this->actingAs($this->gestion)->putJson("/api/agents/{$agent->id}", [
+        'telephone' => '0190000099', 'operateur' => 'MTN',
+    ])->assertOk();
+    $this->actingAs($this->gestion)->deleteJson("/api/agents/{$agent->id}")->assertOk();
+
+    $journal = AuditLog::where('entite', 'agent')->where('entite_id', $agent->id)->orderBy('id')->get();
+    expect($journal->pluck('action')->all())->toBe(['CREATE_AGENT', 'UPDATE_AGENT', 'DEACTIVATE_AGENT'])
+        ->and($journal->pluck('user_id')->unique()->all())->toBe([$this->gestion->id])
+        ->and($journal[1]->donnees['changements']['telephone'])->toBe(['avant' => '0190000001', 'apres' => '0190000099']);
+});
+
+it('ne trace pas une modification sans changement', function () {
+    $agent = Agent::factory()->create();
+
+    $this->actingAs($this->gestion)->putJson("/api/agents/{$agent->id}", [
+        'telephone' => $agent->telephone, 'operateur' => $agent->operateur,
+    ])->assertOk();
+
+    expect(AuditLog::where('action', 'UPDATE_AGENT')->count())->toBe(0);
 });

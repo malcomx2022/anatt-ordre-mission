@@ -171,6 +171,11 @@ describe('EtatDetailView — boutons du circuit selon le statut et les droits', 
     approuver.mockResolvedValue(etat('VALIDE', { numero: '0069/ANaTT/DAF/C-SFC' }))
     await valider.trigger('click')
     await flushPromises()
+    // Validation irréversible : une fenêtre rappelle l'état visé avant l'appel.
+    expect(approuver).not.toHaveBeenCalled()
+    expect(w.get('[data-test="confirmation-approbation"]').text()).toContain('n° 0069/ANaTT/DAF/C-SFC')
+    await w.get('[data-test="valider-definitivement-ok"]').trigger('click')
+    await flushPromises()
     expect(approuver).toHaveBeenCalledWith(1)
     expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('État des avances validé'))
     expect(w.text()).toContain('Circuit achevé')
@@ -325,5 +330,45 @@ describe('EtatDetailView — séquencement avances → reliquats', () => {
     await bouton(w, 'Télécharger l’état général').trigger('click')
     await flushPromises()
     expect(telechargerFinal).toHaveBeenCalledWith(5)
+  })
+})
+
+describe('EtatDetailView — robustesse des actions (revue du 07/12/2026)', () => {
+  it('range l’état renvoyé dans sa tranche, et bloque les onglets pendant l’action', async () => {
+    droits = ['om.approuver']
+    parMission.mockResolvedValue({
+      avance: etat('VISA_DAF', { numero: 'A-1' }),
+      reliquat: etat('BROUILLON', {}, 'RELIQUAT'),
+    })
+    let repondre: (e: EtatPaiement) => void = () => {}
+    approuver.mockReturnValue(new Promise((r) => { repondre = r }))
+    const w = await monter()
+
+    await bouton(w, 'Valider définitivement').trigger('click')
+    await w.get('[data-test="valider-definitivement-ok"]').trigger('click')
+    await flushPromises()
+    // Requête en vol : les onglets sont désactivés.
+    expect(bouton(w, 'Reliquats').attributes('disabled')).toBeDefined()
+
+    repondre(etat('VALIDE', { numero: 'A-1' }))
+    await flushPromises()
+    // L'état des avances validé est rangé côté AVANCE ; l'onglet Reliquats garde le sien.
+    expect(bouton(w, 'Avances').text()).toContain('VALIDE')
+    expect(bouton(w, 'Reliquats').text()).toContain('BROUILLON')
+  })
+
+  it('garde la fenêtre de rejet et le motif saisi quand le serveur refuse', async () => {
+    droits = ['om.valider', 'om.rejeter']
+    parMission.mockResolvedValue({ avance: etat('BROUILLON'), reliquat: null })
+    rejeter.mockRejectedValue({ response: { data: { message: 'État déjà contrôlé entre-temps.' } } })
+    const w = await monter()
+
+    await bouton(w, 'Rejeter').trigger('click')
+    await w.get('textarea').setValue('Montant du bénéficiaire 2 erroné.')
+    await bouton(w, 'Confirmer le rejet').trigger('click')
+    await flushPromises()
+
+    expect(toastError).toHaveBeenCalledWith('État déjà contrôlé entre-temps.')
+    expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Montant du bénéficiaire 2 erroné.')
   })
 })

@@ -204,8 +204,10 @@ test('parcours critique : connexion → mission → génération du fichier MTN 
   // 6) Le lot passe à « Généré » : la confirmation devient possible.
   await expect(page.getByRole('button', { name: 'Confirmer le paiement' })).toBeVisible()
 
-  // 7) Confirmation manuelle après dépôt → lot confirmé, réinclusion bloquée.
+  // 7) Confirmation manuelle après dépôt : modale récapitulative (revue du 07/12/2026),
+  //    puis lot confirmé, réinclusion bloquée.
   await page.getByRole('button', { name: 'Confirmer le paiement' }).click()
+  await page.locator('[data-test="confirmer-paiement-ok"]').click()
   await expect(page.getByText(/Lot confirmé/)).toBeVisible()
 })
 

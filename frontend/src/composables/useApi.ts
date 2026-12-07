@@ -83,10 +83,15 @@ apiClient.interceptors.response.use(
 
     switch (status) {
       case 401: {
-        localStorage.removeItem('auth_token')
-        const auth = useAuthStore()
-        auth.logout()
-        router.push({ name: 'login', query: { redirect: window.location.pathname } })
+        // Session expirée ou révoquée : purge locale seulement (un /auth/logout
+        // repartirait en 401). La page demandée — filtres compris — est gardée
+        // pour y revenir après la connexion, sauf si l'on est déjà sur /login
+        // (plusieurs requêtes en 401 n'écrasent pas la page de retour).
+        useAuthStore().oublierSession()
+        const courante = router.currentRoute.value
+        if (courante.name !== 'login') {
+          router.push({ name: 'login', query: { redirect: courante.fullPath } })
+        }
         break
       }
 

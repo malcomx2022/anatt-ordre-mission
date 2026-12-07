@@ -127,21 +127,29 @@ watch(trancheActive, () => {
   numero.value = etat.value?.numero ?? ''
 })
 
-/** Remplace l'état de la tranche active dans la paire chargée. */
+/**
+ * Range l'état renvoyé par le serveur dans SA tranche (et non dans l'onglet actif :
+ * l'utilisateur a pu en changer pendant la requête). Revue du 07/12/2026.
+ */
 function remplacerEtat(nouvel: EtatPaiement) {
-  const cle = trancheActive.value === 'AVANCE' ? 'avance' : 'reliquat'
+  const cle = nouvel.tranche === 'RELIQUAT' ? 'reliquat' : 'avance'
   etats.value = { avance: etats.value?.avance ?? null, reliquat: etats.value?.reliquat ?? null, [cle]: nouvel }
-  numero.value = nouvel.numero ?? ''
+  if (nouvel.tranche === trancheActive.value) numero.value = nouvel.numero ?? ''
 }
 
-/** Enveloppe commune : garde le bouton en attente et remonte l'erreur serveur. */
-async function executer(operation: () => Promise<EtatPaiement>, succes: string) {
+/**
+ * Enveloppe commune : garde le bouton en attente et remonte l'erreur serveur.
+ * Renvoie true si l'opération a abouti (le rejet ne ferme sa fenêtre qu'alors).
+ */
+async function executer(operation: () => Promise<EtatPaiement>, succes: string): Promise<boolean> {
   action.value = true
   try {
     remplacerEtat(await operation())
     toast.success(succes)
+    return true
   } catch (e) {
     toast.error(getErrorMessage(e))
+    return false
   } finally {
     action.value = false
   }
@@ -159,13 +167,19 @@ const controler = () =>
 const viser = () =>
   executer(() => etatsService.viser(etat.value!.id), 'Visa du DAF apposé. Transmis au Directeur Général.')
 
-const approuver = () =>
-  executer(
+// Validation finale : irréversible (état verrouillé, paiements ouverts) — elle
+// passe par une fenêtre de confirmation qui rappelle l'état visé.
+const showApprobation = ref(false)
+
+const approuver = () => {
+  showApprobation.value = false
+  return executer(
     () => etatsService.approuver(etat.value!.id),
     trancheActive.value === 'AVANCE'
       ? 'État des avances validé et verrouillé. Paiements des avances ouverts, état des reliquats débloqué.'
       : 'État des reliquats validé et verrouillé. Paiements des reliquats ouverts.',
   )
+}
 
 function enregistrerNumero() {
   // Le « N° » est posé à l'affichage : on ne stocke que le numéro lui-même,
@@ -184,9 +198,11 @@ async function rejeter() {
     toast.warning('Le motif doit comporter au moins 10 caractères.')
     return
   }
-  await executer(() => etatsService.rejeter(etat.value!.id, motif.value.trim()), 'État rejeté.')
-  showRejet.value = false
-  motif.value = ''
+  // Refus du serveur : la fenêtre reste ouverte et le motif saisi est conservé.
+  if (await executer(() => etatsService.rejeter(etat.value!.id, motif.value.trim()), 'État rejeté.')) {
+    showRejet.value = false
+    motif.value = ''
+  }
 }
 
 async function telecharger(brouillon: boolean) {
@@ -236,6 +252,7 @@ async function telechargerFinal() {
         <button
           class="px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
           :class="trancheActive === 'AVANCE' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+          :disabled="action"
           @click="trancheActive = 'AVANCE'"
         >
           Avances ({{ avancePourcentage }} %)
@@ -247,6 +264,7 @@ async function telechargerFinal() {
             trancheActive === 'RELIQUAT' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
             !reliquatDeverrouille ? 'opacity-60' : '',
           ]"
+          :disabled="action"
           @click="trancheActive = 'RELIQUAT'"
         >
           Reliquats ({{ reliquatPourcentage }} %)
@@ -349,7 +367,8 @@ async function telechargerFinal() {
                 v-if="peutApprouver"
                 :loading="action"
                 :disabled="numeroRequisAvantDg"
-                @click="approuver"
+                data-test="valider-definitivement"
+                @click="showApprobation = true"
               >
                 Valider définitivement
               </AppButton>
@@ -478,6 +497,20 @@ async function telechargerFinal() {
         </AppCard>
       </div>
     </template>
+
+    <AppModal :show="showApprobation" title="Valider définitivement l’état" size="sm" @close="showApprobation = false">
+      <div v-if="etat" data-test="confirmation-approbation" class="text-sm font-body text-gray-700 space-y-3">
+        <p>
+          État <strong>{{ libelleTranche }}</strong><template v-if="etat.numero"> n° {{ etat.numero }}</template> :
+          {{ etat.nb_beneficiaires }} bénéficiaire(s), <strong>{{ fmt(etat.montant_total) }} FCFA</strong>.
+        </p>
+        <p>La validation est définitive : l’état est verrouillé et les fichiers de paiement de cette tranche sont ouverts.</p>
+      </div>
+      <template #footer>
+        <AppButton variant="ghost" :disabled="action" @click="showApprobation = false">Annuler</AppButton>
+        <AppButton data-test="valider-definitivement-ok" :loading="action" @click="approuver">Valider</AppButton>
+      </template>
+    </AppModal>
 
     <AppModal :show="showRejet" title="Rejeter l’état de paiement" @close="showRejet = false">
       <p class="text-sm text-gray-600 font-body mb-3">

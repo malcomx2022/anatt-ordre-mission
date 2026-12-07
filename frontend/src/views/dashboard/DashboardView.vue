@@ -14,6 +14,7 @@ import { rapportsService } from '@/services/rapports'
 import { ordresService } from '@/services/ordres'
 import type { RapportMensuel, OrdreMission } from '@/types'
 import { moisLocal } from '@/utils/benin'
+import { useAuth } from '@/composables/useAuth'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
@@ -24,17 +25,23 @@ const totalOrdres = ref(0)
 
 const fmt = (v: number) => Number(v).toLocaleString('fr-FR')
 
+const { can } = useAuth()
+
 onMounted(async () => {
   try {
     const mois = moisLocal()
+    // Chaque bloc n'est chargé qu'avec son droit : un rôle personnalisé (ou un
+    // retrait individuel) sans rapports.consulter / om.consulter garde un tableau
+    // de bord partiel au lieu d'être renvoyé sur /403 dès la connexion.
+    // Revue du 07/12/2026.
     const [r, o] = await Promise.all([
-      rapportsService.mensuel(mois),
+      can('rapports.consulter') ? rapportsService.mensuel(mois) : Promise.resolve(null),
       // actifs : exclut les OM rejetés/annulés — KPI de volume + activité récente.
-      ordresService.list({ per_page: 5, actifs: true }),
+      can('om.consulter') ? ordresService.list({ per_page: 5, actifs: true }) : Promise.resolve(null),
     ])
     rapport.value = r
-    ordres.value = o.items
-    totalOrdres.value = o.meta.total
+    ordres.value = o?.items ?? []
+    totalOrdres.value = o?.meta.total ?? 0
   } finally {
     loading.value = false
   }
