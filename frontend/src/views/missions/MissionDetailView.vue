@@ -14,6 +14,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/composables/useApi'
 import { usePartAvance } from '@/composables/usePartAvance'
+import { validationParOm } from '@/composables/useApplication'
 import { libellesRepartition } from '@/utils/repartition'
 import { numeroEtat } from '@/utils/etats'
 import { categorieLabel } from '@/types'
@@ -119,7 +120,9 @@ const etat = computed(() => ordre.value?.mission?.etat_paiement ?? null)
 // celui des avances, donc null = mission sans aucun état.
 const missionSansEtat = computed(() => !!ordre.value?.mission && ordre.value.mission.etat_paiement === null)
 const circuitParOm = computed(() => missionSansEtat.value && ordre.value?.statut === 'IMPORTE')
-const peutValiderOm = computed(() => circuitParOm.value && can('om.valider'))
+// Fermée sur une installation neuve (WORKFLOW_VALIDATION_PAR_OM=false) : la mission
+// passe alors par l'état des avances, même sans état encore établi.
+const peutValiderOm = computed(() => circuitParOm.value && validationParOm.value && can('om.valider'))
 const peutRejeterOm = computed(() => circuitParOm.value && can('om.rejeter'))
 
 const showRejet = ref(false)

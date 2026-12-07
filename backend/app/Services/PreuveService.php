@@ -54,6 +54,14 @@ class PreuveService
             throw ValidationException::withMessages(['fichiers' => ['Joignez au moins un fichier.']]);
         }
 
+        $enAttente = OmPreuve::where('ordre_mission_id', $om->id)->where('statut', OmPreuve::SOUMISE)->count();
+        if ($enAttente + count($fichiers) > OmPreuve::EN_ATTENTE_MAX) {
+            throw ValidationException::withMessages(['fichiers' => [
+                $enAttente.' pièce(s) de cet ordre de mission attendent déjà leur vérification (au plus '
+                .OmPreuve::EN_ATTENTE_MAX.'). Attendez qu\'elles soient examinées avant d\'en déposer d\'autres.',
+            ]]);
+        }
+
         // Le contenu réel est vérifié AVANT toute écriture : un fichier refusé
         // n'interrompt pas un dépôt à moitié écrit sur le disque.
         $controles = array_map(fn (UploadedFile $f) => $this->controlerFichier($f), $fichiers);

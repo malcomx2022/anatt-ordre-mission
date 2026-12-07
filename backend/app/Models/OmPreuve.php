@@ -37,6 +37,13 @@ class OmPreuve extends Model
     public const TAILLE_MAX_KO = 5120;
 
     /** Nombre maximal de fichiers par dépôt. */
+    /**
+     * Pièces EN ATTENTE de vérification (SOUMISE) admises par OM, tous dépôts
+     * confondus : le portail est public, un couple référence + matricule ne doit pas
+     * permettre de remplir le disque de l'hébergement. Revue du 07/12/2026.
+     */
+    public const EN_ATTENTE_MAX = 10;
+
     public const FICHIERS_MAX = 5;
 
     protected $table = 'om_preuves';

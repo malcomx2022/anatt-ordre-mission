@@ -9,6 +9,25 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Revue complète avant réinstallation ; guide de réinstallation (07/12/2026)
+
+- **Double paiement par concurrence** : `FileGenerator` verrouille la mission puis les versements éligibles, et
+  vérifie que tous ont bien été rattachés au lot (sinon 422, « relancez-la »). L'amendement verrouille les versements
+  de l'OM. Courses reproduites sur MariaDB puis couvertes (`tests/Mysql/VerrouGenerationLotTest.php`).
+- **Validation OM par OM fermée en production** : `WORKFLOW_VALIDATION_PAR_OM` (défaut `true`, `false` dans
+  `.env.production.example`) ; validation par OM refusée en 422 `circuit`, rejet permis ; `validation_par_om` exposé
+  par `parametres/application`, « Valider » masqué sur la fiche OM.
+- **Audit des agents** : `CREATE_AGENT`, `UPDATE_AGENT` (avant/après), `DEACTIVATE_AGENT`, `IMPORT_AGENTS`.
+- **Comptes** : nul ne change son propre profil ni la fiche agent déjà rattachée à son compte (422).
+- **Portail des preuves** : au plus 10 pièces en attente de vérification par OM.
+- **OM exonéré rejeté** : n'est plus passé à `SOLDE` à la validation de l'état des avances.
+- **Frontend** : génération de lot sans confirmation d'un lot périmé (aperçu vidé, réponses obsolètes ignorées,
+  modale de confirmation) ; écran d'état (tranche de la réponse, motif de rejet conservé, confirmation du DG) ;
+  401 sans boucle de déconnexion ; rechargement unique après déploiement (`vite:preloadError`, `assets/` absents
+  en 404) ; tableau de bord sans appels 403.
+- **Docs** : `docs/revue-projet-2026-12.md` (défauts, décisions restantes) et `docs/reinstallation-complete-2026-12.md`
+  (archivage, effacement, réinstallation à neuf de `main`, paramétrage, recette, retour arrière).
+
 ### Guide de mise à jour du 02/12 aligné sur `main` du 03/12 (03/12/2026)
 
 - `docs/mise-a-jour-2026-12-02.md` vise désormais le commit `8a31552` (PR #222 et #223 comprises). Aucune

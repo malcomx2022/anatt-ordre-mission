@@ -20,4 +20,13 @@ return [
     */
     'separation_des_taches' => env('WORKFLOW_SEPARATION_TACHES', true),
 
+    /*
+    | Validation OM par OM (repli des missions SANS état de paiement) : une seule
+    | signature (CONTROLEUR, om.valider) rend l'OM payable, sans visa DAF ni
+    | validation DG. Utile à une reprise de données ; sur une installation neuve,
+    | la désactiver (false) impose le circuit à trois signatures de l'état à toute
+    | mission. Le rejet motivé d'un OM avant tout état reste possible. Revue du 07/12/2026.
+    */
+    'validation_par_om' => env('WORKFLOW_VALIDATION_PAR_OM', true),
+
 ];

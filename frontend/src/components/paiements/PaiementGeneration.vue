@@ -4,6 +4,7 @@ import AppCard from '@/components/shared/AppCard.vue'
 import AppButton from '@/components/shared/AppButton.vue'
 import AppAlert from '@/components/shared/AppAlert.vue'
 import AppCombobox from '@/components/shared/AppCombobox.vue'
+import AppModal from '@/components/shared/AppModal.vue'
 import OperateurBadge from '@/components/paiements/OperateurBadge.vue'
 import PaiementStatusBadge from '@/components/paiements/PaiementStatusBadge.vue'
 import { missionsService } from '@/services/missions'
@@ -11,10 +12,12 @@ import { paiementsService, type GenerationAsync, type StatutJobLot } from '@/ser
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/composables/useApi'
 import { usePartAvance } from '@/composables/usePartAvance'
+import { useAuth } from '@/composables/useAuth'
 import type { LotPaiement, LotPreview, Operateur, TrancheVersement } from '@/types'
 
 const props = defineProps<{ operateurInitial?: Operateur }>()
 const toast = useToast()
+const { can } = useAuth()
 
 const missionId = ref<number | null>(null)
 const tranche = ref<TrancheVersement>('AVANCE')
@@ -51,18 +54,29 @@ const peutGenerer = computed(
 // TOUS les ordres pour dériver la liste — la liste grandit sans limite).
 const chercherMissions = (q: string) => missionsService.search(q)
 
+// Numéro de la dernière requête : une réponse arrivée après un changement de
+// sélection est ignorée (sinon le lot d'une autre tranche resterait affiché, et
+// « Confirmer » viserait ce lot-là). Revue du 07/12/2026.
+let requete = 0
+
 async function rafraichir() {
-  if (!missionId.value) { apercu.value = null; lot.value = null; return }
+  const numero = ++requete
+  // Rien de l'ancienne sélection ne reste actionnable pendant le chargement.
+  apercu.value = null
+  lot.value = null
+  if (!missionId.value) { chargement.value = false; return }
   chargement.value = true
   try {
     const sel = { mission_id: missionId.value, tranche: tranche.value, operateur: operateur.value }
-    apercu.value = await paiementsService.previsualiser(sel)
+    const nouvelApercu = await paiementsService.previsualiser(sel)
     const { items } = await paiementsService.lots(sel)
+    if (numero !== requete) return
+    apercu.value = nouvelApercu
     lot.value = items[0] ?? null
   } catch (e) {
-    toast.error(getErrorMessage(e))
+    if (numero === requete) toast.error(getErrorMessage(e))
   } finally {
-    chargement.value = false
+    if (numero === requete) chargement.value = false
   }
 }
 
@@ -176,8 +190,14 @@ async function generer() {
   }
 }
 
+// Confirmation : irréversible (versements soldés, lot jamais réécrit). Elle passe
+// par une fenêtre qui rappelle le lot visé.
+const peutConfirmer = computed(() => lot.value?.statut === 'GENERE' && can('paiements.confirmer') && !chargement.value)
+const modaleConfirmation = ref(false)
+
 async function confirmer() {
   if (!lot.value) return
+  modaleConfirmation.value = false
   action.value = true
   try {
     await paiementsService.confirmer(lot.value.id)
@@ -333,13 +353,27 @@ async function marquerErreur() {
           <span class="text-sm font-display font-semibold text-green-600">Lot confirmé — réinclusion bloquée (anti-double-paiement).</span>
         </template>
         <template v-else>
-          <AppButton v-if="lot?.statut === 'GENERE'" variant="outline" :loading="action" @click="marquerErreur">Marquer en erreur</AppButton>
-          <AppButton :disabled="!peutGenerer" :loading="action" @click="generer">
+          <AppButton v-if="lot?.statut === 'GENERE'" variant="outline" :loading="action" :disabled="chargement" @click="marquerErreur">Marquer en erreur</AppButton>
+          <AppButton :disabled="!peutGenerer || chargement" :loading="action" @click="generer">
             {{ complementaire ? 'Générer le lot complémentaire' : lot ? 'Régénérer le fichier' : 'Générer le fichier' }}{{ extension }}
           </AppButton>
-          <AppButton v-if="lot?.statut === 'GENERE'" :loading="action" @click="confirmer">Confirmer le paiement</AppButton>
+          <AppButton v-if="peutConfirmer" data-test="confirmer-paiement" :loading="action" @click="modaleConfirmation = true">Confirmer le paiement</AppButton>
         </template>
       </div>
     </AppCard>
+
+    <AppModal :show="modaleConfirmation" title="Confirmer le paiement" size="sm" @close="modaleConfirmation = false">
+      <div v-if="lot" data-test="confirmation-paiement" class="text-sm font-body text-gray-700 space-y-3">
+        <p>
+          Lot <strong>{{ lot.operateur }} / {{ lot.tranche }}</strong><template v-if="(lot.sequence ?? 1) > 1"> (complémentaire n° {{ lot.sequence }})</template> :
+          {{ lot.nb_lignes }} ligne(s), <strong>{{ fmt(lot.montant_total) }} FCFA</strong>.
+        </p>
+        <p>Ne confirmez qu’après le dépôt réussi du fichier sur la plateforme {{ lot.operateur }}. Les versements seront soldés et ne pourront plus repartir dans un fichier.</p>
+      </div>
+      <template #footer>
+        <AppButton variant="ghost" :disabled="action" @click="modaleConfirmation = false">Annuler</AppButton>
+        <AppButton data-test="confirmer-paiement-ok" :loading="action" @click="confirmer">Confirmer</AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Imports\AgentsImport;
 use App\Models\Agent;
+use App\Models\User;
 use App\Models\Versement;
 use App\Support\CategorieIndice;
 use App\Support\Telephone;
@@ -62,9 +63,18 @@ class AgentService
             ->get();
     }
 
-    public function creer(array $data): Agent
+    public function creer(array $data, ?User $user = null): Agent
     {
-        return Agent::create($data);
+        $agent = Agent::create($data);
+
+        AuditService::log($user, 'CREATE_AGENT', 'agent', $agent->id, [
+            'matricule' => $agent->matricule,
+            'nom' => trim($agent->nom.' '.$agent->prenoms),
+            'telephone' => $agent->telephone,
+            'operateur' => $agent->operateur,
+        ]);
+
+        return $agent;
     }
 
     public function afficher(Agent $agent): Agent
@@ -72,31 +82,49 @@ class AgentService
         return $agent->load('ordresMission');
     }
 
-    public function modifier(Agent $agent, array $data): Agent
+    public function modifier(Agent $agent, array $data, ?User $user = null): Agent
     {
-        $agent->update($data);
+        $agent->fill($data);
+        // Valeurs avant / après de chaque champ modifié : le numéro Mobile Money est
+        // recopié sur les versements en attente (donc dans le prochain fichier de
+        // paiement) ; son changement doit rester traçable.
+        $changements = [];
+        foreach ($agent->getDirty() as $champ => $apres) {
+            $changements[$champ] = ['avant' => $agent->getOriginal($champ), 'apres' => $apres];
+        }
+        $agent->save();
 
         // Propagation automatique des nouvelles coordonnées aux versements en attente
-        Versement::whereHas('ordreMission', fn ($q) => $q->where('agent_id', $agent->id))
+        $versementsMisAJour = Versement::whereHas('ordreMission', fn ($q) => $q->where('agent_id', $agent->id))
             ->where('statut', 'EN_ATTENTE')
             ->update([
                 'telephone' => $agent->telephone,
                 'operateur' => $agent->operateur,
             ]);
 
+        if ($changements !== []) {
+            AuditService::log($user, 'UPDATE_AGENT', 'agent', $agent->id, [
+                'matricule' => $agent->matricule,
+                'changements' => $changements,
+                'versements_en_attente_mis_a_jour' => $versementsMisAJour,
+            ]);
+        }
+
         return $agent->fresh();
     }
 
-    public function desactiver(Agent $agent): void
+    public function desactiver(Agent $agent, ?User $user = null): void
     {
         $agent->update(['actif' => false]);
+
+        AuditService::log($user, 'DEACTIVATE_AGENT', 'agent', $agent->id, ['matricule' => $agent->matricule]);
     }
 
     /**
      * Import du personnel (CSV/XLSX) avec rapport d'erreurs ligne à ligne.
      * Atomique : à la moindre erreur, AUCUN agent n'est inséré (rollback).
      */
-    public function importer(UploadedFile $fichier): array
+    public function importer(UploadedFile $fichier, ?User $user = null): array
     {
         $rows = Excel::toCollection(new AgentsImport, $fichier)->first() ?? collect();
 
@@ -141,10 +169,15 @@ class AgentService
             ];
         }
 
-        DB::transaction(function () use ($valides) {
+        DB::transaction(function () use ($valides, $fichier, $user) {
             foreach ($valides as $data) {
                 Agent::create($data);
             }
+
+            AuditService::log($user, 'IMPORT_AGENTS', 'agent', null, [
+                'fichier' => $fichier->getClientOriginalName(),
+                'importes' => count($valides),
+            ]);
         });
 
         return [

@@ -79,6 +79,15 @@ export const useAuthStore = defineStore('auth', () => {
         // Ignorer si le serveur est injoignable
       }
     }
+    oublierSession()
+  }
+
+  /**
+   * Purge locale de la session, sans appel réseau : sur un 401 (jeton expiré ou
+   * révoqué), appeler /auth/logout reviendrait lui aussi en 401 et relancerait
+   * l'intercepteur. Revue du 07/12/2026.
+   */
+  function oublierSession() {
     user.value = null
     token.value = null
     permissions.value = []
@@ -90,5 +99,5 @@ export const useAuthStore = defineStore('auth', () => {
     sessionStorage.clear()
   }
 
-  return { user, token, permissions, loading, isAuthenticated, isSuperAdmin, mustChangePassword, can, login, fetchUser, logout }
+  return { user, token, permissions, loading, isAuthenticated, isSuperAdmin, mustChangePassword, can, login, fetchUser, logout, oublierSession }
 })

@@ -126,6 +126,12 @@ class MissionService
      */
     public function valider(OrdreMission $ordre, User $user, ?string $commentaire = null): OrdreMission
     {
+        if (! Workflow::validationParOm()) {
+            throw ValidationException::withMessages([
+                'circuit' => ['La validation OM par OM est désactivée : établissez l’état des avances de la mission (contrôle, visa du DAF, validation du DG).'],
+            ]);
+        }
+
         $this->exigerAbsenceDEtat($ordre, 'valider');
 
         // Signataire non bénéficiaire (cf. EtatPaiementService) : on ne valide pas son propre OM.
@@ -204,6 +210,12 @@ class MissionService
     {
         $ordre = DB::transaction(function () use ($ordre, $data, $user) {
             $ordre = OrdreMission::lockForUpdate()->findOrFail($ordre->id);
+
+            // Versements de l'OM verrouillés AVANT les gardes : une génération de lot
+            // concurrente (FileGenerator, qui les lit aussi FOR UPDATE) termine d'abord
+            // — la garde « versement GENERE » la voit alors — ou attend la fin de
+            // l'amendement et relit les montants ajustés.
+            Versement::where('ordre_mission_id', $ordre->id)->lockForUpdate()->get();
 
             if (in_array($ordre->statut, ['REJETE', 'ANNULE'], true)) {
                 throw ValidationException::withMessages([

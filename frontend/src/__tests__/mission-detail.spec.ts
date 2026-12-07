@@ -88,6 +88,19 @@ describe('MissionDetailView — circuit de repli par OM', () => {
     expect(bouton(w, 'Rejeter')).toBeUndefined()
   })
 
+  it('masque « Valider » quand le serveur a fermé la validation OM par OM (le rejet reste possible)', async () => {
+    const { validationParOm } = await import('@/composables/useApplication')
+    validationParOm.value = false
+    try {
+      get.mockResolvedValue(ordre('IMPORTE', null))
+      const w = await monter()
+      expect(bouton(w, 'Valider')).toBeUndefined()
+      expect(bouton(w, 'Rejeter')).toBeTruthy()
+    } finally {
+      validationParOm.value = true
+    }
+  })
+
   it('masque les actions pour un OM déjà validé ou sans permission', async () => {
     get.mockResolvedValue(ordre('VALIDE', null))
     let w = await monter()

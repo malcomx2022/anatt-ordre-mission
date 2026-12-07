@@ -129,6 +129,25 @@ it('refuse un fichier qui n’est ni un PDF ni une photo, même renommé', funct
     expect(OmPreuve::count())->toBe(0);
 });
 
+it('plafonne les pièces en attente de vérification par OM (portail public)', function () {
+    // Revue du 07/12/2026 : sans plafond, un couple référence + matricule permettait
+    // de remplir le disque de l'hébergement (5 × 5 Mo par dépôt, sans limite cumulée).
+    $jeton = accesPortail($this);
+    $deposer = fn (int $n) => $this->withHeader('X-Jeton-Preuve', $jeton)->post('/api/portail/preuves', [
+        'fichiers' => array_map(fn ($i) => pdfFactice("piece-{$i}.pdf"), range(1, $n)),
+        'certification' => '1',
+    ], ['Accept' => 'application/json']);
+
+    $deposer(5)->assertCreated();
+    $deposer(5)->assertCreated();
+    $deposer(1)->assertStatus(422)->assertJsonValidationErrors('fichiers');
+    expect(OmPreuve::count())->toBe(OmPreuve::EN_ATTENTE_MAX);
+
+    // Une pièce examinée libère une place.
+    OmPreuve::first()->update(['statut' => OmPreuve::REFUSEE]);
+    $deposer(1)->assertCreated();
+});
+
 it('exige la certification d’authenticité de l’agent', function () {
     $jeton = accesPortail($this);
 

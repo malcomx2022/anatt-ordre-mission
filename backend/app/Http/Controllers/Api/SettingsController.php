@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Messagerie;
 use App\Support\NotificationContenu;
 use App\Support\Parametres;
+use App\Support\Workflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -294,6 +295,9 @@ class SettingsController extends Controller
                 'MTN' => Parametres::operateurActif('MTN'),
                 'MOOV' => Parametres::operateurActif('MOOV'),
             ],
+            // Validation OM par OM ouverte (WORKFLOW_VALIDATION_PAR_OM) : la fiche OM
+            // n'offre « Valider » que si elle l'est.
+            'validation_par_om' => Workflow::validationParOm(),
         ]);
     }
 

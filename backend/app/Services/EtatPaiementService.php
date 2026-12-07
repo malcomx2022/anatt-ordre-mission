@@ -530,7 +530,7 @@ class EtatPaiementService
         if ($statutOm === Workflow::STATUT_VALIDE) {
             OrdreMission::where('mission_id', $etat->mission_id)
                 ->where('montant_total', '<=', 0)
-                ->whereNotIn('statut', ['SOLDE', 'ANNULE'])
+                ->whereNotIn('statut', ['SOLDE', 'ANNULE', 'REJETE'])
                 ->update(['statut' => 'SOLDE']);
         }
     }

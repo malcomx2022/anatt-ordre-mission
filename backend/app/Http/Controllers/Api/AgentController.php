@@ -49,7 +49,7 @@ class AgentController extends Controller
 
     public function store(StoreAgentRequest $request): JsonResponse
     {
-        $agent = $this->agentService->creer($request->validated());
+        $agent = $this->agentService->creer($request->validated(), $request->user());
 
         return $this->created(new AgentResource($agent), 'Agent créé avec succès.');
     }
@@ -61,14 +61,14 @@ class AgentController extends Controller
 
     public function update(UpdateAgentRequest $request, Agent $agent): JsonResponse
     {
-        $agent = $this->agentService->modifier($agent, $request->validated());
+        $agent = $this->agentService->modifier($agent, $request->validated(), $request->user());
 
         return $this->success(new AgentResource($agent), 'Agent mis à jour avec succès.');
     }
 
-    public function destroy(Agent $agent): JsonResponse
+    public function destroy(Request $request, Agent $agent): JsonResponse
     {
-        $this->agentService->desactiver($agent);
+        $this->agentService->desactiver($agent, $request->user());
 
         return $this->success(null, 'Agent désactivé avec succès.');
     }
@@ -79,7 +79,7 @@ class AgentController extends Controller
             'fichier' => 'required|file|mimes:csv,txt,xlsx',
         ]);
 
-        $resultat = $this->agentService->importer($request->file('fichier'));
+        $resultat = $this->agentService->importer($request->file('fichier'), $request->user());
 
         // Échec : aucune ligne importée (rollback) -> 422 avec rapport ligne à ligne.
         if (! empty($resultat['rollback'])) {

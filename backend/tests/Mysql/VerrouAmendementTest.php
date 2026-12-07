@@ -133,3 +133,32 @@ it('un amendement attend la signature concurrente qui tient l’état, puis éch
     app(MissionService::class)->amender($this->om, $this->amendement, $this->gestionnaire);
     expect($this->om->fresh()->nb_jours)->toBe(8);
 });
+
+it('pendant l’amendement, les versements de l’OM sont verrouillés : une génération concurrente attend', function () {
+    // Revue du 07/12/2026 : sans ce verrou, une génération de lot (circuit par OM)
+    // pouvait figer l'ancien montant dans le fichier pendant que l'amendement le change.
+    $sonde = null;
+    $sondee = false;
+    DB::listen(function (QueryExecuted $q) use (&$sonde, &$sondee) {
+        if ($sondee || $q->connectionName === MysqlReel::CONNEXION_CONCURRENTE) {
+            return;
+        }
+        if (preg_match('/^select \* from `versements` where `ordre_mission_id` = \? for update$/i', $q->sql)) {
+            $sondee = true;
+            $session = MysqlReel::sessionConcurrente();
+            $session->beginTransaction();
+            try {
+                Versement::on(MysqlReel::CONNEXION_CONCURRENTE)->where('ordre_mission_id', $this->om->id)->lockForUpdate()->get();
+            } catch (Throwable $e) {
+                $sonde = $e;
+            } finally {
+                $session->rollBack();
+            }
+        }
+    });
+
+    app(MissionService::class)->amender($this->om, $this->amendement, $this->gestionnaire);
+
+    expect($sondee)->toBeTrue('la lecture verrouillante des versements n’a pas été observée')
+        ->and(MysqlReel::estAttenteDeVerrouExpiree($sonde))->toBeTrue('les versements n’étaient pas verrouillés pendant l’amendement');
+});
