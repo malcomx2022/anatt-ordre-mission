@@ -11,6 +11,8 @@
 > Ce guide remplace, pour une réinstallation, les §1 à §9 de [`DEPLOY-CPANEL.md`](../DEPLOY-CPANEL.md) (première
 > installation), auxquels il renvoie pour le détail. Il **ne s'applique pas** à une simple mise à jour
 > ([`runbook-mise-a-jour-cron.md`](runbook-mise-a-jour-cron.md)). Cases à cocher, dans l'ordre.
+> Version imprimable du jour J (3 pages A4) : [`checklist-jour-j-reinstallation-2026-12.pdf`](checklist-jour-j-reinstallation-2026-12.pdf)
+> (source modifiable : `checklist-jour-j-reinstallation-2026-12.html`).
 >
 > **Revue préalable** : la version réinstallée intègre les correctifs de la revue du 07/12/2026
 > ([`revue-projet-2026-12.md`](revue-projet-2026-12.md)) : verrous anti-double-paiement, validation OM par OM
