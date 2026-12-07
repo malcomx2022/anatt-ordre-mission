@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Checklist du jour J — Réinstallation ANaTT</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm 11mm 12mm; }
+  :root { --vert:#1D9E4F; --vert-f:#0F5C2E; --or:#D4A843; --rouge:#CE1126; --gris:#5b6470; --ligne:#d9dee3; }
+  * { box-sizing: border-box; }
+  body { font-family: "DM Sans", "Segoe UI", Arial, sans-serif; font-size: 8.9pt; line-height: 1.28; color:#14181d; margin:0; }
+  h1, h2, h3, .lbl { font-family: "Sora", "Segoe UI", Arial, sans-serif; }
+  .flag { height:4px; background:linear-gradient(90deg,var(--vert) 0 33%,var(--or) 33% 66%,var(--rouge) 66% 100%); margin-bottom:8px; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+  h1 { font-size:15pt; margin:0; color:var(--vert-f); }
+  .sous { color:var(--gris); font-size:8.8pt; margin-top:2px; }
+  .ref { font-size:8.5pt; color:var(--gris); text-align:right; }
+  .champs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px 12px; margin:10px 0 8px; }
+  .champ { border-bottom:1px solid #9aa3ad; padding:10px 0 1px; font-size:8pt; color:var(--gris); }
+  .alerte { border:1.5px solid var(--rouge); border-radius:6px; padding:6px 9px; margin:8px 0; background:#fff6f7; }
+  .alerte b { color:var(--rouge); }
+  h2 { font-size:10.5pt; color:#fff; background:var(--vert-f); padding:4px 8px; border-radius:4px; margin:8px 0 3px; display:flex; justify-content:space-between; break-after:avoid; }
+  h2 .h { font-weight:400; font-size:8.5pt; opacity:.9; }
+  h3 { font-size:9.2pt; margin:7px 0 2px; color:var(--vert-f); break-after:avoid; }
+  ul.cl { list-style:none; margin:0; padding:0; }
+  ul.cl li { position:relative; padding:1.8px 0 1.8px 19px; border-bottom:1px dotted var(--ligne); break-inside:avoid; }
+  ul.cl li::before { content:""; position:absolute; left:2px; top:3px; width:10px; height:10px; border:1.3px solid #333; border-radius:2px; }
+  ul.cl li.crit::before { border-color:var(--rouge); border-width:2px; }
+  code, .cmd { font-family: Consolas, "Courier New", monospace; font-size:8.2pt; }
+  code { background:#f1f3f5; padding:0 3px; border-radius:3px; }
+  .cmd { display:block; background:#f1f3f5; border-left:3px solid var(--vert); padding:4px 6px; margin:3px 0 1px; white-space:pre-wrap; word-break:break-all; }
+  .stop { font-family:"Sora",Arial,sans-serif; font-weight:700; color:var(--rouge); font-size:8.2pt; margin:4px 0 0; }
+  .note { color:var(--gris); font-size:8.3pt; }
+  table { border-collapse:collapse; width:100%; font-size:8.4pt; margin-top:3px; }
+  th, td { border:1px solid var(--ligne); padding:3px 5px; text-align:left; vertical-align:top; }
+  th { background:#EDFAF2; font-family:"Sora",Arial,sans-serif; }
+  .deux { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .saut { break-before:page; }
+  footer { margin-top:5px; }
+  footer .txt { font-size:7.8pt; color:var(--gris); display:flex; justify-content:space-between; margin-top:3px; }
+  .sig { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px; }
+  .sig div { border-top:1px solid #333; padding-top:2px; font-size:8pt; color:var(--gris); margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<header>
+  <div>
+    <h1>Checklist du jour J — Réinstallation complète</h1>
+    <div class="sous">ANaTT — Agence Nationale des Transports Terrestres · Ordres de mission &amp; paiements Mobile Money · cPanel sans SSH</div>
+  </div>
+  <div class="ref">Guide de référence :<br><code>docs/reinstallation-complete-2026-12.md</code><br>Version : <code>main</code> ≥ <code>788fc11</code></div>
+</header>
+
+<div class="champs">
+  <div class="champ">Date</div>
+  <div class="champ">Heure de début</div>
+  <div class="champ">Opérateur</div>
+  <div class="champ">Commit déployé</div>
+</div>
+
+<div class="alerte"><b>Règles du jour.</b> Rien n'est effacé avant que l'étape 2 (archives) soit entièrement cochée et vérifiée.
+L'<b>ancien <code>.env</code></b> (et sa clé <code>APP_KEY</code>) est conservé avec l'archive. Chaque tâche Cron ponctuelle est <b>supprimée dès son passage</b>.
+Aucune mission fictive en production.</div>
+
+<h2>Avant le jour J — à apporter <span class="h">étape 0 du guide</span></h2>
+<div class="deux">
+<ul class="cl">
+  <li>CI de <code>main</code> <b>verte</b> sur le commit cloné ; <code>.env.production.example</code> contient <code>WORKFLOW_VALIDATION_PAR_OM=false</code></li>
+  <li><code>anatt-api.zip</code> construit depuis un clone neuf (contient <code>vendor/autoload.php</code>, ni <code>.env</code> ni <code>tests/</code>)</li>
+  <li><code>spa.zip</code> (contient <code>index.html</code>, <code>assets/</code>, <code>runtime-config.js</code>, <code>.htaccess</code>)</li>
+</ul>
+<ul class="cl">
+  <li>Nouvelle <code>APP_KEY</code> rangée dans le gestionnaire de mots de passe</li>
+  <li>Mots de passe prêts : MySQL (nouveau), SMTP, super administrateur (≥ 12 car.)</li>
+  <li><code>MTN_COMPTE</code> confirmé par la DAF · fichier agents <code>modele-import-agents.xlsx</code> rempli · paraphes (images)</li>
+</ul>
+</div>
+<ul class="cl"><li class="crit">Si l'instance contient des données réelles : décision de repartir de zéro <b>validée par la DAF</b></li></ul>
+
+<h2>Étape 2 — Archiver l'instance en place <span class="h">heure : ______</span></h2>
+<ul class="cl">
+  <li>phpMyAdmin › <code>anatt_missions</code> › Exporter › Personnalisée › <b>Ajouter DROP TABLE</b> › gzip → <code>archive-anatt_missions-AAAA-MM-JJ.sql.gz</code></li>
+  <li><code>/home/anatt/anatt-api</code> › Compress (Zip) › Download → <code>archive-anatt-api-AAAA-MM-JJ.zip</code> (contient <code>.env</code> et <code>storage/</code>, preuves comprises)</li>
+  <li><code>public_html/</code> › tout sélectionner › Compress › Download → <code>archive-public_html-AAAA-MM-JJ.zip</code></li>
+  <li>Lignes des tâches Cron recopiées dans un fichier texte de l'archive</li>
+  <li>Bloc <code># php -- BEGIN cPanel-generated handler</code> de <code>anatt-api/public/.htaccess</code> noté (s'il existe)</li>
+  <li class="crit">Archives vérifiées sur le PC (le <code>.sql.gz</code> se décompresse, les zip se listent) et copiées sur un <b>second support</b></li>
+</ul>
+<p class="stop">STOP — ne pas continuer tant qu'une seule case de l'étape 2 est vide.</p>
+
+<h2>Étape 3 — Mettre hors ligne et effacer <span class="h">heure : ______ · utilisateurs prévenus ☐</span></h2>
+<ul class="cl">
+  <li>Cron Jobs : <b>toutes</b> les tâches visant <code>anatt-api</code> supprimées</li>
+  <li><code>public_html/</code> (Show Hidden Files) vidé, <b>sauf</b> <code>.well-known/</code> et <code>cgi-bin/</code></li>
+  <li>Dossier <code>/home/anatt/anatt-api</code> supprimé (+ corbeille <code>.trash/</code>) ; anciens <code>*.log</code> de <code>/home/anatt/</code> supprimés</li>
+  <li>Dossier vide <code>/home/anatt/anatt-api/</code> recréé</li>
+  <li>MySQL Databases : <code>anatt_missions</code> supprimée puis recréée</li>
+  <li>Mot de passe de <code>anatt_oms</code> changé ; <code>anatt_oms</code> → <code>anatt_missions</code> <b>ALL PRIVILEGES</b> ; autres utilisateurs MySQL inutiles supprimés</li>
+  <li>phpMyAdmin : la base est vide</li>
+</ul>
+
+<h2>Étape 4 — Contrôler l'hébergement</h2>
+<ul class="cl">
+  <li>PHP <b>8.4</b> 64 bits pour <code>api-omsemo.anatt.bj</code> ; extensions : mbstring, openssl, pdo_mysql, tokenizer, xml, dom, simplexml, xmlreader, xmlwriter, ctype, json, iconv, fileinfo, gd, zip, zlib, bcmath, curl</li>
+  <li>INI : <code>upload_max_filesize</code> ≥ 5M · <code>post_max_size</code> ≥ 30M · <code>max_file_uploads</code> ≥ 5 · <code>memory_limit</code> ≥ 256M · <code>max_execution_time</code> ≥ 120</li>
+  <li>Cron ponctuelle → <code>install.log</code> affiche <code>PHP 8.4.x</code> → tâche supprimée
+    <span class="cmd">/opt/cpanel/ea-php84/root/usr/bin/php -v &gt; /home/anatt/install.log 2&gt;&amp;1</span></li>
+  <li>Certificats SSL valides pour <code>omsemo.anatt.bj</code> et <code>api-omsemo.anatt.bj</code></li>
+</ul>
+
+<div class="saut"></div>
+<div class="flag"></div>
+
+<h2>Étape 5 — Installer l'API <span class="h">heure : ______</span></h2>
+<h3>5.1 Envoyer et extraire</h3>
+<ul class="cl">
+  <li><code>anatt-api.zip</code> déposé et extrait dans <code>/home/anatt/anatt-api/</code>, puis supprimé du serveur</li>
+  <li>Présents : <code>vendor/autoload.php</code>, <code>artisan</code>, <code>public/index.php</code>, <code>public/.htaccess</code> ; aucun fichier <code>vendor\…</code> à la racine</li>
+  <li>Droits 755 récursifs sur <code>storage/</code> et <code>bootstrap/cache/</code></li>
+</ul>
+<h3>5.2 <code>.env</code> (copie de <code>.env.production.example</code>)</h3>
+<table>
+  <tr><th style="width:4%"></th><th style="width:38%">Clé</th><th>Valeur</th></tr>
+  <tr><td>☐</td><td><code>APP_KEY</code> · <code>APP_ENV</code> · <code>APP_DEBUG</code></td><td>clé de l'étape 0 · <code>production</code> · <code>false</code></td></tr>
+  <tr><td>☐</td><td><code>APP_URL</code> · <code>FRONTEND_URL</code></td><td><code>https://api-omsemo.anatt.bj</code> · <code>https://omsemo.anatt.bj</code></td></tr>
+  <tr><td>☐</td><td><code>APP_TIMEZONE</code></td><td><code>Africa/Porto-Novo</code></td></tr>
+  <tr><td>☐</td><td><code>DB_DATABASE</code> · <code>DB_USERNAME</code> · <code>DB_PASSWORD</code></td><td><code>anatt_missions</code> · <code>anatt_oms</code> · nouveau mot de passe (étape 3)</td></tr>
+  <tr><td>☐</td><td><code>CORS_ALLOWED_ORIGINS</code></td><td><code>https://omsemo.anatt.bj</code> (sans <code>/</code> final)</td></tr>
+  <tr><td>☐</td><td><code>DB_DUMP_BINARY</code> · <code>DB_RESTORE_BINARY</code></td><td>chemins de <code>mysqldump</code> / <code>mysql</code> (souvent <code>/usr/bin/…</code>)</td></tr>
+  <tr><td>☐</td><td>Bloc <code>MAIL_*</code></td><td>SMTP de l'hébergeur</td></tr>
+  <tr><td>☐</td><td><code>MTN_COMPTE</code> · <code>WORKFLOW_SEPARATION_TACHES</code></td><td>valeur DAF · <code>true</code></td></tr>
+  <tr><td>☐</td><td><b><code>WORKFLOW_VALIDATION_PAR_OM</code></b></td><td><b><code>false</code></b> (garder la valeur du modèle)</td></tr>
+  <tr><td>☐</td><td><code>SUPERADMIN_NAME</code> · <code>_EMAIL</code> · <code>_PASSWORD</code></td><td>ligne du mot de passe <b>décommentée</b> (temporairement)</td></tr>
+  <tr><td>☐</td><td>Nom du fichier</td><td>bien <code>.env</code> (Show Hidden Files)</td></tr>
+</table>
+<h3>5.3 Schéma et socle — Cron ponctuelle, supprimée dès son passage</h3>
+<span class="cmd">/opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan optimize:clear &gt; /home/anatt/install.log 2&gt;&amp;1 &amp;&amp; /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan migrate --force --seed &gt;&gt; /home/anatt/install.log 2&gt;&amp;1 &amp;&amp; /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan migrate:status &gt;&gt; /home/anatt/install.log 2&gt;&amp;1</span>
+<ul class="cl">
+  <li><code>install.log</code> : 36 migrations <code>DONE</code> ; <code>UserSeeder</code>, <code>ZoneSeeder</code>, <code>BaremeSeeder</code> <code>DONE</code> ; tout <code>Ran</code> ; aucun <code>AgentSeeder</code>/<code>MissionSeeder</code></li>
+  <li>Tâche Cron supprimée</li>
+  <li>phpMyAdmin : <code>users</code> = 1 · <code>zones_geographiques</code> = 4 · <code>baremes</code> = 45 · <code>agents</code> = 0</li>
+  <li class="crit"><code>SUPERADMIN_PASSWORD</code> remis en commentaire dans le <code>.env</code></li>
+</ul>
+<h3>5.4 Vérifier l'API</h3>
+<ul class="cl">
+  <li><code>/up</code> → 200 · <code>/api/auth/me</code> → 401 JSON · <code>/api/portail/ordre</code> → 401 JSON · <code>/.env</code> → 404</li>
+  <li>Si 500 « Composer dependencies require a PHP version » : MultiPHP Manager › <code>api-omsemo.anatt.bj</code> › PHP 8.4</li>
+</ul>
+
+<h2>Étape 6 — Installer l'interface</h2>
+<ul class="cl">
+  <li><code>spa.zip</code> extrait dans <code>public_html/</code> puis supprimé ; <code>.htaccess</code> présent</li>
+  <li><code>runtime-config.js</code> : <code>apiUrl: "https://api-omsemo.anatt.bj"</code></li>
+  <li><code>https://omsemo.anatt.bj</code> → connexion ; <code>http://</code> et <code>www.</code> redirigent vers <code>https://omsemo.anatt.bj</code></li>
+  <li><code>/preuve</code> → portail public ; F5 sur <code>/ordres</code> → l'application (pas 404)</li>
+</ul>
+
+<div class="saut"></div>
+<div class="flag"></div>
+
+<h2>Étape 7 — Paramétrer (connecté en SUPER_ADMIN) <span class="h">heure : ______</span></h2>
+<div class="deux">
+<div>
+<h3>7.1 Paramètres</h3>
+<ul class="cl">
+  <li>Nom, part de l'avance (70 %), exercice</li>
+  <li>Opérateurs MTN / Moov ; notifications</li>
+  <li>Session, tentatives, journal des échecs</li>
+  <li>HTTPS forcé (seulement après l'étape 6 en HTTPS)</li>
+  <li>Messagerie : e-mail de test <b>reçu</b></li>
+</ul>
+<h3>7.2 Signataires</h3>
+<ul class="cl">
+  <li>Contrôleur, DAF, DG : nom, fonction, paraphe</li>
+</ul>
+<h3>7.5 Tâches planifiées</h3>
+<ul class="cl">
+  <li>Cron chaque minute :
+    <span class="cmd">* * * * *  /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</span></li>
+  <li>Sauvegardes › Créer → un <code>.sql.gz</code> apparaît</li>
+  <li>J+1 : sauvegarde de 02:00 présente</li>
+</ul>
+</div>
+<div>
+<h3>7.3 Comptes</h3>
+<ul class="cl">
+  <li>Un compte nominatif par personne (ADMIN, GESTIONNAIRE_OM, AGENT_FINANCIER, CONTROLEUR, DAF, DG, LECTEUR)</li>
+  <li class="crit"><b>Second SUPER_ADMIN</b> de secours créé</li>
+  <li>Aucun compte de démonstration dans la liste</li>
+  <li>Matrice des permissions au défaut</li>
+</ul>
+<h3>7.4 Référentiels</h3>
+<ul class="cl">
+  <li>Barème (45 taux) confronté au barème officiel</li>
+  <li>Import des agents sans erreur (tél. 10 chiffres en 01, opérateur cohérent)</li>
+  <li>Fiche agent rattachée aux comptes concernés, <b>depuis un autre compte administrateur</b></li>
+  <li>Audit : <code>IMPORT_AGENTS</code> visible</li>
+</ul>
+<p class="note">Personne ne modifie son propre profil ni sa fiche agent rattachée : passer par le second SUPER_ADMIN.</p>
+</div>
+</div>
+
+<h2>Étape 8 — Recette sur la première mission réelle</h2>
+<ul class="cl">
+  <li>Chaque profil se connecte : menu sans 403, changement du mot de passe temporaire imposé</li>
+  <li>Retranscription : per diem conforme (barème, règle des 12 h) ; référence SEMO en double refusée</li>
+  <li>Fiche d'un OM <code>IMPORTE</code> : <b>pas de bouton « Valider »</b></li>
+  <li>État des avances : numéro de registre, contrôle → visa DAF → validation DG ; notifications reçues ; PDF signés (état et OM)</li>
+  <li class="crit">Paiements : fichier MTN/Moov <b>contrôlé à l'œil</b> avant dépôt (<code>HDR,{MTN_COMPTE},…</code>, numéros <code>229…</code>, montants) ; confirmation dans la modale après dépôt</li>
+  <li>Preuves : dépôt sur <code>/preuve</code>, aperçu image et PDF, acceptation ; état des reliquats ; fichiers reliquat</li>
+  <li>Rapports et Audit : la mission et les paiements y figurent</li>
+</ul>
+
+<h2>Étape 9 — Clôture <span class="h">heure de fin : ______</span></h2>
+<ul class="cl">
+  <li>Archive de l'étape 2 rangée sur deux supports, datée, avec le motif</li>
+  <li><code>/home/anatt/install.log</code> supprimé</li>
+  <li>Copie régulière de <code>anatt-api/storage/</code> planifiée</li>
+  <li>Registre d'exploitation : date, commit, emplacement de la nouvelle <code>APP_KEY</code>, comptes créés</li>
+</ul>
+
+<h3 style="margin-top:5px">En cas de problème</h3>
+<table>
+  <tr><th>Symptôme</th><th>Remède</th></tr>
+  <tr><td><code>/up</code> en 500 « No application encryption key »</td><td><code>APP_KEY</code> / nom du <code>.env</code>, puis Cron <code>artisan optimize:clear</code></td></tr>
+  <tr><td>500 « Permission denied » sur <code>storage/</code></td><td>755 récursif sur <code>storage/</code> et <code>bootstrap/cache/</code></td></tr>
+  <tr><td>Erreur réseau / CORS à la connexion</td><td><code>CORS_ALLOWED_ORIGINS</code>, <code>runtime-config.js</code>, puis <code>optimize:clear</code></td></tr>
+  <tr><td>SUPER_ADMIN refusé</td><td>Corriger <code>SUPERADMIN_PASSWORD</code>, Cron <code>artisan db:seed --class=UserSeeder --force</code>, retirer la ligne</td></tr>
+  <tr><td>Aperçu des preuves vide · erreur 413</td><td>CSP du <code>.htaccess</code> · limites INI (étape 4)</td></tr>
+  <tr><td><b>Échec bloquant</b></td><td><b>Retour arrière</b> : supprimer le nouveau <code>anatt-api/</code>, vider <code>public_html/</code>, réextraire les archives, réimporter le <code>.sql.gz</code>, remettre le mot de passe MySQL actuel dans l'ancien <code>.env</code>, <code>optimize:clear</code>, recréer les Cron</td></tr>
+</table>
+
+<div class="sig">
+  <div>Réalisé par (nom, signature)</div>
+  <div>Recette validée par (DAF)</div>
+  <div>Mise en service le</div>
+</div>
+
+<footer>
+  <div class="flag"></div>
+</footer>
+</body>
+</html>
