@@ -21,6 +21,8 @@ class StoreUserRequest extends FormRequest
             'email' => 'required|email|unique:users,email',
             'password' => ['required', 'string', Password::defaults()],
             'telephone' => 'nullable|string|max:30',
+            // Imprimée sous la signature d'un état quand « Signatures » n'en donne pas (EtatPaiementService).
+            'fonction' => 'nullable|string|max:255',
             'role' => ['required', Rule::in(app(PermissionRepository::class)->codes())],
             'actif' => 'sometimes|boolean',
             // Fiche agent de la personne (signataire non bénéficiaire) ; une fiche = un compte.

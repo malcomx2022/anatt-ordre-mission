@@ -116,6 +116,37 @@ describe('Création d’un utilisateur — fiche agent', () => {
     expect(post).toHaveBeenCalledWith('/api/admin/users', expect.objectContaining({ agent_id: 7 }))
   })
 
+  it('envoie la fonction saisie et ne propose plus d’option sans effet', async () => {
+    post.mockResolvedValue({ data: {} })
+    const { default: View } = await import('../views/admin/UserCreateView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+    await w.get('input[placeholder="Intitulé du poste"]').setValue('  Contrôleur financier ')
+    await w.findAll('button').find((b) => b.text() === 'Créer l\'utilisateur')!.trigger('click')
+    await flushPromises()
+
+    expect(post).toHaveBeenCalledWith('/api/admin/users', expect.objectContaining({ fonction: 'Contrôleur financier' }))
+    expect(w.text()).not.toContain('Envoyer les identifiants')
+    expect(w.text()).not.toContain('Enregistrer en brouillon')
+    expect(w.text()).not.toContain('Direction')
+  })
+
+  it('génère un mot de passe conforme à la règle du serveur', async () => {
+    const { default: View } = await import('../views/admin/UserCreateView.vue')
+    const w = mount(View, { global: { stubs } })
+    await flushPromises()
+    const champ = w.get<HTMLInputElement>('input[type="password"]')
+    for (let i = 0; i < 50; i++) {
+      await w.findAll('button').find((b) => b.text() === 'Générer')!.trigger('click')
+      const mdp = champ.element.value
+      expect(mdp.length).toBeGreaterThanOrEqual(12)
+      expect(mdp).toMatch(/[A-Z]/)
+      expect(mdp).toMatch(/[a-z]/)
+      expect(mdp).toMatch(/[0-9]/)
+      expect(mdp).toMatch(/[^A-Za-z0-9]/)
+    }
+  })
+
   it('annonce les deux règles sous le champ', async () => {
     const { default: View } = await import('../views/admin/UserCreateView.vue')
     const w = mount(View, { global: { stubs } })

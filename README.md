@@ -265,7 +265,9 @@ node scripts/recette/recette-api.cjs      # recette transverse (rejouable sur la
 | `CLAUDE.md` | Modèles de données, endpoints API, règles métier, design system |
 | `AGENTS.md` | Consignes de contribution : environnement, vérifications, règles à ne pas casser |
 | `CHANGELOG.md` | Historique des modifications |
-| `docs/Guide-Utilisateur-ANaTT.docx` | Guide utilisateur (v1.4, à jour au 29/10/2026) — généré par `docs/generer_guide_utilisateur.py` |
+| `docs/Guide-Utilisateur-ANaTT.docx` | Guide utilisateur (v1.5, à jour au 03/12/2026 : preuves de mission, règles « non bénéficiaire ») — généré par `docs/generer_guide_utilisateur.py` |
+| `docs/Guide-Agent-Preuves-de-Mission.docx` | Guide de l'agent bénéficiaire (sans compte) : portail public de dépôt des preuves `/preuve` — généré par le même script |
+| `docs/fiches-reflexes/` | Fiches réflexes par profil (gestionnaire OM, contrôleur, DAF, DG, agent financier, administrateur), 2 à 4 pages chacune — générées par le même script |
 | `docs/ANaTT_Documentation_Technique_Fonctionnelle.docx` | Documentation technique et fonctionnelle (v1.4) — générée par `docs/generer_documentation_technique.py` |
 | `docs/SCENARIO-DEMO.md` | Scénario de démonstration (fichiers réels MTN / Moov ; variantes : part d'avance §8.5 avec refus expliqué, configuration e-mail §8.6 avec validation malgré un SMTP en panne, maintenance §8.7), rejoué le 27/10/2026, complété sur l'API réelle le 28/10, rejoué le 29/10 ; rejoué automatiquement à chaque PR par `scripts/recette/rejeu-scenario.cjs` |
 | `DEPLOY-CPANEL.md`, `UPLOAD-VENDOR.md` | Déploiement sur cPanel, mise à jour, restauration |

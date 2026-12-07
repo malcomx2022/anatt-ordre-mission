@@ -36,6 +36,38 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   signale que `NiveauxDemoSeeder`, envoyé avec `database/`, ne doit jamais être lancé en production. La
   checklist (§06) est complétée.
 
+### Guides utilisateurs 1.5 (03/12/2026)
+
+- `docs/Guide-Utilisateur-ANaTT.docx` régénéré en **version 1.5** : nouveautés de décembre (le tableau 1.4 est
+  fondu dans les chapitres) ; cycle de vie avec la preuve de mission ; §2.3 « Personne ne signe, ne paie ni ne
+  justifie pour soi-même » (signataire, payeur, vérificateur non bénéficiaire, fiche agent du compte) ; matrice
+  avec « Paiements — preuves » ; §6.2 encadré du portail sur le PDF de l'OM et bloc « Preuves de mission » ; §6.3
+  amendement par type de prise en charge ; §7 état des reliquats limité aux OM justifiés, bordereau des pièces,
+  « Imprimer l'état + preuves », état général avec l'exécution du paiement ; §9 conditions du reliquat, bandeaux de
+  l'aperçu, confirmation limitée au fichier déposé, nouvelle section **9.6 Preuves de mission** (file, vérification,
+  guichet) ; §12 audit des preuves et revirements (accès DAF et DG corrigé) ; §13.1 fiche agent d'un compte ;
+  annexes (statuts des preuves, suivi du reliquat, glossaire).
+- Nouveau `docs/Guide-Agent-Preuves-de-Mission.docx` (5 pages), destiné à l'agent bénéficiaire sans compte :
+  accès au portail `/preuve`, dépôt, refus et redépôt, suivi du reliquat étape par étape, questions fréquentes.
+  Produit par le même script (`nouveau_document()`).
+- Nouveau dossier `docs/fiches-reflexes/` : une **fiche réflexe** par profil (gestionnaire OM, contrôleur, DAF,
+  DG, agent financier ; 2 à 3 pages) — rôle, écrans du menu, gestes pas à pas avec les libellés réels des
+  boutons, points de vigilance (dont les règles « non bénéficiaire »), notifications reçues, renvois au guide.
+  Générées par le même script (`fiche_reflexe()`), sur la matrice par défaut.
+- Fiche **Administrateur** (ADMIN et super administrateur, 4 pages) : comptes, fiche agent, mot de passe perdu,
+  changement de titulaire, droits, signatures, sauvegardes.
+
+### Écran « Nouvel utilisateur » : plus d'option sans effet (03/12/2026)
+
+- La **fonction** saisie est enregistrée (`POST /api/admin/users`, champ `fonction` facultatif, 255 car.) : elle est
+  imprimée sous la signature d'un état quand l'écran *Signatures* n'en donne pas. Elle était jusqu'ici ignorée.
+- Retirés car sans effet : le champ *Direction* (aucune colonne), les cases *Forcer le changement de mot de passe…*
+  (le changement est toujours imposé par le serveur, l'écran le dit) et *Envoyer les identifiants par email* (aucun
+  envoi), et le bouton *Enregistrer en brouillon*.
+- « Générer » produit toujours un mot de passe conforme à la règle du serveur (12 caractères, majuscules, minuscules,
+  chiffres, symboles) : il en manquait parfois une classe, et la création était alors refusée. L'indicateur de
+  robustesse suit la même règle (12 caractères et non plus 8).
+
 ### Vérificateur non bénéficiaire ; jeux de données par niveau (03/12/2026)
 
 - **Preuves de mission** : un compte rattaché à une fiche agent n'accepte, ne refuse ni ne supprime une preuve de son

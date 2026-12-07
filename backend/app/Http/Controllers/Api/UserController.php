@@ -73,6 +73,7 @@ class UserController extends Controller
         ]);
         $user->assignRole($data['role']);
         $user->actif = $data['actif'] ?? true;
+        $user->fonction = $data['fonction'] ?? null;
         // Le mot de passe initial est défini par l'administrateur (connu d'un tiers) :
         // l'utilisateur devra le changer à sa première connexion.
         $user->must_change_password = true;

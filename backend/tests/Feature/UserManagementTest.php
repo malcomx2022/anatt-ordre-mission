@@ -17,6 +17,17 @@ it('admin liste et crée des comptes non super-admin', function () {
     ])->assertStatus(201)->assertJsonPath('data.role', 'CONTROLEUR');
 });
 
+it('enregistre la fonction saisie à la création (imprimée sous la signature d\'un état)', function () {
+    $this->actingAs($this->admin)->postJson('/api/admin/users', [
+        'name' => 'Awa Contrôle', 'email' => 'awa@anatt.bj', 'password' => 'MotDePasse123!',
+        'role' => User::ROLE_CONTROLEUR, 'fonction' => 'Contrôleur financier',
+    ])->assertStatus(201);
+
+    $cree = User::where('email', 'awa@anatt.bj')->firstOrFail();
+    expect($cree->fonction)->toBe('Contrôleur financier')
+        ->and($cree->must_change_password)->toBeTrue();
+});
+
 it('admin ne peut pas créer un SUPER_ADMIN', function () {
     $this->actingAs($this->admin)->postJson('/api/admin/users', [
         'name' => 'X', 'email' => 'x@anatt.bj', 'password' => 'MotDePasse123!', 'role' => User::ROLE_SUPER_ADMIN,
