@@ -33,19 +33,17 @@ async function chercherAgents(q: string): Promise<ComboOption[]> {
   return agents.map((a) => ({ value: a.id, label: `${a.nom} ${a.prenoms} — ${a.matricule}` }))
 }
 
-const form = ref({
+const formVide = () => ({
   nom: '',
   prenom: '',
   email: '',
   telephone: '',
-  direction: '',
   fonction: '',
   role: '',
   password: '',
-  forceChange: true,
-  sendEmail: true,
   activateNow: true,
 })
+const form = ref(formVide())
 
 // Rôles personnalisés (RBAC niveau 3), chargés depuis l'API et présentés en fin de liste.
 const rolesPersonnalises = ref<OptionRole[]>([])
@@ -74,13 +72,12 @@ const availableRoles = computed<OptionRole[]>(() => [
 ])
 
 
-const directions = ['Direction Générale', 'Direction Technique', 'Direction Administrative', 'Direction Financiere', 'Service Informatique', 'Comptabilite']
-
+// Mêmes exigences que le serveur (Password::defaults : 12 caractères, majuscules et minuscules, chiffres, symboles).
 const passwordStrength = computed(() => {
   const p = form.value.password
   let s = 0
-  if (p.length >= 8) s++
-  if (/[A-Z]/.test(p)) s++
+  if (p.length >= 12) s++
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++
   if (/[0-9]/.test(p)) s++
   if (/[^A-Za-z0-9]/.test(p)) s++
   return s
@@ -89,11 +86,17 @@ const passwordStrength = computed(() => {
 const strengthLabel = computed(() => ['', 'Faible', 'Moyen', 'Bon', 'Fort'][passwordStrength.value] || '')
 const strengthColor = computed(() => ['', 'bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500'][passwordStrength.value] || 'bg-gray-200')
 
+/** 14 caractères tirés au hasard, dont au moins un de chaque classe exigée par le serveur. */
 function generatePassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789@#$!%&'
-  let pwd = ''
-  for (let i = 0; i < 14; i++) pwd += chars[Math.floor(Math.random() * chars.length)]
-  form.value.password = pwd
+  const classes = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz', '23456789', '@#$!%&']
+  const alea = (n: number) => (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % n
+  const tirer = (s: string) => s.charAt(alea(s.length))
+  const car = classes.map(tirer)
+  while (car.length < 14) car.push(tirer(classes.join('')))
+  // Mélange : les caractères imposés ne restent pas en tête.
+  const melange: string[] = []
+  while (car.length) melange.push(...car.splice(alea(car.length), 1))
+  form.value.password = melange.join('')
 }
 
 async function handleSubmit() {
@@ -104,6 +107,7 @@ async function handleSubmit() {
       name: `${form.value.prenom} ${form.value.nom}`.trim(),
       email: form.value.email,
       telephone: form.value.telephone || null,
+      fonction: form.value.fonction.trim() || null,
       password: form.value.password,
       role: form.value.role,
       actif: form.value.activateNow,
@@ -160,16 +164,10 @@ async function handleSubmit() {
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Téléphone</label>
             <input v-model="form.telephone" type="tel" placeholder="+229 XX XX XX XX" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
           </div>
-          <div>
-            <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Direction</label>
-            <select v-model="form.direction" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body text-gray-700 focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
-              <option value="">Sélectionner…</option>
-              <option v-for="d in directions" :key="d" :value="d">{{ d }}</option>
-            </select>
-          </div>
-          <div>
+          <div class="col-span-2">
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fonction</label>
-            <input v-model="form.fonction" type="text" placeholder="Intitulé du poste" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
+            <input v-model="form.fonction" type="text" placeholder="Intitulé du poste" maxlength="255" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
+            <p class="text-xs text-gray-400 font-body mt-1">Imprimée sous la signature de la personne si l’écran Signatures n’en donne pas.</p>
           </div>
           <div class="col-span-2" data-test="champ-fiche-agent">
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fiche agent (facultatif)</label>
@@ -239,15 +237,8 @@ async function handleSubmit() {
               </div>
               <span v-if="passwordStrength > 0" class="text-[11px] font-display font-medium" :class="passwordStrength >= 3 ? 'text-green-600' : passwordStrength >= 2 ? 'text-yellow-600' : 'text-red-600'">{{ strengthLabel }}</span>
             </div>
+            <p class="text-xs text-gray-400 font-body mt-2" data-test="aide-mot-de-passe">12 caractères au moins, avec majuscules, minuscules, chiffres et symboles. Communiquez-le de façon sûre : l’utilisateur devra le changer à sa première connexion.</p>
           </div>
-          <label class="flex items-center gap-3">
-            <input v-model="form.forceChange" type="checkbox" class="w-4 h-4 text-anatt-500 rounded border-gray-300">
-            <span class="text-sm text-gray-700 font-body">Forcer le changement de mot de passe à la première connexion</span>
-          </label>
-          <label class="flex items-center gap-3">
-            <input v-model="form.sendEmail" type="checkbox" class="w-4 h-4 text-anatt-500 rounded border-gray-300">
-            <span class="text-sm text-gray-700 font-body">Envoyer les identifiants par email</span>
-          </label>
           <label class="flex items-center gap-3">
             <input v-model="form.activateNow" type="checkbox" class="w-4 h-4 text-anatt-500 rounded border-gray-300">
             <span class="text-sm text-gray-700 font-body">Activer le compte immédiatement</span>
@@ -258,10 +249,7 @@ async function handleSubmit() {
       <!-- Actions -->
       <div class="flex items-center justify-between">
         <AppButton variant="outline" @click="router.push('/admin/utilisateurs')">Annuler</AppButton>
-        <div class="flex gap-3">
-          <AppButton variant="outline">Enregistrer en brouillon</AppButton>
-          <AppButton :loading="loading" @click="handleSubmit">Créer l'utilisateur</AppButton>
-        </div>
+        <AppButton :loading="loading" @click="handleSubmit">Créer l'utilisateur</AppButton>
       </div>
     </div>
 
@@ -276,7 +264,7 @@ async function handleSubmit() {
           <p class="text-sm font-body text-gray-500 mb-6">Le compte a été créé avec succès.</p>
           <div class="flex gap-3">
             <button class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-display font-medium text-gray-700 hover:bg-gray-50" @click="router.push('/admin/utilisateurs')">Liste</button>
-            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600" @click="showSuccess = false; agentId = null; form = { nom: '', prenom: '', email: '', telephone: '', direction: '', fonction: '', role: '', password: '', forceChange: true, sendEmail: true, activateNow: true }">Créer un autre</button>
+            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600" @click="showSuccess = false; agentId = null; form = formVide()">Créer un autre</button>
           </div>
         </div>
       </div>

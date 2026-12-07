@@ -2708,6 +2708,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 telephone: { type: string, maxLength: 30 }
+                fonction: { type: string, maxLength: 255, nullable: true, description: "Imprimée sous la signature d'un état quand « Signatures » n'en donne pas." }
                 agent_id: { type: integer, nullable: true, description: "Fiche agent de la personne ; une fiche = un compte (422 sinon)." }
                 role: { type: string, description: "Code valide (`PermissionRepository::codes()`)." }
                 actif: { type: boolean }
