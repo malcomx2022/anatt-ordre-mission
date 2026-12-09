@@ -310,6 +310,8 @@ anatt-ordre-mission/
 └── docs/                        ← Documentation
     ├── Guide-Utilisateur-ANaTT.docx              ← généré par generer_guide_utilisateur.py (v1.5, 03/12/2026)
     ├── Guide-Agent-Preuves-de-Mission.docx       ← idem : guide de l'agent bénéficiaire (portail /preuve, sans compte)
+    ├── Guide-Utilisateur-Workflows-ANaTT.docx/.pdf ← guide PAR PROFIL, workflows pas à pas annotés : generer_guide_workflows.py,
+    │                                           captures ecrans/workflows/ jouées par capturer_workflows.cjs (09/12/2026)
     ├── fiches-reflexes/                          ← idem : une fiche réflexe .docx par profil (circuit + administrateur)
     ├── ANaTT_Documentation_Technique_Fonctionnelle.docx ← généré par generer_documentation_technique.py
     ├── SCENARIO-DEMO.md · revue-projet-2026-10.md · revue-projet-2026-12.md · reinstallation-complete-2026-12.md

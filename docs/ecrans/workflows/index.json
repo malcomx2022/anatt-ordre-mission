@@ -1,0 +1,521 @@
+{
+  "capture_le": "2026-12-09T06:39:51.112Z",
+  "captures": [
+    {
+      "id": "a01_utilisateurs",
+      "titre": "Gestion des utilisateurs",
+      "url": "/admin/utilisateurs",
+      "reperes": 3
+    },
+    {
+      "id": "a02_utilisateur_creation",
+      "titre": "Création d’un compte utilisateur",
+      "url": "/admin/utilisateurs/nouveau",
+      "reperes": 4
+    },
+    {
+      "id": "a03_utilisateur_cree",
+      "titre": "Compte créé",
+      "url": "/admin/utilisateurs/nouveau",
+      "reperes": 0
+    },
+    {
+      "id": "a04_utilisateur_modifier",
+      "titre": "Modifier le rôle et la fiche agent d’un compte",
+      "url": "/admin/utilisateurs",
+      "reperes": 0
+    },
+    {
+      "id": "a05_bareme",
+      "titre": "Barème officiel du per diem",
+      "url": "/taux",
+      "reperes": 0
+    },
+    {
+      "id": "a06_bareme_modifier",
+      "titre": "Mise à jour des taux journaliers",
+      "url": "/taux/configurer",
+      "reperes": 0
+    },
+    {
+      "id": "a07_audit",
+      "titre": "Journal d’audit filtrable",
+      "url": "/audit",
+      "reperes": 0
+    },
+    {
+      "id": "a08_audit_detail",
+      "titre": "Détail d’une action : qui, quoi, quand, d’où",
+      "url": "/audit/82",
+      "reperes": 0
+    },
+    {
+      "id": "c01_connexion_vide",
+      "titre": "Écran de connexion",
+      "url": "/login",
+      "reperes": 0
+    },
+    {
+      "id": "c02_connexion_saisie",
+      "titre": "Saisie des identifiants",
+      "url": "/login",
+      "reperes": 3
+    },
+    {
+      "id": "c03_mot_de_passe_oublie",
+      "titre": "Demande de réinitialisation du mot de passe",
+      "url": "/mot-de-passe-oublie",
+      "reperes": 2
+    },
+    {
+      "id": "c04_premiere_connexion",
+      "titre": "Première connexion : changement de mot de passe obligatoire",
+      "url": "/changer-mot-de-passe",
+      "reperes": 2
+    },
+    {
+      "id": "c05_notifications",
+      "titre": "Cloche des notifications",
+      "url": "/",
+      "reperes": 1
+    },
+    {
+      "id": "c06_mon_profil",
+      "titre": "Mon profil : identité et permissions",
+      "url": "/mon-profil",
+      "reperes": 0
+    },
+    {
+      "id": "d01_etat_a_viser",
+      "titre": "État contrôlé, prêt pour le visa du DAF",
+      "url": "/missions/6/etat",
+      "reperes": 2
+    },
+    {
+      "id": "d02_etat_vise",
+      "titre": "Visa du DAF apposé : en attente de la validation du DG",
+      "url": "/missions/6/etat",
+      "reperes": 0
+    },
+    {
+      "id": "dg01_etat_a_valider",
+      "titre": "État visé, prêt pour la validation finale du DG",
+      "url": "/missions/6/etat",
+      "reperes": 2
+    },
+    {
+      "id": "dg02_validation_modale",
+      "titre": "Confirmation de la validation définitive",
+      "url": "/missions/6/etat",
+      "reperes": 1
+    },
+    {
+      "id": "dg03_etat_valide",
+      "titre": "État des avances validé : paiement de l’avance ouvert",
+      "url": "/missions/6/etat",
+      "reperes": 1
+    },
+    {
+      "id": "e01_espace_superadmin",
+      "titre": "Espace du profil Super administrateur : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e02_espace_admin",
+      "titre": "Espace du profil Administrateur : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e03_espace_gestionnaire",
+      "titre": "Espace du profil Gestionnaire OM : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e04_espace_controleur",
+      "titre": "Espace du profil Contrôleur : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e05_espace_daf",
+      "titre": "Espace du profil DAF : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e06_espace_dg",
+      "titre": "Espace du profil Directeur Général : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e07_espace_financier",
+      "titre": "Espace du profil Agent financier : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "e08_espace_lecteur",
+      "titre": "Espace du profil Lecteur : tableau de bord et menu",
+      "url": "/",
+      "reperes": 0
+    },
+    {
+      "id": "f01_mtn_vide",
+      "titre": "Génération MTN : choix de la mission et de la tranche",
+      "url": "/paiements/mtn",
+      "reperes": 2
+    },
+    {
+      "id": "f02_mtn_apercu",
+      "titre": "Aperçu des bénéficiaires éligibles avant génération",
+      "url": "/paiements/mtn",
+      "reperes": 1
+    },
+    {
+      "id": "f03_mtn_genere",
+      "titre": "Fichier MTN généré (.txt) : lot en attente de dépôt",
+      "url": "/paiements/mtn",
+      "reperes": 2
+    },
+    {
+      "id": "f04_confirmation_modale",
+      "titre": "Confirmation manuelle après dépôt réussi sur la plateforme",
+      "url": "/paiements/mtn",
+      "reperes": 1
+    },
+    {
+      "id": "f05_mtn_confirme",
+      "titre": "Lot MTN confirmé",
+      "url": "/paiements/mtn",
+      "reperes": 0
+    },
+    {
+      "id": "f06_moov_erreur",
+      "titre": "Lot Moov marqué en erreur (dépôt échoué) : régénération possible",
+      "url": "/paiements/moov",
+      "reperes": 1
+    },
+    {
+      "id": "f07_lots",
+      "titre": "Liste des lots de paiement et re-téléchargement des fichiers",
+      "url": "/paiements",
+      "reperes": 0
+    },
+    {
+      "id": "f08_preuves_file",
+      "titre": "File de vérification des preuves de mission",
+      "url": "/preuves",
+      "reperes": 0
+    },
+    {
+      "id": "f09_preuve_verification",
+      "titre": "Vérification d’une preuve : aperçu, contrôles automatiques, décision",
+      "url": "/preuves/8",
+      "reperes": 4
+    },
+    {
+      "id": "f10_preuve_acceptee",
+      "titre": "Preuve acceptée : l’écran enchaîne sur la preuve suivante de la file",
+      "url": "/preuves/9",
+      "reperes": 0
+    },
+    {
+      "id": "f11_preuve_refus",
+      "titre": "Refus motivé d’une preuve (motif affiché à l’agent)",
+      "url": "/preuves/9",
+      "reperes": 2
+    },
+    {
+      "id": "f12_mtn_reliquat_apercu",
+      "titre": "Fichier du reliquat : seuls les OM justifiés sont payables",
+      "url": "/paiements/mtn",
+      "reperes": 2
+    },
+    {
+      "id": "f13_regularisations",
+      "titre": "Régularisations : trop-perçus à recouvrer par retenue sur salaire",
+      "url": "/paiements/regularisations",
+      "reperes": 2
+    },
+    {
+      "id": "f14_regularisation_recouvree",
+      "titre": "Trop-perçu constaté recouvré",
+      "url": "/paiements/regularisations",
+      "reperes": 0
+    },
+    {
+      "id": "f15_statuts",
+      "titre": "Synthèse des versements par opérateur et par statut",
+      "url": "/paiements/statuts",
+      "reperes": 0
+    },
+    {
+      "id": "f16_historique",
+      "titre": "Historique des versements confirmés",
+      "url": "/paiements/historique",
+      "reperes": 0
+    },
+    {
+      "id": "f17_reconciliation",
+      "titre": "Réconciliation : le cycle de confirmation manuelle",
+      "url": "/paiements/reconciliation",
+      "reperes": 0
+    },
+    {
+      "id": "g01_agents_liste",
+      "titre": "Référentiel des agents",
+      "url": "/agents",
+      "reperes": 3
+    },
+    {
+      "id": "g02_agent_creation",
+      "titre": "Création d’un agent",
+      "url": "/agents/nouveau",
+      "reperes": 3
+    },
+    {
+      "id": "g03_agent_fiche",
+      "titre": "Fiche de l’agent créé",
+      "url": "/agents/9",
+      "reperes": 0
+    },
+    {
+      "id": "g04_agents_import",
+      "titre": "Import d’agents par fichier CSV / Excel",
+      "url": "/agents/import",
+      "reperes": 0
+    },
+    {
+      "id": "g05_wizard_etape1",
+      "titre": "Retranscription — étape 1 : contexte de la mission",
+      "url": "/ordres/nouveau",
+      "reperes": 5
+    },
+    {
+      "id": "g06_wizard_recherche_agent",
+      "titre": "Recherche d’un agent dans le référentiel",
+      "url": "/ordres/nouveau",
+      "reperes": 2
+    },
+    {
+      "id": "g07_wizard_etape2",
+      "titre": "Retranscription — étape 2 : bénéficiaires et per diem en temps réel",
+      "url": "/ordres/nouveau",
+      "reperes": 4
+    },
+    {
+      "id": "g08_wizard_etape3",
+      "titre": "Retranscription — étape 3 : récapitulatif avant enregistrement",
+      "url": "/ordres/nouveau",
+      "reperes": 2
+    },
+    {
+      "id": "g09_wizard_succes",
+      "titre": "Mission enregistrée",
+      "url": "/ordres/nouveau",
+      "reperes": 0
+    },
+    {
+      "id": "g10_missions_liste",
+      "titre": "Liste des missions et avancement des deux états",
+      "url": "/missions",
+      "reperes": 1
+    },
+    {
+      "id": "g11_ordres_liste",
+      "titre": "Liste des ordres de mission (filtres statut, zone, opérateur)",
+      "url": "/ordres",
+      "reperes": 0
+    },
+    {
+      "id": "g12_ordre_fiche",
+      "titre": "Fiche d’un ordre de mission retranscrit (statut Importé)",
+      "url": "/ordres/13",
+      "reperes": 0
+    },
+    {
+      "id": "g13_etat_sans_recap",
+      "titre": "État des avances : aucun récapitulatif encore établi",
+      "url": "/missions/6/etat",
+      "reperes": 1
+    },
+    {
+      "id": "g14_etat_brouillon",
+      "titre": "État des avances établi en brouillon",
+      "url": "/missions/6/etat",
+      "reperes": 1
+    },
+    {
+      "id": "g15_etat_rejete",
+      "titre": "État rejeté, vu par le gestionnaire : refaire le récapitulatif",
+      "url": "/missions/1/etat",
+      "reperes": 1
+    },
+    {
+      "id": "g16_amendement_modale",
+      "titre": "Amendement d’un OM après paiement de l’avance",
+      "url": "/ordres/14",
+      "reperes": 3
+    },
+    {
+      "id": "g17_ordre_amende",
+      "titre": "OM amendé : reliquat négatif (trop-perçu à recouvrer)",
+      "url": "/ordres/14",
+      "reperes": 0
+    },
+    {
+      "id": "g18_reliquats_a_etablir",
+      "titre": "État des reliquats : établi après validation de l’état des avances",
+      "url": "/missions/6/etat",
+      "reperes": 2
+    },
+    {
+      "id": "g19_reliquats_brouillon",
+      "titre": "État des reliquats en brouillon : OM justifiés, exclus et trop-perçus",
+      "url": "/missions/6/etat",
+      "reperes": 0
+    },
+    {
+      "id": "g20_ordre_pdf",
+      "titre": "Aperçu imprimable de l’OM, signé par l’état des avances",
+      "url": "/ordres/13/pdf",
+      "reperes": 0
+    },
+    {
+      "id": "g21_ordre_historique",
+      "titre": "Historique (journal d’audit) d’un ordre de mission",
+      "url": "/ordres/14/historique",
+      "reperes": 0
+    },
+    {
+      "id": "k01_file_etats",
+      "titre": "File de travail des états de paiement",
+      "url": "/etats",
+      "reperes": 1
+    },
+    {
+      "id": "k02_etat_a_controler",
+      "titre": "État à contrôler : numéro de registre et contrôle",
+      "url": "/missions/6/etat",
+      "reperes": 4
+    },
+    {
+      "id": "k03_etat_controle",
+      "titre": "État contrôlé : en attente du visa DAF",
+      "url": "/missions/6/etat",
+      "reperes": 0
+    },
+    {
+      "id": "k04_rejet_modale",
+      "titre": "Rejet motivé d’un état de paiement",
+      "url": "/missions/1/etat",
+      "reperes": 2
+    },
+    {
+      "id": "l02_acces_refuse",
+      "titre": "Accès refusé : écran hors des droits du profil",
+      "url": "/403?required=personnel.consulter",
+      "reperes": 0
+    },
+    {
+      "id": "p01_portail_identification",
+      "titre": "Portail public : identification de l’agent",
+      "url": "/preuve",
+      "reperes": 3
+    },
+    {
+      "id": "p02_portail_ordre",
+      "titre": "Portail : l’ordre de mission de l’agent et le suivi de son reliquat",
+      "url": "/preuve",
+      "reperes": 0
+    },
+    {
+      "id": "p03_portail_depot",
+      "titre": "Portail : dépôt d’une preuve (fichier, référence, date, lieu, certification)",
+      "url": "/preuve",
+      "reperes": 4
+    },
+    {
+      "id": "p04_portail_depose",
+      "titre": "Portail : preuve déposée, en attente de vérification",
+      "url": "/preuve",
+      "reperes": 0
+    },
+    {
+      "id": "p05_portail_refus",
+      "titre": "Portail : preuve refusée, motif et nouveau dépôt",
+      "url": "/preuve",
+      "reperes": 0
+    },
+    {
+      "id": "r01_rapports",
+      "titre": "Tableau de bord analytique",
+      "url": "/rapports",
+      "reperes": 0
+    },
+    {
+      "id": "r02_rapport_mensuel",
+      "titre": "Rapport mensuel des missions et paiements",
+      "url": "/rapports/mensuel",
+      "reperes": 0
+    },
+    {
+      "id": "r03_rapport_agents",
+      "titre": "Rapport par agent",
+      "url": "/rapports/agents",
+      "reperes": 0
+    },
+    {
+      "id": "r04_trop_percus",
+      "titre": "Synthèse des trop-perçus",
+      "url": "/rapports/trop-percus",
+      "reperes": 0
+    },
+    {
+      "id": "r05_export",
+      "titre": "Export Excel / PDF personnalisé",
+      "url": "/rapports/export",
+      "reperes": 2
+    },
+    {
+      "id": "s01_matrice_roles",
+      "titre": "Matrice des permissions par rôle (éditable à chaud)",
+      "url": "/admin/roles",
+      "reperes": 0
+    },
+    {
+      "id": "s02_permissions_utilisateur",
+      "titre": "Droits individuels d’un utilisateur (accords et retraits)",
+      "url": "/admin/utilisateurs/8/permissions",
+      "reperes": 0
+    },
+    {
+      "id": "s03_parametres",
+      "titre": "Paramètres système",
+      "url": "/admin/parametres",
+      "reperes": 0
+    },
+    {
+      "id": "s04_signatures",
+      "titre": "Signataires du circuit et paraphes",
+      "url": "/admin/signatures",
+      "reperes": 0
+    },
+    {
+      "id": "s05_messagerie",
+      "titre": "Messagerie (SMTP) et e-mail de test",
+      "url": "/admin/email",
+      "reperes": 0
+    },
+    {
+      "id": "s06_sauvegardes",
+      "titre": "Sauvegardes et restauration de la base",
+      "url": "/admin/sauvegardes",
+      "reperes": 0
+    }
+  ]
+}
