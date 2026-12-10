@@ -103,6 +103,29 @@ describe('Gestion des utilisateurs — fiche agent', () => {
   })
 })
 
+describe('Gestion des utilisateurs — e-mail du compte', () => {
+  it('pré-remplit l’e-mail et envoie seulement la nouvelle adresse', async () => {
+    const w = await monterGestion()
+    const champ = w.get<HTMLInputElement>('[data-test="champ-email"]')
+    expect(champ.element.value).toBe('dg@anatt.bj')
+
+    await champ.setValue('  richard.dada@gouv.bj ')
+    await w.findAll('button').find((b) => b.text() === 'Enregistrer')!.trigger('click')
+    await flushPromises()
+    expect(put).toHaveBeenCalledWith('/api/admin/users/5', { email: 'richard.dada@gouv.bj' })
+  })
+
+  it('n’envoie rien pour un e-mail vidé ou inchangé', async () => {
+    const w = await monterGestion()
+    const champ = w.get('[data-test="champ-email"]')
+    const bouton = () => w.findAll('button').find((b) => b.text() === 'Enregistrer')!
+    await champ.setValue('   ')
+    expect(bouton().attributes('disabled')).toBeDefined()
+    await champ.setValue('dg@anatt.bj')
+    expect(bouton().attributes('disabled')).toBeDefined()
+  })
+})
+
 describe('Création d’un utilisateur — fiche agent', () => {
   it('envoie la fiche agent choisie avec le compte', async () => {
     post.mockResolvedValue({ data: {} })

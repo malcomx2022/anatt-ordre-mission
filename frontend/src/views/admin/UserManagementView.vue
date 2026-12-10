@@ -102,6 +102,8 @@ onMounted(() => {
 // ── Édition du rôle d'un utilisateur ──
 const editing = ref<User | null>(null)
 const editRole = ref('')
+/** E-mail du compte : identifiant de connexion et destinataire des notifications. */
+const editEmail = ref('')
 /** Fiche agent de la personne : elle ne signera aucun état dont elle est bénéficiaire. */
 const editAgent = ref<ComboOption | null>(null)
 const savingRole = ref(false)
@@ -112,6 +114,8 @@ async function chercherAgents(q: string): Promise<ComboOption[]> {
 }
 const agentModifie = computed(() =>
   (editAgent.value ? Number(editAgent.value.value) : null) !== (editing.value?.agent_id ?? null))
+const emailModifie = computed(() =>
+  editEmail.value.trim() !== '' && editEmail.value.trim() !== editing.value?.email)
 
 // Le profil SUPER_ADMIN n'est proposé qu'à un super admin (le serveur l'exige aussi).
 const rolesAssignables = computed(() =>
@@ -129,22 +133,24 @@ const rolesAssignablesCombo = computed<ComboOption[]>(() =>
 function openEditRole(u: User) {
   editing.value = u
   editRole.value = u.role
+  editEmail.value = u.email
   editAgent.value = u.agent ? { value: u.agent.id, label: `${u.agent.nom_complet} — ${u.agent.matricule}` } : null
 }
 
 async function saveRole() {
   const roleModifie = !!editRole.value && editRole.value !== editing.value?.role
-  if (!editing.value || (!roleModifie && !agentModifie.value)) {
+  if (!editing.value || (!roleModifie && !agentModifie.value && !emailModifie.value)) {
     editing.value = null
     return
   }
   savingRole.value = true
   try {
     const payload: Record<string, unknown> = {}
+    if (emailModifie.value) payload.email = editEmail.value.trim()
     if (roleModifie) payload.role = editRole.value
     if (agentModifie.value) payload.agent_id = editAgent.value ? Number(editAgent.value.value) : null
     await api.put(`/api/admin/users/${editing.value.id}`, payload)
-    toast.success(roleModifie ? 'Compte mis à jour. Les sessions actives de l’utilisateur ont été révoquées.' : 'Fiche agent du compte mise à jour.')
+    toast.success(roleModifie ? 'Compte mis à jour. Les sessions actives de l’utilisateur ont été révoquées.' : 'Compte mis à jour.')
     editing.value = null
     loadUsers()
   } catch {
@@ -347,6 +353,19 @@ function copier(texte: string) {
             Profil de <span class="font-semibold">{{ editing.name }}</span>.
             Changer le rôle révoque ses sessions actives (nouvelles permissions à la reconnexion).
           </p>
+          <label for="edit-email" class="block text-[11px] text-gray-400 uppercase font-body mb-1">E-mail</label>
+          <input
+            id="edit-email"
+            v-model="editEmail"
+            type="email"
+            autocomplete="off"
+            data-test="champ-email"
+            class="w-full mb-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-body text-gray-900
+                   focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"
+          >
+          <p class="text-[11px] text-gray-400 font-body mb-4">
+            Adresse de connexion, des notifications et du lien « mot de passe oublié » : elle doit recevoir du courrier.
+          </p>
           <label class="block text-[11px] text-gray-400 uppercase font-body mb-1">Rôle</label>
           <div class="mb-5">
             <AppCombobox
@@ -373,7 +392,7 @@ function copier(texte: string) {
           </p>
           <div class="flex gap-2">
             <button class="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-display font-medium hover:bg-gray-50" :disabled="savingRole" @click="editing = null">Annuler</button>
-            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600 disabled:opacity-50" :disabled="savingRole || (editRole === editing.role && !agentModifie)" @click="saveRole">
+            <button class="flex-1 px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600 disabled:opacity-50" :disabled="savingRole || (editRole === editing.role && !agentModifie && !emailModifie)" @click="saveRole">
               {{ savingRole ? 'Enregistrement…' : 'Enregistrer' }}
             </button>
           </div>
