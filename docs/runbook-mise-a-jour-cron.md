@@ -4,9 +4,26 @@
 > dans **cPanel > Cron Jobs**. Pour le *pourquoi* de chaque étape, voir
 > [`DEPLOY-CPANEL.md`](../DEPLOY-CPANEL.md) § *Mise à jour d'une version déjà en ligne*.
 >
-> **Contexte visé** : compte cPanel `anatt`, **pas d'accès SSH**, **tâches Cron disponibles**.
-> SPA sur `https://omsemo.anatt.bj` (`public_html/`), API sur `https://api-omsemo.anatt.bj`
-> (`/home/anatt/anatt-api/`, racine `anatt-api/public`).
+> **Contexte visé** (constaté le 10/12/2026) : compte cPanel `anatt` **partagé** (85 sous-domaines, 12 bases),
+> **pas d'accès SSH**, **tâches Cron disponibles**, PHP 8.4.28 CLI (CloudLinux, **sans MultiPHP**), binaire des
+> tâches Cron **`/usr/local/bin/php`**. SPA sur `https://omsemo.anatt.bj` (racine **`/home/anatt/omsemo.anatt.bj/`**),
+> API sur `https://api-omsemo.anatt.bj` (`/home/anatt/anatt-api/`, racine `anatt-api/public`), base `anatt_missions`
+> et utilisateur MySQL dédié `anatt_oms`.
+>
+> ⛔ **Compte partagé** : **ne jamais vider ni modifier `public_html/`** (racine de `anatt.bj` et de 8 autres
+> sous-domaines ; le SPA n'y est pas), **ne jamais changer le mot de passe de `anatt_ulrichs`** (11 autres bases),
+> ne toucher à aucune tâche Cron qui ne vise pas `anatt-api`, ni à la version de *Sélectionner une version de PHP*
+> (réglage du compte entier, faute de MultiPHP).
+>
+> **Contraintes d'envoi** : l'antivirus du serveur **rejette tout zip contenant du JavaScript**
+> (`Sanesecurity.Foxhole.JS_Zip_20.UNOFFICIAL`) : le SPA s'envoie **fichier par fichier** (étape 7). Une archive
+> téléversée ne doit pas dépasser **10 Mo par envoi** (découper `vendor/` en plusieurs zips, cf.
+> [`reinstallation-complete-2026-12.md`](reinstallation-complete-2026-12.md) étape 0.2). Un zip fait sous Windows ne
+> porte aucun droit Unix : extrait, il donne des dossiers **0777** et des fichiers **0666**, que la tâche de l'étape 5b
+> remet en 755 / 644.
+>
+> *Corrigé le 10/12/2026* (réinstallation) : chemin du SPA (`public_html/` auparavant, à tort), binaire PHP des tâches
+> Cron (`/opt/cpanel/ea-php84/…` auparavant, absent de ce serveur), droits des zips, contrôle `/.env`, CSP retirée.
 >
 > **Mise à jour vers la 1.3** (revue d'octobre 2026) : une seule migration
 > (`2026_10_22_090000_add_sequence_to_lots_paiement`), `vendor/` **inchangé**, SPA **à redéployer**.
@@ -42,7 +59,7 @@
 >
 > **Maintenance du 04/11/2026** (PR #206 et #211) : quatre fichiers de l'API, **`vendor/` à renvoyer**
 > (`composer.lock` a changé : correctifs de sécurité, dont Laravel 12.71), **aucune migration**, `.env` inchangé,
-> **SPA inchangé** (build identique : ne rien envoyer dans `public_html/`). Maintenance **obligatoire** avec
+> **SPA inchangé** (build identique : ne rien envoyer dans `/home/anatt/omsemo.anatt.bj/`). Maintenance **obligatoire** avec
 > `--render` (étape 3 bis). Déroulé dédié, pas à pas : [`mise-a-jour-2026-11-04.md`](mise-a-jour-2026-11-04.md).
 >
 > **Mise à jour du 02/12/2026** (preuves de mission, non-bénéficiaire, livraisons des 09 et 11/11) : code de l'API,
@@ -59,7 +76,8 @@
 
 ## Avant de commencer
 
-- [ ] **PHP 8.4.x, 64 bits** sélectionné dans *Select PHP Version*. Ce n'est pas une préférence,
+- [ ] **PHP 8.4.x, 64 bits** sélectionné dans *Sélectionner une version de PHP* (constaté le 10/12/2026 ; réglage du
+      compte entier : ne le changez pas sans vérifier les autres sites). Ce n'est pas une préférence,
       c'est imposé : sous PHP 8.3 ou en 32 bits, l'API renvoie 500 sur tous les appels. **Ne prenez pas
       non plus 8.5** : `phpoffice/phpspreadsheet` (fichiers Moov, imports, exports) déclare
       `php <8.5.0`. Le site démarrerait quand même, mais hors de la plage supportée
@@ -92,8 +110,10 @@
 - [ ] **Base** — phpMyAdmin > `anatt_missions` > **Exporter** > **Personnalisée** >
       cocher **« Ajouter DROP TABLE / VIEW »** > compression **gzip** > Exécuter.
       C'est cette case qui rend le dump réimportable tel quel en cas de retour arrière.
-- [ ] **SPA** — Gestionnaire de fichiers > `public_html` > tout sélectionner > **Compresser**
-      en `public_html_AAAA-MM-JJ.zip` > télécharger.
+- [ ] **SPA** — Gestionnaire de fichiers > **`/home/anatt/omsemo.anatt.bj/`** (**pas** `public_html/`) > tout
+      sélectionner > **Compresser** en `omsemo_AAAA-MM-JJ.zip` > télécharger. Laissez aussi le zip dans `/home/anatt/`
+      (hors de toute racine web) jusqu'à la fin de la recette : un retour arrière l'extrait sur place, alors qu'un
+      renvoi serait refusé par l'antivirus (JavaScript).
 - [ ] **`.env`** — télécharger `anatt-api/.env` (il ne sera pas écrasé, mais il est irremplaçable).
       **1.4** : y chercher `APP_TIMEZONE`. Absente (cas normal, les gabarits antérieurs ne l'ont
       pas) → l'application prend l'heure du Bénin. Présente, elle doit valoir `Africa/Porto-Novo` ;
@@ -115,7 +135,8 @@
 
       Une valeur à corriger avant la mise à jour : modifier `settings.json` dans le Gestionnaire de
       fichiers (clé à `false` ou chaîne vide), effet sous une minute.
-- [ ] **Relever les tâches Cron permanentes** (cPanel > Cron Jobs) : planificateur `schedule:run`
+- [ ] **Relever les tâches Cron permanentes visant `anatt-api`** (cPanel > Cron Jobs ; les autres tâches du compte,
+      comme la sauvegarde Softaculous d'un autre site, ne se touchent pas) : planificateur `schedule:run`
       chaque minute (sauvegarde de 02:00 + purge des jetons) **ou** l'ancienne ligne `db:backup` à 02:00,
       et, si `QUEUE_CONNECTION=database`, `queue:work` chaque minute. Elles
       **restent en place** pendant toute l'opération ; seules les tâches temporaires de ce runbook
@@ -153,21 +174,24 @@ SELECT migration, batch FROM migrations ORDER BY id;
 
 ## 3 · Vérifier le binaire PHP du Cron
 
-`/usr/local/bin/php` est un **alias** qui pointe souvent vers une autre version que celle de
-*Select PHP Version*. On ne le devine pas, on le vérifie.
+Sur ce serveur (CloudLinux, **sans MultiPHP**), le binaire des tâches Cron est **`/usr/local/bin/php`** : il suit la
+version choisie dans *Sélectionner une version de PHP* (PHP 8.4.28 CLI constaté le 10/12/2026). Le chemin
+`/opt/cpanel/ea-php84/root/usr/bin/php` des versions précédentes de ce runbook (hébergement MultiPHP) **n'existe pas**
+ici. On ne le devine pas, on le vérifie.
 
 **cPanel > Cron Jobs** — *Common Settings* : **Once Per Five Minutes** :
 
 ```bash
-/opt/cpanel/ea-php84/root/usr/bin/php -v > /home/anatt/php-version.log 2>&1
+/usr/local/bin/php -v > /home/anatt/php-version.log 2>&1
 ```
 
-- [ ] Attendre un passage, ouvrir `/home/anatt/php-version.log` : il doit afficher **`PHP 8.4.x`**
+- [ ] Attendre un passage, ouvrir `/home/anatt/php-version.log` : il doit afficher **`PHP 8.4.x (cli)`**
       (ni 8.3, ni 8.5).
 - [ ] **Supprimer cette tâche** avant de passer à la suite.
 
 > Log vide ou absent → le chemin PHP est faux. Renseignez l'adresse e-mail du Cron Job : cPanel
-> vous enverra la sortie (et l'erreur) par courriel.
+> vous enverra la sortie (et l'erreur) par courriel. Une autre version que 8.4 → ne changez pas
+> *Sélectionner une version de PHP* sans vérifier les autres sites du compte (réglage commun).
 
 ---
 
@@ -176,7 +200,7 @@ SELECT migration, batch FROM migrations ORDER BY id;
 Tâche Cron ponctuelle, **avant** l'envoi du code :
 
 ```bash
-/opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan down > /home/anatt/maintenance.log 2>&1
+/usr/local/bin/php /home/anatt/anatt-api/artisan down > /home/anatt/maintenance.log 2>&1
 ```
 
 - [ ] `/home/anatt/maintenance.log` affiche `Application is now in maintenance mode.`
@@ -206,10 +230,12 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
 | `anatt-api/.env` | Identifiants de base + `APP_KEY` |
 | `anatt-api/storage/` | PDF générés, fichiers de paiement (`storage/app/private/paiements/`), sauvegardes (`storage/app/backups/`), logs |
 | `anatt-api/bootstrap/cache/` | À **vider** (étape 6), jamais à écraser |
-| `public_html/runtime-config.js` | Porte l'`apiUrl` de production |
+| `/home/anatt/omsemo.anatt.bj/runtime-config.js` | Porte l'`apiUrl` de production |
+| `public_html/` | Racine d'`anatt.bj` et de 8 autres sous-domaines : **rien** de cette application n'y va |
 
 - [ ] Code envoyé.
-- [ ] `vendor/` réenvoyé **uniquement** si `composer.lock` a changé.
+- [ ] `vendor/` réenvoyé **uniquement** si `composer.lock` a changé, en zips de **10 Mo au plus** chacun, extraits
+      dans `anatt-api/`. Les droits des fichiers extraits (0777 / 0666) sont remis par la tâche de l'étape 5b.
 - [ ] **1.3** : supprimer par le Gestionnaire de fichiers
       `anatt-api/app/Http/Requests/StoreOrdreMissionRequest.php` et `UpdateOrdreMissionRequest.php`.
       Ces fichiers ont été retirés du dépôt, mais un envoi FTP écrase sans jamais rien effacer.
@@ -236,17 +262,25 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
 ### 5a · Lister (ne modifie rien)
 
 ```bash
-/opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan migrate:status > /home/anatt/migration-status.log 2>&1
+/usr/local/bin/php /home/anatt/anatt-api/artisan migrate:status > /home/anatt/migration-status.log 2>&1
 ```
 
 - [ ] `/home/anatt/migration-status.log` listé : les `Pending` correspondent à l'étape 2.
 - [ ] Tâche supprimée.
 
-### 5b · Migrer et purger les caches
+### 5b · Remettre les droits, migrer et purger les caches
+
+La tâche se place dans `anatt-api/` (si le dossier manque, elle ne fait rien), remet les droits (utile après un envoi
+zippé : 0777 / 0666 → 755 / 644, `.env` 640), purge, migre, purge et sort de maintenance. Le fichier témoin
+`maj.done` l'empêche de se rejouer (et d'écraser son log) aux passages suivants :
 
 ```bash
-/opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan optimize:clear > /home/anatt/migration-run.log 2>&1 && /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan migrate --force >> /home/anatt/migration-run.log 2>&1 && /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan optimize:clear >> /home/anatt/migration-run.log 2>&1 && /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan up >> /home/anatt/migration-run.log 2>&1
+cd /home/anatt/anatt-api && [ ! -f maj.done ] && { touch maj.done; find . -type d -exec chmod 755 {} + && find . -type f -exec chmod 644 {} + && chmod 640 .env && /usr/local/bin/php artisan optimize:clear && /usr/local/bin/php artisan migrate --force && /usr/local/bin/php artisan optimize:clear && /usr/local/bin/php artisan up; } > /home/anatt/migration-run.log 2>&1
 ```
+
+> ⚠️ **Jamais `key:generate` sur une mise à jour** (il n'apparaît que dans la tâche d'installation d'une base vide,
+> `reinstallation-complete-2026-12.md` étape 5.3) : une nouvelle `APP_KEY` ferait apparaître tous les états signés
+> comme altérés et rendrait illisible le mot de passe SMTP de `settings.json`.
 
 - [ ] `/home/anatt/migration-run.log` : chaque migration attendue affiche **`DONE`**
       (**1.3** : `2026_10_22_090000_add_sequence_to_lots_paiement … DONE`, quelques secondes, aucune
@@ -258,7 +292,9 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
       S'il s'arrête avant (migration en erreur), l'application **reste en maintenance**, c'est voulu :
       lire l'erreur, corriger ou revenir en arrière, puis jouer `artisan up` par une tâche ponctuelle
       (`DEPLOY-CPANEL.md`, § Mise à jour, B bis).
-- [ ] **Tâche supprimée** — sinon elle se rejoue toutes les cinq minutes et **écrase le log**.
+- [ ] **Tâche supprimée**, puis le fichier `anatt-api/maj.done`. Pour rejouer la tâche (après correction d'une
+      erreur), supprimez `maj.done` : elle repasse dans les cinq minutes.
+- [ ] Gestionnaire de fichiers, colonne *Permissions* : dossiers `0755`, fichiers `0644`, `.env` `0640`.
 
 > `--force` remplace la confirmation interactive, impossible en Cron. La purge **avant** `migrate`
 > fait lire la configuration à jour (fuseau de la 1.4 compris) même si elle était en cache.
@@ -277,13 +313,16 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
 - [ ] `https://api-omsemo.anatt.bj/api/auth/me` ouvert dans le navigateur répond **401 en JSON**
       (`{"message":"Non authentifie."}`). Un **503** = toujours en maintenance (`artisan up` non joué,
       étape 5b) ; **1.3** : une page 500 = l'ancien `bootstrap/app.php` est encore en place (étape 4).
+- [ ] `https://api-omsemo.anatt.bj/.env` répond **403 ou 404** : accès refusé dans les deux cas (ce serveur répond
+      403, constaté le 10/12/2026). Seul un **200** serait une alerte.
 - [ ] **1.4** : dans phpMyAdmin, l'horodatage témoin de l'étape 2 a pris **une heure** de plus
       (même instant, désormais exprimé à l'heure du Bénin). Inchangé = migration jouée avec une
       configuration en UTC : `APP_TIMEZONE` du `.env` ou cache non purgé (`DEPLOY-CPANEL.md`,
       *Dépannage*).
 
 > **500 partout** avec « Your Composer dependencies require a PHP version ">= 8.4.0" » → la
-> version PHP du **site** (pas celle du Cron) est trop basse : *Select PHP Version* → 8.4.
+> version PHP du **site** est trop basse : *Sélectionner une version de PHP* → 8.4, après vérification des autres
+> sites du compte (le réglage leur est commun).
 > Avec « … require a 64-bit build of PHP » → le PHP choisi est en 32 bits : choisissez un PHP 8.4
 > en 64 bits.
 >
@@ -303,14 +342,29 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
 
 ## 7 · Mettre à jour le SPA
 
-- [ ] **Supprimer** l'ancien `public_html/assets/` et `public_html/index.html`
+Le SPA vit dans **`/home/anatt/omsemo.anatt.bj/`**. ⛔ **Jamais `public_html/`** : il porte `anatt.bj` et 8 autres
+sous-domaines. Vérifiez le chemin affiché en haut du Gestionnaire de fichiers avant toute suppression.
+
+- [ ] **Supprimer** l'ancien `/home/anatt/omsemo.anatt.bj/assets/` et `/home/anatt/omsemo.anatt.bj/index.html`
       (les noms portent un hachage : rien ne les écrase, ils s'accumuleraient).
-- [ ] Envoyer le contenu du nouveau `dist/` dans `public_html/`.
-- [ ] **Ne pas écraser `public_html/runtime-config.js`** — celui de `dist/` contient `apiUrl: ""`
+- [ ] Envoyer le contenu du nouveau `dist/` dans `/home/anatt/omsemo.anatt.bj/`, **fichier par fichier** et **sans
+      zip** (l'antivirus refuse un zip contenant du JavaScript) : Gestionnaire de fichiers › *Upload* en
+      glisser-déposer, ou FTP. Les fichiers de la racine (`index.html`, `.htaccess` — fichier caché —, favicons,
+      `site.webmanifest`), puis le dossier `assets/` recréé et rempli (même nombre de fichiers que `dist/assets/`).
+- [ ] **Ne pas écraser `/home/anatt/omsemo.anatt.bj/runtime-config.js`** — celui de `dist/` contient `apiUrl: ""`
       et couperait le SPA de l'API.
 - [ ] <kbd>Ctrl</kbd>+<kbd>F5</kbd> + navigation privée ; purger le cache LiteSpeed/Cloudflare
       le cas échéant.
 - [ ] Onglet Réseau : les `assets/*.js` chargés portent les **nouveaux** hachages.
+- [ ] Onglet Réseau, document `omsemo.anatt.bj` : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et
+      `Strict-Transport-Security` sont présents ; **`Content-Security-Policy` est absent**.
+
+> **Point ouvert (10/12/2026)** : le serveur retire l'en-tête `Content-Security-Policy` posé par le `.htaccess` du
+> SPA ; les autres en-têtes de sécurité passent. La CSP étant la principale défense du jeton (conservé dans le
+> `localStorage`) contre une injection de script, c'est à traiter avec l'hébergeur ; en repli, une balise
+> `<meta http-equiv="Content-Security-Policy">` dans `frontend/index.html`, **sans `frame-ancestors`** (ignorée en
+> `meta` ; `X-Frame-Options: DENY` couvre l'inclusion en cadre). Modification de code à faire à part : ce runbook
+> ne la fait pas, et une mise à jour ne la rend pas bloquante.
 
 ---
 
@@ -385,11 +439,14 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
       `queue:work --queue=paiements,etats,default` le cas échéant). Le lendemain, un nouveau fichier
       daté apparaît dans `anatt-api/storage/app/backups/`.
 - [ ] *(Facultatif)* Si seule la ligne `db:backup` existe, la remplacer par
-      `* * * * *  /opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan schedule:run >> /dev/null 2>&1`.
+      `* * * * *  /usr/local/bin/php /home/anatt/anatt-api/artisan schedule:run >> /dev/null 2>&1`.
       Elle ajoute la purge quotidienne des jetons Sanctum expirés (`DEPLOY-CPANEL.md` §9). **Ne gardez
       pas les deux**, sinon la sauvegarde est prise deux fois.
-- [ ] `/home/anatt/php-version.log`, `maintenance.log`, `migration-status.log`, `migration-run.log` supprimés.
-- [ ] Sauvegardes de l'étape 1 archivées hors du serveur.
+- [ ] Tâches Cron permanentes : elles appellent `/usr/local/bin/php`. Une ancienne ligne en
+      `/opt/cpanel/ea-php84/root/usr/bin/php` ne tourne pas sur ce serveur (chemin absent) : la corriger.
+- [ ] `/home/anatt/php-version.log`, `maintenance.log`, `migration-status.log`, `migration-run.log` et
+      `anatt-api/maj.done` supprimés.
+- [ ] Sauvegardes de l'étape 1 archivées hors du serveur ; le zip du SPA laissé dans `/home/anatt/` supprimé.
 
 ---
 
@@ -397,13 +454,15 @@ FTP vers `/home/anatt/anatt-api/` — écraser :
 
 Si la recette échoue et que le correctif n'est pas immédiat :
 
-1. **SPA** — vider `public_html/`, réextraire le zip de l'étape 1.
+1. **SPA** — vider `/home/anatt/omsemo.anatt.bj/` (sauf `.well-known/`, `cgi-bin/` ; **jamais `public_html/`**),
+   y réextraire le zip de l'étape 1 laissé dans `/home/anatt/`. S'il n'y est plus, renvoyer ses fichiers un par un
+   (l'antivirus refuse le zip).
 2. **Base** — phpMyAdmin > **Importer** le dump de l'étape 1 (ses `DROP TABLE` remplacent l'état
    actuel sans intervention manuelle).
 3. **Code API** — réenvoyer le `anatt-api/` de la version précédente.
-4. **Caches et maintenance** — tâche Cron ponctuelle `artisan optimize:clear && artisan up` (chemins
-   complets, comme à l'étape 5b) : la configuration en cache serait celle de la version abandonnée,
-   et l'application peut être restée en maintenance.
+4. **Caches et maintenance** — tâche Cron ponctuelle `artisan optimize:clear && artisan up` (avec
+   `/usr/local/bin/php` et le chemin complet d'`artisan`) : la configuration en cache serait celle de la version
+   abandonnée, et l'application peut être restée en maintenance.
 
 > `migrate:rollback --step=1` existe (les 34 migrations implémentent toutes `down()`), mais
 > restaurer le dump reste plus sûr : un rollback ne rend pas les données qu'une migration a

@@ -4,8 +4,12 @@
 > Laravel (`anatt-api/`), puis les fichiers du SPA, la connexion à l'API, le cache, les parcours et
 > les correctifs livrés.
 >
-> - **SPA** : `https://omsemo.anatt.bj` (contenu de `frontend/dist/` dans `public_html/`)
+> - **SPA** : `https://omsemo.anatt.bj` (contenu de `frontend/dist/` dans `/home/anatt/omsemo.anatt.bj/`)
 > - **API** : `https://api-omsemo.anatt.bj` (application Laravel dans `anatt-api/`, racine `anatt-api/public`)
+>
+> ⛔ Compte cPanel **partagé** : `public_html/` porte `anatt.bj` et 8 autres sous-domaines (rien de cette
+> application n'y va, ne jamais le vider) ; l'utilisateur MySQL `anatt_ulrichs` sert 11 autres bases (ne jamais
+> changer son mot de passe ; l'API utilise `anatt_oms`). *Corrigé le 10/12/2026* d'après le serveur réel.
 >
 > Référence détaillée : [`DEPLOY-CPANEL.md`](../DEPLOY-CPANEL.md) — pour une **mise à jour**, lire d'abord
 > ses *Notes de version* : 1.3 (migration, `vendor/` inchangé, SPA à redéployer) et 1.4 (maintenance,
@@ -40,16 +44,18 @@ Le back-end doit répondre **avant** tout test du SPA.
 - [ ] **Sortie de maintenance** : `https://api-omsemo.anatt.bj/api/auth/me` répond **401 en JSON**, pas **503**. `/up` ne le prouve pas : il répond 200 même en maintenance. Un 503 = `artisan up` non joué, ou la commande de migration s'est arrêtée avant lui (relire son log, `DEPLOY-CPANEL.md` § *Mise à jour*, B bis et D).
 - [ ] **Aucune migration en attente** : dans phpMyAdmin, `SELECT migration FROM migrations ORDER BY id;` contient bien **tous** les noms de fichiers de `backend/database/migrations/` (sans `.php` ; **34** en version 1.4). Un nom manquant = migration non jouée. Voir `DEPLOY-CPANEL.md` § *Mise à jour*, B et D.
 - [ ] **PHP 8.4.x 64 bits** sélectionné — ni 8.3 (minimum imposé par `composer.lock` : l'API renvoie 500 sur tous les appels), ni 8.5 (`phpoffice/phpspreadsheet` déclare `<8.5.0`, l'API démarrerait hors plage supportée ; cf. `DEPLOY-CPANEL.md` §4), extensions actives : `mbstring, openssl, pdo_mysql, tokenizer, xml, dom, simplexml, xmlreader, xmlwriter, ctype, json, iconv, fileinfo, gd, zip, zlib, bcmath, curl`. Cette liste est celle qu'exige `composer.lock` : `dom`, `gd` et `iconv` pour les PDF, `zip` et `xml*` pour les fichiers `.xlsx`, `zlib` pour les sauvegardes `.gz` (`DEPLOY-CPANEL.md` §4).
-- [ ] **Permissions** : `storage/` (récursif) et `bootstrap/cache/` en écriture (755/775) — sinon erreur 500 au premier appel.
+- [ ] **Permissions** : `storage/` (récursif) et `bootstrap/cache/` en écriture (755/775) — sinon erreur 500 au premier appel. Après extraction d'un zip fait sous Windows, aucun dossier en `0777` ni fichier en `0666` : dossiers `0755`, fichiers `0644`, `.env` `0640` (tâche de remise en ordre, `DEPLOY-CPANEL.md` § 5.2).
+- [ ] **`.env` inaccessible** : `https://api-omsemo.anatt.bj/.env` répond **403 ou 404** (ce serveur répond 403) ; un **200** est une alerte.
 - [ ] **Caches applicatifs vidés** après changement de code ou de `.env` : `php artisan optimize:clear` (ou `config:clear` + `view:clear`).
 - [ ] **HTTPS (AutoSSL)** actif sur `api-omsemo.anatt.bj`.
 - [ ] **File d'attente cohérente** : avec `QUEUE_CONNECTION=sync` (défaut du gabarit de production), rien à faire. Avec `database`, la tâche Cron `queue:work --queue=paiements,etats,default --stop-when-empty` (chaque minute) est **active** et nomme bien les **trois files** — sinon les gros lots restent « en file d'attente » et l'écran finit par afficher « la file de traitement ne répond pas » (`DEPLOY-CPANEL.md` §9, `backend/docs/queues.md`).
 - [ ] **Sauvegarde planifiée** : une tâche Cron la déclenche. La ligne recommandée est `schedule:run` chaque minute : elle lance la sauvegarde de 02:00 et la purge quotidienne des jetons Sanctum expirés. L'ancienne ligne `db:backup --compress` à 02:00 suffit pour la sauvegarde seule. **Une seule des deux**, sinon la sauvegarde est prise deux fois (`DEPLOY-CPANEL.md` §9). Le lendemain, un fichier daté apparaît dans `anatt-api/storage/app/backups/`. Avec `schedule:run`, la sortie de la sauvegarde va dans `storage/logs/backup.log`, qui ne doit contenir aucune erreur `mysqldump`/`exec`. La ligne `db:backup` seule n'écrit pas ce fichier : renseignez l'adresse e-mail du Cron Job pour recevoir la sortie.
 
 > Sur mutualisé sans SSH, les commandes `artisan` passent par une **tâche Cron ponctuelle** (voie la plus
-> largement disponible) ou le **Terminal cPanel** s'il est activé, avec le chemin **explicite** de la
-> version PHP sélectionnée — `/opt/cpanel/ea-php84/root/usr/bin/php /home/anatt/anatt-api/artisan …`
-> et non l'alias `/usr/local/bin/php`, qui pointe souvent vers une autre version. Si l'hébergeur n'offre
+> largement disponible) ou le **Terminal cPanel** s'il est activé, avec le binaire PHP du serveur —
+> `/usr/local/bin/php /home/anatt/anatt-api/artisan …` (CloudLinux sans MultiPHP : il suit la version de
+> « Sélectionner une version de PHP », PHP 8.4.28 constaté le 10/12/2026 ; le chemin
+> `/opt/cpanel/ea-php84/…` des anciennes versions de ce guide n'existe pas ici). Si l'hébergeur n'offre
 > ni l'un ni l'autre, la base se met à jour par **migration à blanc en local puis réimport**
 > (`DEPLOY-CPANEL.md` § *Mise à jour*, D, *Repli B*).
 
@@ -59,7 +65,7 @@ Le back-end doit répondre **avant** tout test du SPA.
 
 Le bon build est réellement servi.
 
-- [ ] `index.html` et un dossier `assets/` frais sont présents dans `public_html/` (anciens `assets/*.js` supprimés avant l'upload — pas de fichiers orphelins).
+- [ ] `index.html` et un dossier `assets/` frais sont présents dans `/home/anatt/omsemo.anatt.bj/` (anciens `assets/*.js` supprimés avant l'upload — pas de fichiers orphelins ; envoyés fichier par fichier, l'antivirus refusant un zip qui contient du JavaScript). `public_html/` n'a pas été touché : `https://anatt.bj` répond comme avant.
 - [ ] Favicons et `site.webmanifest` uploadés (l'onglet affiche l'icône ANaTT).
 - [ ] `.htaccess` de réécriture SPA présent : un rechargement direct sur `/ordres` ou `/missions/1/etat` renvoie l'app, pas une 404 Apache.
 
@@ -71,7 +77,7 @@ Le bon build est réellement servi.
 
 Le SPA parle au bon back-end.
 
-- [ ] `public_html/runtime-config.js` pointe l'API de prod : `window.__ANATT_CONFIG__.apiUrl = "https://api-omsemo.anatt.bj"` (sans slash final).
+- [ ] `/home/anatt/omsemo.anatt.bj/runtime-config.js` pointe l'API de prod : `window.__ANATT_CONFIG__.apiUrl = "https://api-omsemo.anatt.bj"` (sans slash final).
 - [ ] L'API répond depuis le SPA (dashboard qui charge ses KPIs = preuve que le SPA atteint l'API en HTTPS).
 - [ ] Aucune erreur **CORS** ni **Mixed-Content** en console (SPA et API en HTTPS ; origine `omsemo.anatt.bj` autorisée).
 
@@ -264,12 +270,12 @@ Sans création de données :
 - [ ] **Migrations** : `migrate:status` ne montre plus aucune ligne `Pending` ; `om_preuves` existe (phpMyAdmin).
 - [ ] **Routes** : `https://api-omsemo.anatt.bj/api/portail/ordre` sans jeton → **401 en JSON** (et non 404).
 - [ ] **Limites PHP** du domaine de l'API : `upload_max_filesize` ≥ 5M, `post_max_size` ≥ 30M, `max_file_uploads` ≥ 5.
-- [ ] **SPA** : `http://omsemo.anatt.bj` et `https://www.omsemo.anatt.bj` redirigent vers `https://omsemo.anatt.bj` ; `public_html/.htaccess` contient `img-src 'self' data: blob:; frame-src 'self' blob:`.
+- [ ] **SPA** : `http://omsemo.anatt.bj` et `https://www.omsemo.anatt.bj` redirigent vers `https://omsemo.anatt.bj` ; `/home/anatt/omsemo.anatt.bj/.htaccess` contient `img-src 'self' data: blob:; frame-src 'self' blob:`. **Point ouvert (10/12/2026)** : le serveur retire l'en-tête `Content-Security-Policy` (les autres en-têtes de sécurité passent) ; tant qu'il n'est pas résolu avec l'hébergeur (ou par une balise `<meta>` dans `frontend/index.html`, sans `frame-ancestors`), la CSP n'est pas appliquée : notez-le au registre plutôt que de cocher.
 - [ ] **Portail** `https://omsemo.anatt.bj/preuve` en navigation privée : formulaire référence + matricule ; un mauvais matricule donne un message unique.
 - [ ] **PDF de l'OM** (reliquat à payer) : encadré « Preuve de mission — paiement du reliquat » avec l'adresse `https://omsemo.anatt.bj/preuve?om=…` (une adresse en `api-omsemo` = `FRONTEND_URL` manquant).
 - [ ] **Permission** : *Matrice des permissions*, `AGENT_FINANCIER` porte *Vérifier les preuves de mission (reliquat)* ; après reconnexion, le menu *Finances* affiche *Preuves de mission*.
 - [ ] **Fiches agents** : chaque compte `CONTROLEUR`, `DAF`, `DG`, `AGENT_FINANCIER` susceptible d'être bénéficiaire est rattaché à sa fiche (*Utilisateurs*, champ *Fiche agent (facultatif)*).
-- [ ] **Aperçu d'une preuve** (dès la première preuve réelle) : l'image ou le PDF s'affiche ; aucun message CSP dans la console.
+- [ ] **Aperçu d'une preuve** (dès la première preuve réelle) : l'image ou le PDF s'affiche ; aucun message CSP dans la console (contrôle sans portée tant que le serveur retire l'en-tête CSP : à refaire une fois le point ouvert résolu).
 
 #### Sur l'instance de recette uniquement
 
@@ -283,7 +289,7 @@ Sans création de données :
 
 ## 07 · Filet de sécurité
 
-- [ ] Sauvegarde de l'ancien `public_html/` conservée avant l'upload (rollback possible).
+- [ ] Sauvegarde de l'ancien `/home/anatt/omsemo.anatt.bj/` conservée avant l'upload (rollback possible ; zip laissé dans `/home/anatt/`, l'antivirus en refuserait le renvoi).
 - [ ] **Aucun compte de démonstration** en production (`admin@`, `gestion@`, `finance@`… `@anatt.bj`) : le seeder ne les crée qu'en `local`/`testing` ; s'il en existe (base importée depuis un poste de dev), les supprimer.
 - [ ] **Super administrateur initial** : son mot de passe (`SUPERADMIN_PASSWORD`) a été changé après la première connexion.
 - [ ] **Sauvegarde de sécurité** prise juste avant la mise à jour (dump phpMyAdmin avec `DROP TABLE`, `DEPLOY-CPANEL.md` § *Mise à jour*, A.1) et conservée hors du serveur.

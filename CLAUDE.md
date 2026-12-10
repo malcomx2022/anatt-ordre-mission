@@ -1242,7 +1242,12 @@ PAIEMENT_ASYNC_SEUIL=50    # au-delà, génération en file (202 + tracking_id)
 ---
 
 *Ce fichier est maintenu par l'équipe développement ANaTT.*  
-*Dernière mise à jour : 7 décembre 2026 (revue complète avant réinstallation — `docs/revue-projet-2026-12.md` : verrous
+*Dernière mise à jour : 10 décembre 2026 (documentation de déploiement corrigée d'après le serveur cPanel réel, constaté
+à la réinstallation : SPA dans `/home/anatt/omsemo.anatt.bj/` — jamais `public_html/`, racine d'autres sites —, utilisateur
+MySQL dédié `anatt_oms` — jamais de changement du mot de passe partagé `anatt_ulrichs` —, tâches Cron en `/usr/local/bin/php`,
+SPA envoyé fichier par fichier (antivirus), archives ≤ 10 Mo, droits remis après extraction, `APP_KEY` générée sur le
+serveur, `/.env` en 403, CSP retirée par le serveur en point ouvert : `docs/reinstallation-complete-2026-12.md`,
+`docs/runbook-mise-a-jour-cron.md`, `DEPLOY-CPANEL.md`, `docs/checklist-post-deploiement.md`) — 7 décembre 2026 (revue complète avant réinstallation — `docs/revue-projet-2026-12.md` : verrous
 anti-double-paiement à la génération, validation OM par OM fermée en production, audit des agents, quota du portail ;
 guide `docs/reinstallation-complete-2026-12.md`) — 4 novembre 2026 (failles des dépendances corrigées — Laravel 12.71, `composer audit` et `npm audit` à 0 ;
 actions GitHub en Node 24 ; point de clôture `docs/revue-projet-2026-10.md` §8.5) — 3 novembre 2026 (compteurs de tests après la revue fonctionnelle : Pest 713, dont 9 sur MySQL ;
