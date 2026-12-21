@@ -332,7 +332,7 @@ function copier(texte: string) {
     <!-- Mot de passe réinitialisé -->
     <teleport to="body">
       <div v-if="resetResult" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl">
+        <div role="dialog" aria-modal="true" class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-sm mx-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
           <h3 class="text-lg font-display font-bold text-gray-800 mb-2">Mot de passe réinitialisé</h3>
           <p class="text-sm font-body text-gray-500 mb-4">Nouveau mot de passe temporaire pour <span class="font-semibold">{{ resetResult.name }}</span>. Communiquez-le de façon sécurisée — il ne sera plus affiché.</p>
           <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-5">
@@ -347,7 +347,7 @@ function copier(texte: string) {
     <!-- Modifier le rôle d'un utilisateur -->
     <teleport to="body">
       <div v-if="editing" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="editing = null">
-        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl">
+        <div role="dialog" aria-modal="true" class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-sm mx-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
           <h3 class="text-lg font-display font-bold text-gray-800 mb-1">Modifier le compte</h3>
           <p class="text-sm font-body text-gray-500 mb-4">
             Profil de <span class="font-semibold">{{ editing.name }}</span>.

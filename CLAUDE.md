@@ -200,7 +200,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (305 tests, 54 fichiers) ; Playwright (parcours critique + garde-fou responsive, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (312 tests, 55 fichiers) ; Playwright (parcours critique + garde-fou responsive, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -482,7 +482,7 @@ extend: {
 
 ### Layout application (tous les écrans connectés)
 
-Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-1 de `docs/responsive-etat-des-lieux.md`).
+Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-2 de `docs/responsive-etat-des-lieux.md`).
 
 ```
 ┌────────────────────────────────────────────────────────────┐

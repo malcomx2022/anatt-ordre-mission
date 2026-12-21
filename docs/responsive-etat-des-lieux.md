@@ -197,7 +197,8 @@ icônes SVG inline). Le PDF de l'OM et les fichiers de paiement ne sont pas conc
 |---|---|---|
 | 0. Garde-fou | **Fait (21/12/2026)** | `frontend/e2e/responsive.spec.ts`, exécuté par le job CI Playwright existant (`--project=chromium`). Les largeurs sont fixées dans le test lui-même, plutôt que par un projet `Mobile Chrome` : la CI ne lance que le projet `chromium`, et le parcours critique (clics dans le menu) est écrit pour le bureau. Écrans encore en dette : liste `DETTE` du test. |
 | 1. Gabarit | **Fait (21/12/2026)** | `composables/useSidebar.ts` ; `AppSidebar` en tiroir sous `lg` (voile, `Échap`, fermeture au changement d'écran, `inert` une fois fermé, focus donné au bouton « Fermer le menu » puis rendu au bouton menu) ; `AppTopBar` (bouton menu, titre tronqué, actions sur leur propre ligne sous `sm`, puce utilisateur dès `xl`) ; `AppLayout` (`lg:ml-64`, `p-4 sm:p-6`, barre tricolore déplacée ici : un enfant `fixed` d'un élément transformé se positionne par rapport à lui). Test Vitest : `src/__tests__/menu-responsive.spec.ts`. |
-| 2 à 5 | À faire | — |
+| 2. Composants partagés | **Fait (21/12/2026)** | `AppModal` : hauteur bornée à l'écran (`100dvh`, repli `100vh`), corps qui défile, en-tête et pied toujours visibles, pied en `flex-wrap`, `role="dialog"` nommé par son titre, fermeture à `Échap` (le clic sur le fond garde son comportement). `AppPagination` : « Préc. · 3 / 7 · Suiv. » sous `sm`, numéros dès `sm`, `aria-current`. `WizardStepper` : libellés dès `md`, rappel « Étape 2 / 3 — … » en dessous, « Complete » traduit en « Terminé ». Les 3 modales « maison » (`UserManagementView`, `UserCreateView`) gardent leur balisage — leurs tests s'y appuient — mais reçoivent la même hauteur bornée et le défilement. Test Vitest : `src/__tests__/composants-responsive.spec.ts`. |
+| 3 à 5 | À faire | — |
 
 **Mesures après le lot 1** (même méthode, listes vides) :
 

@@ -17,6 +17,9 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   refermé au changement d'écran, `inert` une fois fermé) et le contenu prend toute la largeur ; titre de page tronqué,
   actions de l'écran sur leur propre ligne en mobile, marges réduites. Bureau inchangé. À 360 px, le contenu passe
   de 104 px à 360 px ; les écrans qui débordent passent de 30 à 2 (`/admin/utilisateurs`, `/admin/parametres`).
+- **Composants partagés (lot 2)** : fenêtres modales à hauteur bornée (corps qui défile, boutons du pied toujours
+  visibles, `Échap`, `role="dialog"`), pagination compacte en mobile (« 3 / 7 »), étapes de la retranscription
+  lisibles en mobile (« Étape 2 / 3 — … ») ; modales de l'administration des utilisateurs bornées de même.
 - **Garde-fou** : `frontend/e2e/responsive.spec.ts` (aucun écran ne déborde à 360/768/1280 px, comportement du
   tiroir) ; `src/__tests__/menu-responsive.spec.ts` (Vitest).
 
