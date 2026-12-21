@@ -54,11 +54,14 @@ const DETAILS: Record<string, string> = {
  * lots 3-4 de l'état des lieux. Une fois un écran corrigé, le retirer d'ici : le test
  * le surveillera à son tour. Ne jamais y ajouter un écran pour faire passer le test.
  */
-const DETTE: Record<number, string[]> = {
-  360: ['/admin/utilisateurs', '/admin/parametres'],
-}
+const DETTE: Record<number, string[]> = {}
 
 const LARGEURS = [360, 768, 1280]
+
+const UTILISATEUR = {
+  id: 2, name: 'Amina BELLO', email: 'finance@anatt.bj', role: 'AGENT_FINANCIER', actif: true,
+  telephone: null, fonction: null, agent_id: null, derniere_connexion: '2026-12-21T10:06:11.000000Z',
+}
 
 const PAGE_VIDE = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }
 const PROFILS = ['SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_OM', 'AGENT_FINANCIER', 'CONTROLEUR', 'DAF', 'DG', 'LECTEUR']
@@ -76,6 +79,10 @@ function reponseApi(path: string): unknown {
   if (path.endsWith('/api/ordres/17/preuves')) return PREUVES_ORDRE_AMENDE
   if (path.endsWith('/api/ordres/17/historique')) return HISTORIQUE_ORDRE_AMENDE
   if (path.endsWith('/api/missions/7/etat')) return ETATS_MISSION_SIGNEE
+  // Un compte géré : la liste des utilisateurs a une ligne, avec ses actions.
+  if (path.endsWith('/api/admin/users')) {
+    return { ...PAGE_VIDE, data: [UTILISATEUR], meta: { ...PAGE_VIDE.meta, total: 1 } }
+  }
   // La file des preuves renvoie ses compteurs avec la page.
   if (path.endsWith('/api/preuves')) return { ...PAGE_VIDE, compteurs: { soumises: 0, acceptees: 0, refusees: 0, om_sans_preuve: 0 } }
   if (path.endsWith('/api/rapports/mensuel')) {
@@ -236,5 +243,22 @@ test.describe('gabarit dès 1024 px : menu fixe', () => {
     await expect(page.locator('#menu-principal')).toBeInViewport()
     await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeHidden()
     expect(await page.locator('main').evaluate((m) => m.getBoundingClientRect().left)).toBe(256)
+  })
+})
+
+test.describe('écran tactile : actions de ligne visibles sans survol', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('les actions d’un utilisateur sont visibles et assez grandes pour le doigt', async ({ page }) => {
+    await simulerApi(page, true)
+    await ouvrir(page, '/admin/utilisateurs')
+
+    const actions = page.getByTitle('Réinitialiser le mot de passe')
+    await expect(actions).toBeVisible()
+    // Masquées au repos seulement sur un appareil à souris ([@media(hover:hover)]:opacity-0).
+    expect(await actions.evaluate((b) => getComputedStyle(b.parentElement!).opacity)).toBe('1')
+    const taille = await actions.boundingBox()
+    expect(taille?.width).toBeGreaterThanOrEqual(40)
+    expect(taille?.height).toBeGreaterThanOrEqual(40)
   })
 })

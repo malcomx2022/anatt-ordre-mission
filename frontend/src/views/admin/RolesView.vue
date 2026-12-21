@@ -250,7 +250,7 @@ onMounted(charger)
           <table class="w-full text-sm">
             <thead>
               <tr class="bg-gray-50 text-left text-xs font-display text-gray-500 uppercase">
-                <th class="px-4 py-3">Permission</th>
+                <th class="sticky left-0 z-10 bg-gray-50 px-4 py-3">Permission</th>
                 <th v-for="r in roles" :key="r.cle" class="px-3 py-3 text-center">
                   <span>{{ r.libelle }}</span>
                   <span
@@ -267,11 +267,11 @@ onMounted(charger)
                     :colspan="roles.length + 1"
                     class="px-4 py-2 font-display font-bold text-anatt-700 text-xs uppercase"
                   >
-                    {{ mod.nom }}
+                    <span class="sticky left-4">{{ mod.nom }}</span>
                   </td>
                 </tr>
-                <tr v-for="perm in mod.permissions" :key="perm.cle" class="hover:bg-gray-50">
-                  <td class="px-4 py-2.5 font-body text-gray-700">
+                <tr v-for="perm in mod.permissions" :key="perm.cle" class="group hover:bg-gray-50">
+                  <td class="sticky left-0 z-[1] min-w-[11rem] bg-white group-hover:bg-gray-50 px-4 py-2.5 font-body text-gray-700 shadow-[1px_0_0_#f3f4f6]">
                     {{ perm.label }}
                     <span class="block text-[10px] text-gray-400">{{ perm.cle }}</span>
                   </td>

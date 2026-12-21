@@ -212,7 +212,7 @@ function copier(texte: string) {
     </template>
 
     <!-- Stats -->
-    <div class="grid grid-cols-4 gap-4 mb-6 animate-fade-up">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 animate-fade-up">
       <div v-for="stat in stats" :key="stat.label" class="bg-white rounded-2xl border border-gray-100 p-5">
         <div class="flex items-center justify-between mb-3">
           <div :class="[stat.iconBg, 'w-10 h-10 rounded-xl flex items-center justify-center']">
@@ -226,12 +226,12 @@ function copier(texte: string) {
 
     <!-- Filters -->
     <div class="bg-white rounded-2xl border border-gray-100 p-5 mb-6 animate-fade-up delay-100">
-      <div class="flex items-center gap-4">
-        <div class="flex-1 relative">
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div class="relative flex-1 basis-full sm:basis-auto min-w-0">
           <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
           <input v-model="searchQuery" type="text" placeholder="Rechercher par nom, e-mail, rôle…" class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 outline-none transition-all duration-200">
         </div>
-        <div class="w-56">
+        <div class="w-full sm:w-56">
           <AppCombobox
             :model-value="roleFilter || null"
             :options="roleOptionsCombo"
@@ -239,7 +239,7 @@ function copier(texte: string) {
             @change="(o) => (roleFilter = o ? String(o.value) : '')"
           />
         </div>
-        <select v-model="statutFilter" class="px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body text-gray-700 outline-none">
+        <select v-model="statutFilter" class="w-full sm:w-auto px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body text-gray-700 outline-none">
           <option value="">Tous les statuts</option>
           <option value="1">Actifs</option>
           <option value="0">Inactifs</option>
@@ -249,7 +249,8 @@ function copier(texte: string) {
 
     <!-- Users Table -->
     <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-fade-up delay-200">
-      <table class="w-full">
+      <div class="overflow-x-auto">
+      <table class="w-full [&_th]:whitespace-nowrap">
         <thead class="bg-gray-50 border-b border-gray-100">
           <tr>
             <th class="px-5 py-3.5 text-left text-xs font-display font-semibold text-gray-500 uppercase">Utilisateur</th>
@@ -294,26 +295,26 @@ function copier(texte: string) {
               <span class="text-xs font-display text-gray-500">--</span>
             </td>
             <td class="px-5 py-4 text-center">
-              <div class="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div class="flex items-center justify-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100">
                 <!-- Modifier le rôle -->
-                <button v-if="peutGerer(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-purple-50 text-purple-500" title="Modifier le rôle et la fiche agent" @click="openEditRole(u)">
+                <button v-if="peutGerer(u)" class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-purple-50 text-purple-500" title="Modifier le rôle et la fiche agent" @click="openEditRole(u)">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zM19.5 12.75v6.75A2.25 2.25 0 0117.25 21H5.25A2.25 2.25 0 013 18.75V6.75A2.25 2.25 0 015.25 4.5H12" /></svg>
                 </button>
                 <!-- Permissions (overrides par utilisateur) -->
-                <router-link v-if="peutGerer(u)" :to="`/admin/utilisateurs/${u.id}/permissions`" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-anatt-50 text-anatt-600" title="Permissions">
+                <router-link v-if="peutGerer(u)" :to="`/admin/utilisateurs/${u.id}/permissions`" class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-anatt-50 text-anatt-600" title="Permissions">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                 </router-link>
                 <!-- Réinitialiser le mot de passe -->
-                <button v-if="peutGerer(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-blue-50 text-blue-500" title="Réinitialiser le mot de passe" @click="resetPassword(u)">
+                <button v-if="peutGerer(u)" class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-blue-50 text-blue-500" title="Réinitialiser le mot de passe" @click="resetPassword(u)">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
                 </button>
                 <!-- Activer / désactiver -->
-                <button v-if="peutGerer(u) && !estSoiMeme(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-amber-50 text-amber-500" :title="u.actif ? 'Désactiver' : 'Activer'" @click="toggleActif(u)">
+                <button v-if="peutGerer(u) && !estSoiMeme(u)" class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-amber-50 text-amber-500" :title="u.actif ? 'Désactiver' : 'Activer'" @click="toggleActif(u)">
                   <svg v-if="u.actif" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
                   <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </button>
                 <!-- Supprimer -->
-                <button v-if="peutGerer(u) && !estSoiMeme(u)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-500" title="Supprimer" @click="deleteUser(u)">
+                <button v-if="peutGerer(u) && !estSoiMeme(u)" class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-500" title="Supprimer" @click="deleteUser(u)">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                 </button>
               </div>
@@ -321,6 +322,7 @@ function copier(texte: string) {
           </tr>
         </tbody>
       </table>
+      </div>
       <AppPagination
         :current-page="currentPage"
         :last-page="totalPages"
