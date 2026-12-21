@@ -127,7 +127,7 @@ const fmt = (v: number) => v.toLocaleString('fr-FR')
       </button>
     </div>
 
-    <div class="grid sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <!-- Agent (autocomplétion) -->
       <div>
         <label class="text-[11px] text-gray-500 font-body block mb-1">Bénéficiaire (agent)</label>

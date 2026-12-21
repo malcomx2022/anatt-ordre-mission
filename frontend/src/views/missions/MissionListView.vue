@@ -115,12 +115,12 @@ function changePage(p: number) { currentPage.value = p; load() }
             <tr v-if="loading"><td colspan="7" class="px-5 py-10 text-center text-gray-400 font-body">Chargement…</td></tr>
             <tr v-else-if="!ordres.length"><td colspan="7" class="px-5 py-10 text-center text-gray-400 font-body">Aucun ordre de mission.</td></tr>
             <tr v-for="o in ordres" :key="o.id" class="hover:bg-anatt-50/30 transition-colors cursor-pointer" @click="$router.push(`/ordres/${o.id}`)">
-              <td class="px-5 py-3"><span class="font-mono text-xs text-anatt-600">{{ o.reference_semo }}</span></td>
+              <td class="whitespace-nowrap px-5 py-3"><span class="font-mono text-xs text-anatt-600">{{ o.reference_semo }}</span></td>
               <td class="px-5 py-3 font-body">{{ o.agent ? `${o.agent.nom} ${o.agent.prenoms}` : '—' }}</td>
               <td class="px-5 py-3">{{ o.role }}</td>
               <td class="px-5 py-3 font-body">{{ o.mission?.destination ?? '—' }}</td>
               <td class="px-5 py-3 font-display font-semibold text-anatt-600">{{ categorieLabel(o.categorie) }}</td>
-              <td class="px-5 py-3 font-display font-semibold">{{ fmt(o.montant_total) }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-display font-semibold">{{ fmt(o.montant_total) }}</td>
               <td class="px-5 py-3"><MissionStatusBadge :statut="o.statut" /></td>
             </tr>
           </tbody>

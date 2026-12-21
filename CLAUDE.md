@@ -200,7 +200,7 @@ Clés de permission : `dashboard.consulter` · `personnel.consulter|gerer` · `o
 - **PDF** : générés par le serveur (DomPDF) ; l'écran OM-07 affiche un aperçu HTML et télécharge le PDF.
   Aucune visionneuse PDF n'est utilisée (`vue-pdf-embed`, `lucide-vue-next`, `@vueuse/core` retirés le 26/10/2026)
 - **Node** : `^20.19.0 || >=22.12.0` (`engines`, Vite 8)
-- **Tests** : Vitest 4 + Vue Test Utils (294 tests, 53 fichiers) ; Playwright (parcours critique e2e, API mockée)
+- **Tests** : Vitest 4 + Vue Test Utils (312 tests, 55 fichiers) ; Playwright (parcours critique + garde-fou responsive, API mockée)
 
 ### Backend
 - **Framework** : Laravel 12
@@ -260,7 +260,7 @@ anatt-ordre-mission/
 │   │   ├── views/              ← Pages : les 42 écrans du registre (§5) + écrans ajoutés depuis
 │   │   │                         (états, régularisations, signatures, permissions par utilisateur…)
 │   │   └── __tests__/          ← Vitest
-│   ├── e2e/                    ← Playwright (parcours-critique.spec.ts)
+│   ├── e2e/                    ← Playwright (parcours-critique.spec.ts, responsive.spec.ts)
 │   ├── public/runtime-config.js ← URL de l'API modifiable après build
 │   ├── tailwind.config.js
 │   └── vite.config.ts
@@ -482,25 +482,39 @@ extend: {
 
 ### Layout application (tous les écrans connectés)
 
-Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 27/10/2026).
+Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-3 de `docs/responsive-etat-des-lieux.md`).
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│  flag-bar fixe en haut de page (h-1, vert · or · rouge)    │
+│  flag-bar fixe en haut de page (h-1, vert · or · rouge),   │
+│  portée par AppLayout                                      │
 ├────────────────────────────────────────────────────────────│
 │  SIDEBAR (fixed, w-64 = 256px, dégradé anatt-800 → 900)    │
+│  ≥ lg (1024 px) : toujours visible ; < lg : TIROIR hors    │
+│  écran (useSidebar), ouvert par le bouton menu du TOPBAR,  │
+│  refermé au changement d'écran, à Échap, au clic du voile ;│
+│  fermé, il est `inert` (hors tabulation)                   │
 │  ┌─ Logo : AppLogo sur carte blanche (variante couleur)    │
 │  ├─ Navigation par sections (Principal, Gestion, Finances, │
 │  │   Analyses, Système) : icône SVG + libellé, sous-menus  │
 │  │   (navigation.ts, filtrée par permission)               │
 │  └─ Profil connecté (initiales, nom, rôle) + déconnexion   │
 ├────────────────────────────────────────────────────────────│
-│  TOPBAR (sticky, fond blanc) : titre + sous-titre de page, │
-│  actions de l'écran, cloche des notifications, profil      │
+│  TOPBAR (sticky, fond blanc) : bouton menu (< lg), titre + │
+│  sous-titre tronqués, actions de l'écran (ligne à part     │
+│  < sm), cloche des notifications, profil (≥ xl)            │
 ├────────────────────────────────────────────────────────────│
-│  CONTENT (ml-64, p-6, bg-gray-50) : contenu de la page     │
+│  CONTENT (lg:ml-64, p-4 sm:p-6, bg-gray-50)                │
 └────────────────────────────────────────────────────────────┘
 ```
+
+> **Responsive** : points d'arrêt Tailwind par défaut (`sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280), `lg` = frontière
+> bureau / mobile du gabarit. Aucun écran ne doit élargir la page à 360, 768 ou 1280 px (seuls les tableaux défilent dans
+> leur cadre) ni couper son contenu dans une carte : verrou `frontend/e2e/responsive.spec.ts` (fiches détail servies avec
+> des réponses de l'API réelle, `e2e/donnees-detail.ts` ; liste `DETTE` des écrans restant à corriger, à vider, jamais à
+> remplir). Une grille adaptative porte toujours sa colonne de base (`grid-cols-1 sm:grid-cols-N`), sinon elle prend la
+> largeur de son contenu le plus long. État des lieux, plan par lots et mesure sur données réelles
+> (`docs/audit_responsive_donnees.cjs`) : `docs/responsive-etat-des-lieux.md`.
 
 ---
 

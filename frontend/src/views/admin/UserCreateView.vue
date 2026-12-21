@@ -256,7 +256,7 @@ async function handleSubmit() {
     <!-- Modal succes -->
     <teleport to="body">
       <div v-if="showSuccess" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl text-center">
+        <div role="dialog" aria-modal="true" class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-sm mx-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain text-center">
           <div class="w-16 h-16 bg-green-100 rounded-full mx-auto mb-4 flex items-center justify-center">
             <svg class="w-8 h-8 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </div>

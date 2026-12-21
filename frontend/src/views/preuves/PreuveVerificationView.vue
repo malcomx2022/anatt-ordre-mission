@@ -121,7 +121,7 @@ watch(id, load, { immediate: true })
 
     <p v-if="loading" class="text-gray-400 font-body">Chargement…</p>
 
-    <div v-else-if="preuve" class="grid lg:grid-cols-5 gap-6">
+    <div v-else-if="preuve" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
       <div class="lg:col-span-3">
         <PreuveApercu :preuve-id="preuve.id" :mime="preuve.mime" :nom="preuve.nom" hauteur="640px" />
         <div v-if="preuve.autres?.length" class="mt-4 bg-white rounded-2xl border border-gray-100 p-4">

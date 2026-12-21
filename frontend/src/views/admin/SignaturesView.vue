@@ -142,7 +142,7 @@ async function supprimer(poste: PosteSignataire) {
           </span>
         </div>
 
-        <div class="mt-5 grid sm:grid-cols-3 gap-4">
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="text-[11px] text-gray-500 font-body block mb-1">Prénoms</label>
             <input

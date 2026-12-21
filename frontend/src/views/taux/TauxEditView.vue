@@ -84,27 +84,29 @@ onMounted(async () => {
     <AppCard>
       <p v-if="loading" class="text-center text-gray-400 font-body py-8">Chargement…</p>
       <div v-else>
-        <table class="w-full text-sm font-body">
-          <thead>
-            <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
-              <th class="py-2">Catégorie</th><th>Type</th><th class="text-right">Taux journalier (FCFA)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="b in baremesZone()" :key="b.id" class="border-b border-gray-50">
-              <td class="py-2 font-display font-semibold text-anatt-700">{{ categorieLabel(b.categorie) }}</td>
-              <td>{{ b.type_prise_en_charge }}</td>
-              <td class="text-right">
-                <input
-                  type="number" min="0" :value="modifies[b.id] ?? b.taux_journalier"
-                  class="w-32 px-3 py-1.5 rounded-lg border border-gray-200 text-right text-sm font-body focus:outline-none focus:border-anatt-500"
-                  :class="modifies[b.id] !== undefined ? 'border-gold-400 bg-gold-50' : ''"
-                  @input="onEdit(b, ($event.target as HTMLInputElement).value)"
-                >
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm font-body">
+            <thead>
+              <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
+                <th class="py-2">Catégorie</th><th>Type</th><th class="text-right">Taux journalier (FCFA)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="b in baremesZone()" :key="b.id" class="border-b border-gray-50">
+                <td class="py-2 font-display font-semibold text-anatt-700">{{ categorieLabel(b.categorie) }}</td>
+                <td>{{ b.type_prise_en_charge }}</td>
+                <td class="text-right">
+                  <input
+                    type="number" min="0" :value="modifies[b.id] ?? b.taux_journalier"
+                    class="w-32 px-3 py-1.5 rounded-lg border border-gray-200 text-right text-sm font-body focus:outline-none focus:border-anatt-500"
+                    :class="modifies[b.id] !== undefined ? 'border-gold-400 bg-gold-50' : ''"
+                    @input="onEdit(b, ($event.target as HTMLInputElement).value)"
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div class="flex justify-end mt-5">
           <AppButton :loading="saving" @click="enregistrer">Enregistrer les modifications</AppButton>
         </div>

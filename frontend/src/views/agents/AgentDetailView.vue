@@ -66,7 +66,7 @@ function statutVariant(s: string) {
               <AppBadge variant="info">{{ categorieLabel(agent.categorie) }}</AppBadge>
             </div>
             <p class="text-sm font-body text-gray-500 mb-3">{{ agent.grade || '—' }}</p>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm font-body text-gray-600">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm font-body text-gray-600">
               <span>Matricule : <strong>{{ agent.matricule }}</strong></span>
               <span>IFU : {{ agent.ifu || '—' }}</span>
               <span>Indice : {{ agent.indice ?? '—' }}</span>

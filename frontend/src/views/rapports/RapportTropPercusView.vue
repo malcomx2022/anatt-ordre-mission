@@ -42,7 +42,7 @@ onMounted(load)
 
     <div v-else-if="rapport" class="space-y-6">
       <!-- KPIs -->
-      <div class="grid sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <AppCard>
           <div class="text-[11px] text-gray-400 uppercase font-body">À recouvrer</div>
           <div class="font-display text-3xl font-extrabold text-red-600 mt-1">{{ fmt(rapport.a_recouvrer.montant) }}</div>

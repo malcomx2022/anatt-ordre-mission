@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAuth } from '@/composables/useAuth'
+import { useSidebar } from '@/composables/useSidebar'
 import { NAVIGATION, type NavItem } from '@/components/shared/navigation'
 
 import AppLogo from '@/components/shared/AppLogo.vue'
@@ -35,6 +36,51 @@ function isActive(to: string): boolean {
   return route.path === to || route.path.startsWith(`${to}/`)
 }
 
+// ── Responsive : tiroir sous `lg` (1024 px), menu fixe au-delà ─────────
+const { ouvert, fermer } = useSidebar()
+const boutonFermer = ref<HTMLButtonElement | null>(null)
+
+/** `true` dès 1024 px (point `lg` de Tailwind). Sans matchMedia (tests), on se comporte en bureau. */
+const requeteBureau = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(min-width: 1024px)')
+  : null
+const estBureau = ref(requeteBureau?.matches ?? true)
+function surChangementLargeur(e: MediaQueryListEvent) {
+  estBureau.value = e.matches
+  if (e.matches) fermer()
+}
+
+/** Tiroir fermé sur mobile : hors écran ET hors de la tabulation (`inert`). */
+const horsEcran = computed(() => !estBureau.value && !ouvert.value)
+
+function surTouche(e: KeyboardEvent) {
+  if (e.key === 'Escape' && ouvert.value) fermer({ rendreFocus: true })
+}
+
+// Changement d'écran (clic sur un lien du menu) : on referme le tiroir.
+watch(() => route.fullPath, () => fermer())
+
+// Tiroir ouvert : la page dessous ne défile plus, le focus entre dans le menu.
+watch(ouvert, async (estOuvert) => {
+  document.documentElement.style.overflow = estOuvert && !estBureau.value ? 'hidden' : ''
+  if (estOuvert) {
+    await nextTick()
+    boutonFermer.value?.focus()
+  }
+})
+
+onMounted(() => {
+  // Chaque écran monte son propre gabarit : arriver sur un écran, c'est tiroir fermé.
+  fermer()
+  requeteBureau?.addEventListener('change', surChangementLargeur)
+  document.addEventListener('keydown', surTouche)
+})
+onUnmounted(() => {
+  requeteBureau?.removeEventListener('change', surChangementLargeur)
+  document.removeEventListener('keydown', surTouche)
+  document.documentElement.style.overflow = ''
+})
+
 /** Les sous-entrées ne s'affichent que dans la section où l'on se trouve. */
 function sectionOuverte(item: NavItem): boolean {
   return isActive(item.to) || (item.children ?? []).some((c) => isActive(c.to))
@@ -42,19 +88,42 @@ function sectionOuverte(item: NavItem): boolean {
 </script>
 
 <template>
-  <aside class="fixed top-1 left-0 bottom-0 w-64 bg-gradient-to-b from-anatt-800 to-anatt-900 text-white z-40 overflow-y-auto flex flex-col">
-    <!-- Flag bar -->
-    <div class="fixed top-0 left-0 right-0 h-1 flex z-50">
-      <div class="flex-1 bg-benin-green"></div>
-      <div class="flex-1 bg-gold-400"></div>
-      <div class="flex-1 bg-benin-red"></div>
-    </div>
+  <!-- Voile du tiroir (mobile / tablette) : un clic referme le menu. -->
+  <Transition name="voile">
+    <div
+      v-if="ouvert"
+      class="fixed inset-0 top-1 bg-black/40 z-40 lg:hidden"
+      aria-hidden="true"
+      data-test="voile-menu"
+      @click="fermer({ rendreFocus: true })"
+    />
+  </Transition>
 
+  <!-- Menu : tiroir hors écran sous `lg`, fixe et toujours visible au-delà.
+       (La barre tricolore est portée par AppLayout : un enfant `fixed` d'un
+       élément transformé serait positionné par rapport à lui, non à l'écran.) -->
+  <aside
+    id="menu-principal"
+    aria-label="Menu principal"
+    class="fixed top-1 left-0 bottom-0 w-64 max-w-[85vw] bg-gradient-to-b from-anatt-800 to-anatt-900 text-white z-50 overflow-y-auto overscroll-contain flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none lg:translate-x-0 lg:z-40"
+    :class="ouvert ? 'translate-x-0 shadow-2xl' : '-translate-x-full'"
+    :inert="horsEcran || undefined"
+  >
     <!-- Logo ANaTT (logo officiel couleur sur badge blanc) -->
-    <div class="p-4 border-b border-white/10">
-      <div class="bg-white rounded-xl p-3 flex justify-center shadow-sm">
+    <div class="p-4 border-b border-white/10 flex items-start gap-2">
+      <div class="flex-1 bg-white rounded-xl p-3 flex justify-center shadow-sm">
         <AppLogo size="md" />
       </div>
+      <button
+        ref="boutonFermer"
+        type="button"
+        class="lg:hidden shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-anatt-100 hover:bg-white/10 hover:text-white transition-colors"
+        aria-label="Fermer le menu"
+        data-test="fermer-menu"
+        @click="fermer({ rendreFocus: true })"
+      >
+        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
     </div>
 
     <!-- Navigation -->
@@ -118,10 +187,18 @@ function sectionOuverte(item: NavItem): boolean {
           <p class="text-sm font-medium truncate">{{ auth.user?.name || 'Utilisateur' }}</p>
           <p class="text-[10px] text-anatt-200">{{ auth.user?.role || '' }}</p>
         </div>
-        <button class="text-anatt-200 hover:text-white" @click="auth.logout(); $router.push('/login')">
+        <button type="button" class="w-10 h-10 -mr-2 rounded-lg flex items-center justify-center text-anatt-200 hover:text-white hover:bg-white/10 transition-colors" aria-label="Se déconnecter" title="Se déconnecter" @click="auth.logout(); $router.push('/login')">
           <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
         </button>
       </div>
     </div>
   </aside>
 </template>
+
+<style scoped>
+.voile-enter-active, .voile-leave-active { transition: opacity .2s ease; }
+.voile-enter-from, .voile-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .voile-enter-active, .voile-leave-active { transition: none; }
+}
+</style>

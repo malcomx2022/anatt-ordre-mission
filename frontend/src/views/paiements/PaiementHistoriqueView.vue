@@ -91,9 +91,9 @@ function changePage(p: number) { currentPage.value = p; load() }
               <td class="px-5 py-3 font-body">{{ v.beneficiaire ?? '—' }}<span v-if="v.mission?.objet" class="block text-gray-400 text-xs">{{ v.mission.objet }}</span></td>
               <td class="px-5 py-3 font-display">{{ v.type }}</td>
               <td class="px-5 py-3"><OperateurBadge :operateur="(v.operateur as Operateur)" /></td>
-              <td class="px-5 py-3 font-mono text-xs">{{ v.telephone }}</td>
-              <td class="px-5 py-3 font-display font-semibold">{{ fmt(v.montant) }}</td>
-              <td class="px-5 py-3 font-body text-gray-500 text-xs">{{ v.date_paiement ? new Date(v.date_paiement).toLocaleString('fr-FR') : '—' }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-mono text-xs">{{ v.telephone }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-display font-semibold">{{ fmt(v.montant) }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-body text-gray-500 text-xs">{{ v.date_paiement ? new Date(v.date_paiement).toLocaleString('fr-FR') : '—' }}</td>
             </tr>
           </tbody>
         </table>

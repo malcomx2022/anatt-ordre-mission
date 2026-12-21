@@ -59,23 +59,25 @@ async function dossier() {
       </AppButton>
     </div>
 
-    <table v-if="etat.pieces?.length" class="w-full text-sm font-body">
-      <thead>
-        <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
-          <th class="py-2">Annexe</th><th>OM</th><th>Bénéficiaire</th><th>Référence</th><th>Date</th><th class="text-right">Pièce</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="p in etat.pieces" :key="p.annexe" class="border-b border-gray-50">
-          <td class="py-2 font-display font-semibold text-anatt-600">{{ p.annexe }}</td>
-          <td>{{ p.numero }}</td>
-          <td>{{ p.beneficiaire }}</td>
-          <td class="text-xs">{{ p.reference }}</td>
-          <td class="text-xs">{{ p.date }}</td>
-          <td class="text-right"><button class="text-xs font-display font-semibold text-anatt-600 hover:underline" @click="ouverte = p">Voir</button></td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="etat.pieces?.length" class="overflow-x-auto">
+      <table class="w-full text-sm font-body">
+        <thead>
+          <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
+            <th class="py-2">Annexe</th><th>OM</th><th>Bénéficiaire</th><th>Référence</th><th>Date</th><th class="text-right">Pièce</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="p in etat.pieces" :key="p.annexe" class="border-b border-gray-50">
+            <td class="py-2 font-display font-semibold text-anatt-600">{{ p.annexe }}</td>
+            <td>{{ p.numero }}</td>
+            <td>{{ p.beneficiaire }}</td>
+            <td class="text-xs">{{ p.reference }}</td>
+            <td class="text-xs">{{ p.date }}</td>
+            <td class="text-right"><button class="text-xs font-display font-semibold text-anatt-600 hover:underline" @click="ouverte = p">Voir</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p v-else class="text-sm text-gray-500 font-body">Aucune pièce jointe (bénéficiaires sans reliquat à justifier).</p>
 
     <div v-if="etat.exclus?.length" class="mt-4 bg-gold-50 border border-gold-200 rounded-xl p-4">

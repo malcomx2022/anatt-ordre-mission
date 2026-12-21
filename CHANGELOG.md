@@ -9,6 +9,26 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Responsive : état des lieux, garde-fou, gabarit et écrans métier (21/12/2026)
+
+- **État des lieux** : `docs/responsive-etat-des-lieux.md` (mesures sur 35 écrans à 360/768/1024/1280 px, causes,
+  plan en 6 lots) et script rejouable `docs/audit_responsive.cjs`.
+- **Gabarit** : sous 1024 px, le menu latéral devient un tiroir (bouton menu dans la barre du haut, voile, `Échap`,
+  refermé au changement d'écran, `inert` une fois fermé) et le contenu prend toute la largeur ; titre de page tronqué,
+  actions de l'écran sur leur propre ligne en mobile, marges réduites. Bureau inchangé. À 360 px, le contenu passe
+  de 104 px à 360 px ; les écrans qui débordent passent de 30 à 2 (`/admin/utilisateurs`, `/admin/parametres`).
+- **Composants partagés (lot 2)** : fenêtres modales à hauteur bornée (corps qui défile, boutons du pied toujours
+  visibles, `Échap`, `role="dialog"`), pagination compacte en mobile (« 3 / 7 »), étapes de la retranscription
+  lisibles en mobile (« Étape 2 / 3 — … ») ; modales de l'administration des utilisateurs bornées de même.
+- **Écrans métier (lot 3)** : mesurés sur l'API réelle et les données de démonstration
+  (`docs/audit_responsive_donnees.cjs`, fiches détail comprises). Plus aucun contenu coupé ni débordement sur
+  31 écrans à 360/768/1024 px : grilles adaptatives sans colonne de base corrigées (`grid-cols-1`, cause commune
+  à 16 grilles), tableaux bruts dans un cadre qui défile, références, montants et dates sur une ligne, fiche OM,
+  journal de l'OM, fiche état (onglets de tranche), filtres des preuves et recherches adaptés au mobile.
+- **Garde-fou** : `frontend/e2e/responsive.spec.ts` (aucun écran ne déborde ni ne coupe son contenu à
+  360/768/1280 px, fiches détail servies avec des réponses de l'API réelle, comportement du tiroir) ;
+  `src/__tests__/menu-responsive.spec.ts` (Vitest).
+
 ### Revue complète avant réinstallation ; guide de réinstallation (07/12/2026)
 
 - **Double paiement par concurrence** : `FileGenerator` verrouille la mission puis les versements éligibles, et

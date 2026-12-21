@@ -108,9 +108,9 @@ async function telecharger(lot: LotPaiement) {
               </td>
               <td class="px-5 py-3"><OperateurBadge :operateur="lot.operateur" /></td>
               <td class="px-5 py-3">{{ lot.nb_lignes }}</td>
-              <td class="px-5 py-3 font-display font-semibold">{{ fmt(lot.montant_total) }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-display font-semibold">{{ fmt(lot.montant_total) }}</td>
               <td class="px-5 py-3"><PaiementStatusBadge :statut="lot.statut" /></td>
-              <td class="px-5 py-3 font-body text-gray-500 text-xs">{{ lot.genere_le ? new Date(lot.genere_le).toLocaleDateString('fr-FR') : '—' }}</td>
+              <td class="whitespace-nowrap px-5 py-3 font-body text-gray-500 text-xs">{{ lot.genere_le ? new Date(lot.genere_le).toLocaleDateString('fr-FR') : '—' }}</td>
               <td class="px-5 py-3">
                 <button v-if="lot.nom_fichier" class="text-anatt-600 hover:underline text-xs font-display font-semibold" @click="telecharger(lot)">Télécharger</button>
               </td>

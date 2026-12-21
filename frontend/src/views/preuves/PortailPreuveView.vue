@@ -386,7 +386,7 @@ onMounted(async () => {
             </li>
           </ul>
 
-          <div class="grid sm:grid-cols-2 gap-4 mt-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
             <div class="sm:col-span-2">
               <label for="ref-preuve" class="block text-sm font-display font-medium text-gray-700 mb-1.5">Référence de l’attestation <span class="text-gray-400 font-normal">(facultatif)</span></label>
               <input id="ref-preuve" v-model="refPreuve" maxlength="60" placeholder="ex. PDM-2026-342552145483"

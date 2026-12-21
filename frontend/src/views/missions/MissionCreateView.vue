@@ -130,7 +130,7 @@ function terminer() {
       <!-- ÉTAPE 1 — Contexte commun -->
       <AppCard v-if="step === 1">
         <h2 class="font-display font-bold text-gray-800 mb-4">Contexte de la mission</h2>
-        <div class="grid sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label class="text-[11px] text-gray-500 font-body block mb-1">Objet / thème</label>
             <input v-model="store.contexte.objet" type="text" class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500">
@@ -215,7 +215,7 @@ function terminer() {
       <!-- ÉTAPE 3 — Récapitulatif -->
       <AppCard v-else>
         <h2 class="font-display font-bold text-gray-800 mb-4">Récapitulatif</h2>
-        <div class="grid sm:grid-cols-2 gap-3 text-sm font-body mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-body mb-5">
           <p><span class="text-gray-400">Objet :</span> <strong>{{ store.contexte.objet }}</strong></p>
           <p><span class="text-gray-400">Destination :</span> <strong>{{ store.contexte.destination }}</strong> ({{ store.contexte.zone_code }})</p>
           <p><span class="text-gray-400">Période :</span> {{ store.contexte.date_depart }} → {{ store.contexte.date_retour }} ({{ store.nbJoursMission }} j)</p>

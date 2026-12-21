@@ -227,13 +227,13 @@ onMounted(load)
       <!-- En-tête -->
       <AppCard>
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <h2 class="text-xl font-display font-bold text-gray-800">{{ ordre.reference_semo }}</h2>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
+            <h2 class="text-xl font-display font-bold text-gray-800 break-all">{{ ordre.reference_semo }}</h2>
             <MissionStatusBadge :statut="ordre.statut" />
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600">{{ ordre.role }}</span>
             <span v-if="reliquatNegatif" class="px-3 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-600">Trop-perçu</span>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <AppButton v-if="peutRejeterOm" variant="danger" :loading="action" @click="ouvrirRejet">
               <span class="inline-flex items-center gap-2">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -320,7 +320,7 @@ onMounted(load)
         </div>
       </AppCard>
 
-      <div class="grid lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Mission -->
         <AppCard>
           <h3 class="font-display font-bold text-gray-800 mb-3">Mission</h3>
@@ -363,7 +363,8 @@ onMounted(load)
       <!-- Versements -->
       <AppCard>
         <h3 class="font-display font-bold text-gray-800 mb-3">Versements</h3>
-        <table class="w-full text-sm font-body">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm font-body whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
           <thead>
             <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
               <th class="py-2">Tranche</th><th>Opérateur</th><th>Téléphone</th><th class="text-right">Montant</th><th>Statut</th><th>Date paiement</th>
@@ -380,7 +381,8 @@ onMounted(load)
               <td class="text-gray-500 text-xs">{{ v.date_paiement ? new Date(v.date_paiement).toLocaleString('fr-FR') : '—' }}</td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
       </AppCard>
 
       <!-- Preuves de mission : justification du reliquat -->

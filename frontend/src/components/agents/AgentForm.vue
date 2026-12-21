@@ -43,7 +43,7 @@ function err(champ: string): string | null {
 
 <template>
   <form class="space-y-5" @submit.prevent="emit('submit')">
-    <div class="grid sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <label class="text-[11px] text-gray-500 font-body block mb-1">Nom</label>
         <input v-model="form.nom" type="text" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-body focus:outline-none focus:border-anatt-500">
