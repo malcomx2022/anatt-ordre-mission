@@ -320,7 +320,8 @@ anatt-ordre-mission/
     ├── checklist-post-deploiement.md · runbook-mise-a-jour-cron.md · mise-a-jour-2026-11-04.md · mise-a-jour-2026-12-02.md (déroulés des 04/11 et 02/12)
     ├── 00_galerie_index.html … 56_preuve_verification.html  ← pages d'écran tirées des CAPTURES de l'app réelle (ecrans/*.jpg),
     │                                           générées par generer_maquettes.py (refonte du 26/10/2026 ; recapturées le 02/12/2026 avec les preuves de mission)
-    └── capturer_ecrans.cjs · ecrans/        ← captures Playwright (API + SPA sur les données de démonstration)
+    └── capturer_ecrans.cjs · ecrans/        ← captures Playwright (API + SPA sur les données de démonstration),
+                                               bureau 1440 px et téléphone 390 px (ecrans/mobile/, recapturées le 21/12/2026)
 ```
 
 ---
@@ -482,7 +483,7 @@ extend: {
 
 ### Layout application (tous les écrans connectés)
 
-Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-4 de `docs/responsive-etat-des-lieux.md`).
+Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-5 de `docs/responsive-etat-des-lieux.md`).
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -512,6 +513,8 @@ Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/
 > bureau / mobile du gabarit. Aucun écran ne doit élargir la page à 360, 768 ou 1280 px (seuls les tableaux défilent dans
 > leur cadre) ni couper son contenu dans une carte : verrou `frontend/e2e/responsive.spec.ts` (fiches détail servies avec
 > des réponses de l'API réelle, `e2e/donnees-detail.ts` ; liste `DETTE` vide depuis le lot 4, à ne jamais remplir).
+> Texte d'au moins 11 px (taille des badges) ; sous `lg`, cibles tactiles de 40 × 40 px (`min-h-10 lg:min-h-0`). Un
+> `col-span-N` dans une grille adaptative prend le même préfixe que ses colonnes (`sm:col-span-2`), sinon colonne implicite.
 > Aucune action réservée au survol : masquer au repos seulement sur un appareil à souris
 > (`[@media(hover:hover)]:opacity-0`), zones tactiles de 40 px sous `lg`. Une grille adaptative porte toujours sa colonne de base (`grid-cols-1 sm:grid-cols-N`), sinon elle prend la
 > largeur de son contenu le plus long. État des lieux, plan par lots et mesure sur données réelles

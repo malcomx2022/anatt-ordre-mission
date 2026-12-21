@@ -339,7 +339,7 @@ function copier(texte: string) {
           <p class="text-sm font-body text-gray-500 mb-4">Nouveau mot de passe temporaire pour <span class="font-semibold">{{ resetResult.name }}</span>. Communiquez-le de façon sécurisée — il ne sera plus affiché.</p>
           <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-5">
             <code class="flex-1 text-sm font-mono text-gray-800 break-all">{{ resetResult.password }}</code>
-            <button class="px-2 py-1 text-xs font-display rounded-lg bg-gray-200 hover:bg-gray-300" @click="copier(resetResult.password)">Copier</button>
+            <button class="min-h-10 lg:min-h-0 px-2 py-1 text-xs font-display rounded-lg bg-gray-200 hover:bg-gray-300" @click="copier(resetResult.password)">Copier</button>
           </div>
           <button class="w-full px-4 py-2.5 bg-anatt-500 text-white rounded-xl text-sm font-display font-medium hover:bg-anatt-600" @click="resetResult = null">Fermer</button>
         </div>

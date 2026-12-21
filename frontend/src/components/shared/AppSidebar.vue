@@ -129,7 +129,7 @@ function sectionOuverte(item: NavItem): boolean {
     <!-- Navigation -->
     <nav class="p-3 space-y-1 flex-1">
       <template v-for="group in navigation" :key="group.title">
-        <p class="text-[10px] uppercase tracking-wider text-anatt-200/60 px-3 py-2 mt-3 first:mt-0 font-display font-semibold">
+        <p class="text-[11px] uppercase tracking-wider text-anatt-200/60 px-3 py-2 mt-3 first:mt-0 font-display font-semibold">
           {{ group.title }}
         </p>
         <template v-for="item in group.items" :key="item.to">
@@ -156,7 +156,7 @@ function sectionOuverte(item: NavItem): boolean {
             </svg>
           </component>
           {{ item.label }}
-          <span v-if="item.badge" class="ml-auto bg-orange-500 text-[10px] px-1.5 py-0.5 rounded-full">
+          <span v-if="item.badge" class="ml-auto bg-orange-500 text-[11px] px-1.5 py-0.5 rounded-full">
             {{ item.badge }}
           </span>
         </router-link>
@@ -185,7 +185,7 @@ function sectionOuverte(item: NavItem): boolean {
         </div>
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium truncate">{{ auth.user?.name || 'Utilisateur' }}</p>
-          <p class="text-[10px] text-anatt-200">{{ auth.user?.role || '' }}</p>
+          <p class="text-[11px] text-anatt-200">{{ auth.user?.role || '' }}</p>
         </div>
         <button type="button" class="w-10 h-10 -mr-2 rounded-lg flex items-center justify-center text-anatt-200 hover:text-white hover:bg-white/10 transition-colors" aria-label="Se déconnecter" title="Se déconnecter" @click="auth.logout(); $router.push('/login')">
           <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>

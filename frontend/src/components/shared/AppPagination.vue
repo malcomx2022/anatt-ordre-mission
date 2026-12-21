@@ -31,7 +31,7 @@ const pages = computed(() => {
       <button
         type="button"
         :disabled="currentPage <= 1"
-        class="px-3 h-9 rounded-lg text-sm font-display disabled:opacity-40"
+        class="px-3 h-10 lg:h-9 rounded-lg text-sm font-display disabled:opacity-40"
         @click="emit('page-change', currentPage - 1)"
       >
         Préc.
@@ -43,7 +43,7 @@ const pages = computed(() => {
         v-for="page in pages"
         :key="page"
         type="button"
-        class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-lg text-sm font-display"
+        class="hidden sm:inline-flex items-center justify-center w-10 h-10 lg:w-9 lg:h-9 rounded-lg text-sm font-display"
         :class="page === currentPage ? 'bg-anatt-500 text-white' : 'text-gray-600 hover:bg-gray-100'"
         :aria-current="page === currentPage ? 'page' : undefined"
         @click="emit('page-change', page)"
@@ -53,7 +53,7 @@ const pages = computed(() => {
       <button
         type="button"
         :disabled="currentPage >= lastPage"
-        class="px-3 h-9 rounded-lg text-sm font-display disabled:opacity-40"
+        class="px-3 h-10 lg:h-9 rounded-lg text-sm font-display disabled:opacity-40"
         @click="emit('page-change', currentPage + 1)"
       >
         Suiv.

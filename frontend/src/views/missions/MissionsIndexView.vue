@@ -98,7 +98,7 @@ const periode = (m: MissionResume) => {
             <button
               v-for="f in filtres"
               :key="f.valeur"
-              class="px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
+              class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
               :class="etat === f.valeur
                 ? 'bg-anatt-500 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
@@ -147,7 +147,7 @@ const periode = (m: MissionResume) => {
               <!-- Deux documents par mission : avances, puis reliquats. -->
               <div class="flex flex-col gap-1.5">
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] font-bold text-gray-400 uppercase w-9">Av.</span>
+                  <span class="text-[11px] font-bold text-gray-400 uppercase w-9">Av.</span>
                   <EtatStatusBadge v-if="m.etat_statut" :statut="m.etat_statut" />
                   <AppBadge v-else variant="neutral">À établir</AppBadge>
                   <span v-if="m.etat_numero" class="text-xs text-gray-500 font-body">
@@ -155,7 +155,7 @@ const periode = (m: MissionResume) => {
                   </span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] font-bold text-gray-400 uppercase w-9">Rel.</span>
+                  <span class="text-[11px] font-bold text-gray-400 uppercase w-9">Rel.</span>
                   <EtatStatusBadge v-if="m.etat_reliquat_statut" :statut="m.etat_reliquat_statut" />
                   <span v-else class="text-xs text-gray-400 font-body italic">
                     {{ m.etat_statut === 'VALIDE' ? 'À établir' : 'Verrouillé' }}

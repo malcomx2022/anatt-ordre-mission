@@ -328,7 +328,7 @@ onMounted(load)
             <dt class="text-gray-400">Objet</dt><dd>{{ ordre.mission?.objet ?? '—' }}</dd>
             <dt class="text-gray-400">Destination</dt><dd>{{ ordre.mission?.destination ?? '—' }}</dd>
             <dt class="text-gray-400">Zone</dt><dd>{{ ordre.zone_code }}</dd>
-            <dt class="text-gray-400">Période</dt><dd>{{ ordre.mission?.date_depart }} → {{ ordre.mission?.date_retour }}</dd>
+            <dt class="text-gray-400">Période</dt><dd><span class="whitespace-nowrap">{{ ordre.mission?.date_depart }}</span> → <span class="whitespace-nowrap">{{ ordre.mission?.date_retour }}</span></dd>
             <dt class="text-gray-400">Imputation</dt><dd>{{ ordre.mission?.imputation_budgetaire ?? '—' }}</dd>
             <dt class="text-gray-400">Moyen transport</dt><dd>{{ ordre.moyen_transport ?? '—' }}</dd>
             <dt class="text-gray-400">Conducteur à bord</dt><dd>{{ ordre.conducteur_a_bord ?? '—' }}</dd>

@@ -16,7 +16,7 @@ defineProps<{
       variant === 'outline' ? 'border-2 border-anatt-500 text-anatt-600 hover:bg-anatt-500 hover:text-white' :
       variant === 'ghost' ? 'text-gray-600 hover:bg-gray-100' :
       'bg-anatt-500 text-white hover:bg-anatt-600 shadow-[0_4px_12px_rgba(29,158,79,0.25)]',
-      size === 'sm' ? 'px-3 py-1.5 text-xs' :
+      size === 'sm' ? 'min-h-10 lg:min-h-0 px-3 py-1.5 text-xs' :
       size === 'lg' ? 'px-8 py-3.5' :
       'px-6 py-3',
     ]"

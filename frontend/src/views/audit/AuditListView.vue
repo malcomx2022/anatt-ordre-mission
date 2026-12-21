@@ -177,13 +177,13 @@ function resumeDonnees(d: AuditLog['donnees']): string {
               <td class="px-5 py-3 font-body text-xs text-gray-600">{{ new Date(e.created_at).toLocaleString('fr-FR') }}</td>
               <td class="px-5 py-3">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-display font-bold bg-anatt-100 text-anatt-700">{{ initiales(e.utilisateur?.name) }}</div>
+                  <div class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-display font-bold bg-anatt-100 text-anatt-700">{{ initiales(e.utilisateur?.name) }}</div>
                   <span class="text-sm font-body text-gray-700">{{ e.utilisateur?.name ?? '—' }}</span>
                 </div>
               </td>
               <td class="px-5 py-3">
                 <span class="px-2.5 py-1 text-xs font-display font-semibold rounded-lg" :class="couleurAction(e.action)">{{ e.action }}</span>
-                <span v-if="decisionAnnulee(e.donnees)" class="block mt-1.5 text-[10px] font-display font-semibold text-gold-600" data-test="revirement">Revient sur une décision</span>
+                <span v-if="decisionAnnulee(e.donnees)" class="block mt-1.5 text-[11px] font-display font-semibold text-gold-600" data-test="revirement">Revient sur une décision</span>
               </td>
               <td class="px-5 py-3 font-body text-gray-600">{{ e.entite }}<span v-if="e.entite_id" class="text-gray-400"> #{{ e.entite_id }}</span></td>
               <td class="px-5 py-3 font-body text-[11px] text-gray-500 max-w-xs truncate" :title="resumeDonnees(e.donnees)">{{ resumeDonnees(e.donnees) }}</td>

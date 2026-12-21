@@ -134,7 +134,7 @@ const periode = (e: EtatPaiement) => {
             <button
               v-for="f in filtres"
               :key="f.valeur"
-              class="px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
+              class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
               :class="statut === f.valeur
                 ? 'bg-anatt-500 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
@@ -146,7 +146,7 @@ const periode = (e: EtatPaiement) => {
             <button
               v-for="f in filtresTranche"
               :key="f.valeur"
-              class="px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
+              class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors"
               :class="tranche === f.valeur
                 ? 'bg-gold-500 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"

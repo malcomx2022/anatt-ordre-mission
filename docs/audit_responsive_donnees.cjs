@@ -13,7 +13,9 @@
  *   Variables : API_URL, APP_URL, CAPTURES=<dossier> (captures pleine page des écrans en défaut).
  *
  * Pour chaque écran : largeur du document (doit rester ≤ écran) et textes COUPÉS par une carte
- * (`overflow: hidden`) sans troncature volontaire — invisibles, donc un défaut même sans débordement.
+ * (`overflow: hidden`) sans troncature volontaire — invisibles, donc un défaut même sans débordement —,
+ * et grilles aux colonnes INÉGALES (colonne implicite : `col-span-2` sans préfixe dans une grille à
+ * une colonne) — toutes les grilles du projet ont des pistes égales ; sinon les cartes se superposent.
  * L'API limite à 60 requêtes par minute et par compte : un écran servi en erreur (429) est rejoué
  * après une pause d'une minute.
  */
@@ -45,6 +47,12 @@ function mesurer() {
   }
   const fautifs = []
   const coupes = []
+  const ecrases = [] // grilles aux colonnes inégales : colonne implicite, cartes superposées
+  for (const g of document.querySelectorAll('body *')) {
+    if (getComputedStyle(g).display !== 'grid' || !g.getBoundingClientRect().width) continue
+    const pistes = getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat)
+    if (pistes.length > 1 && Math.max(...pistes) - Math.min(...pistes) > 2) ecrases.push(`grille ${pistes.map(Math.round).join(' / ')} px « ${(g.textContent || '').trim().slice(0, 30)} »`)
+  }
   for (const el of document.querySelectorAll('body *')) {
     const b = el.getBoundingClientRect()
     if (!b.width) continue
@@ -62,7 +70,7 @@ function mesurer() {
       }
     }
   }
-  return { vw, doc: document.documentElement.scrollWidth, fautifs: fautifs.slice(0, 5), coupes: coupes.slice(0, 5) }
+  return { vw, doc: document.documentElement.scrollWidth, fautifs: fautifs.slice(0, 5), coupes: coupes.slice(0, 5), ecrases: ecrases.slice(0, 5) }
 }
 
 ;(async () => {
@@ -113,11 +121,12 @@ function mesurer() {
       }
       await page.evaluate(() => document.fonts.ready)
       const m = await page.evaluate(mesurer)
-      const ok = m.doc <= m.vw && !m.coupes.length
+      const ok = m.doc <= m.vw && !m.coupes.length && !m.ecrases.length
       if (!ok) defauts++
       console.log(`${largeur} ${ok ? 'OK' : 'KO'} ${route} (document ${m.doc} px)`)
       for (const f of m.fautifs) console.log(`      déborde : ${f}`)
       if (m.coupes.length) console.log(`      coupé   : ${m.coupes.join(' | ')}`)
+      if (m.ecrases.length) console.log(`      grille  : ${m.ecrases.join(' | ')}`)
       if (!ok && CAPTURES) {
         fs.mkdirSync(CAPTURES, { recursive: true })
         await page.screenshot({ path: path.join(CAPTURES, `${largeur}${route.replace(/\//g, '_')}.png`), fullPage: true })

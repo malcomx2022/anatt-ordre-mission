@@ -121,7 +121,7 @@ function formatDate(iso: string): string {
               <div class="bg-gray-50 rounded-xl p-4">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
                   <p class="text-sm font-display font-semibold text-gray-800 break-words min-w-0">{{ event.action }}</p>
-                  <span class="text-[10px] font-display font-bold bg-anatt-50 text-anatt-600 px-2 py-0.5 rounded-full">{{ event.role }}</span>
+                  <span class="text-[11px] font-display font-bold bg-anatt-50 text-anatt-600 px-2 py-0.5 rounded-full">{{ event.role }}</span>
                 </div>
                 <p class="text-xs text-gray-500 font-body mb-1">{{ event.date }} - {{ event.user }}</p>
                 <p class="text-xs text-gray-400 font-body">IP: {{ event.ip }}</p>

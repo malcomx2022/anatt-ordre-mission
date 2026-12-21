@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Génère les pages d'écran de docs/ (00_galerie_index.html, 01_login.html … 53_moov.html) à partir des
-CAPTURES de l'application réelle (docs/ecrans/*.jpg, produites par docs/capturer_ecrans.cjs).
+CAPTURES de l'application réelle (docs/ecrans/*.jpg en bureau, docs/ecrans/mobile/*.jpg sur téléphone,
+produites par docs/capturer_ecrans.cjs).
 
 Usage :
     node docs/capturer_ecrans.cjs      # API + SPA démarrés sur les données de démonstration
@@ -179,6 +180,10 @@ h1{font-size:26px;font-weight:800;margin:0 0 8px}
 .note{background:#FBF3E0;border:1px solid #EBCF8A;border-left:4px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:14px}
 .capture{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:12px;box-shadow:0 16px 40px -10px rgba(0,0,0,.08)}
 .capture img{display:block;width:100%;height:auto;border-radius:8px}
+.captures{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media (min-width:900px){.captures{grid-template-columns:minmax(0,1fr) 300px}}
+.capture figcaption{font-family:'Sora',sans-serif;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 8px 2px}
+.capture.mobile{max-width:330px;justify-self:center;width:100%}
 .pied-nav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
 a.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:12px;border:2px solid var(--anatt);color:var(--anatt-600);font-weight:600;font-size:13px;text-decoration:none;transition:all .2s}
 a.btn:hover{background:var(--anatt);color:#fff}
@@ -249,7 +254,12 @@ def page_ecran(i, ecran, captures, capture_le):
         f'<div class="meta"><span class="badge">{e(route.split("?")[0])}</span>'
         f'<span class="badge blue">{e(vue)}</span><span class="badge gold">Profil : {e(profil)}</span></div>'
         f"{note}"
-        f'<div class="capture"><img src="ecrans/{capture}.jpg" alt="Capture de l\'écran « {e(titre)} »" loading="lazy"></div>'
+        f'<div class="captures"><figure class="capture" style="margin:0"><figcaption>Bureau · 1440 px</figcaption>'
+        f'<img src="ecrans/{capture}.jpg" alt="Capture de l\'écran « {e(titre)} » sur ordinateur" loading="lazy"></figure>'
+        + (f'<figure class="capture mobile" style="margin:0"><figcaption>Téléphone · 390 px</figcaption>'
+           f'<img src="ecrans/{info["mobile"]}" alt="Capture de l\'écran « {e(titre)} » sur téléphone" loading="lazy"></figure>'
+           if info.get("mobile") else "")
+        + "</div>"
         f"{nav}"
     )
     return gabarit(titre, corps, capture_le)
@@ -279,7 +289,8 @@ def galerie(captures, capture_le):
         "<h1>Galerie des écrans</h1>"
         f"<p>{n} écrans de l'application, capturés sur le build de production avec les données de démonstration "
         f"(mission DEMO-CIRCUIT avancée jusqu'à la validation de l'état des avances, un amendement en trop-perçu et un "
-        f"lot MTN généré, une preuve de mission déposée sur le portail). Ces pages remplacent les maquettes dessinées en août 2026 ; elles se régénèrent avec "
+        f"lot MTN généré, une preuve de mission déposée sur le portail). Chaque écran est montré sur ordinateur (1440 px) et sur téléphone "
+        f"(390 px, écran tactile : menu en tiroir, actions visibles sans survol). Ces pages remplacent les maquettes dessinées en août 2026 ; elles se régénèrent avec "
         f"<code>docs/capturer_ecrans.cjs</code> puis <code>docs/generer_maquettes.py</code>.</p>"
         f'<div class="meta"><span class="badge">Capturé le {e(capture_le)}</span>'
         f'<span class="badge blue">Référence : frontend/src/router/index.ts, CLAUDE.md §5</span></div>'

@@ -164,8 +164,8 @@ async function deleteBackup(name: string) {
             </td>
             <td class="px-5 py-3 text-sm font-body text-gray-600">{{ backup.date }}</td>
             <td class="px-5 py-3 text-center text-sm font-display font-semibold text-gray-700">{{ backup.size }}</td>
-            <td class="px-5 py-3 text-center"><span :class="backup.type === 'Manuel' ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-600'" class="px-2 py-0.5 text-[10px] font-display font-semibold rounded-full">{{ backup.type }}</span></td>
-            <td class="px-5 py-3 text-center"><span class="px-2 py-0.5 bg-green-50 text-green-700 text-[10px] font-display font-semibold rounded-full">{{ backup.status }}</span></td>
+            <td class="px-5 py-3 text-center"><span :class="backup.type === 'Manuel' ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-600'" class="px-2 py-0.5 text-[11px] font-display font-semibold rounded-full">{{ backup.type }}</span></td>
+            <td class="px-5 py-3 text-center"><span class="px-2 py-0.5 bg-green-50 text-green-700 text-[11px] font-display font-semibold rounded-full">{{ backup.status }}</span></td>
             <td class="px-5 py-3 text-center">
               <div class="flex items-center justify-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100">
                 <button class="w-10 h-10 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg hover:bg-blue-50 text-blue-600" title="Télécharger" @click="downloadBackup(backup.name)">
