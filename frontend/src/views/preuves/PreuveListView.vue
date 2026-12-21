@@ -101,10 +101,10 @@ onMounted(load)
     </div>
 
     <div class="flex flex-wrap items-center gap-3 mb-6">
-      <div class="inline-flex rounded-xl border border-gray-200 overflow-hidden">
+      <div class="inline-flex max-w-full overflow-x-auto rounded-xl border border-gray-200">
         <button
           v-for="f in FILTRES" :key="f[0]"
-          class="px-4 py-2 text-sm font-display font-medium transition-colors"
+          class="shrink-0 whitespace-nowrap px-4 py-2 text-sm font-display font-medium transition-colors"
           :class="filtre === f[0] ? 'bg-anatt-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'"
           @click="changerFiltre(f[0])"
         >{{ f[1] }}</button>
@@ -149,7 +149,7 @@ onMounted(load)
                 <p class="text-gray-900">{{ p.ordre_mission?.reference_semo }}</p>
                 <p class="text-xs text-gray-400 truncate max-w-[16rem]">{{ p.mission?.objet }} — {{ p.mission?.destination }}</p>
               </td>
-              <td class="px-5 py-3 text-right font-display font-semibold text-gray-900">{{ fmt(p.ordre_mission?.reliquat ?? 0) }}</td>
+              <td class="whitespace-nowrap px-5 py-3 text-right font-display font-semibold text-gray-900">{{ fmt(p.ordre_mission?.reliquat ?? 0) }}</td>
               <td class="px-5 py-3 max-w-[16rem]">
                 <p class="text-gray-600 truncate">{{ p.nom }}</p>
                 <p

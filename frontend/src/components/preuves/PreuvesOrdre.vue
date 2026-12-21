@@ -78,28 +78,30 @@ onMounted(charger)
       avec la référence de cet OM et son matricule ; le reliquat n’est payé qu’une fois une preuve acceptée.
     </p>
 
-    <table v-else class="w-full text-sm font-body">
-      <thead>
-        <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
-          <th class="py-2">Fichier</th><th>Dépôt</th><th>Référence</th><th>Statut</th><th class="text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="p in donnees.preuves" :key="p.id" class="border-b border-gray-50">
-          <td class="py-2 truncate max-w-[14rem]">{{ p.nom }}</td>
-          <td class="text-xs text-gray-500">{{ p.depot }} · {{ date(p.deposee_le) }}</td>
-          <td class="text-xs">{{ p.reference ?? '—' }}</td>
-          <td>
-            <span class="px-3 py-1 rounded-full text-[11px] font-bold" :class="BADGE[p.statut]">{{ STATUT_PREUVE_LABELS[p.statut] }}</span>
-            <p v-if="p.motif_refus" class="text-[11px] text-red-600 mt-1">{{ p.motif_refus }}</p>
-          </td>
-          <td class="text-right whitespace-nowrap">
-            <button class="text-xs font-display font-semibold text-anatt-600 hover:underline" @click="ouverte = p">Voir</button>
-            <router-link v-if="peutGerer" :to="`/preuves/${p.id}`" class="ml-3 text-xs font-display font-semibold text-gray-600 hover:underline">Vérifier</router-link>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-else class="overflow-x-auto">
+      <table class="w-full text-sm font-body">
+        <thead>
+          <tr class="text-left text-[11px] text-gray-400 uppercase border-b border-gray-100">
+            <th class="py-2">Fichier</th><th>Dépôt</th><th>Référence</th><th>Statut</th><th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="p in donnees.preuves" :key="p.id" class="border-b border-gray-50">
+            <td class="py-2 truncate max-w-[14rem]">{{ p.nom }}</td>
+            <td class="text-xs text-gray-500">{{ p.depot }} · {{ date(p.deposee_le) }}</td>
+            <td class="text-xs">{{ p.reference ?? '—' }}</td>
+            <td>
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold" :class="BADGE[p.statut]">{{ STATUT_PREUVE_LABELS[p.statut] }}</span>
+              <p v-if="p.motif_refus" class="text-[11px] text-red-600 mt-1">{{ p.motif_refus }}</p>
+            </td>
+            <td class="text-right whitespace-nowrap">
+              <button class="text-xs font-display font-semibold text-anatt-600 hover:underline" @click="ouverte = p">Voir</button>
+              <router-link v-if="peutGerer" :to="`/preuves/${p.id}`" class="ml-3 text-xs font-display font-semibold text-gray-600 hover:underline">Vérifier</router-link>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <AppModal :show="!!ouverte" :title="ouverte ? `Preuve ${ouverte.depot}` : ''" size="lg" @close="ouverte = null">
       <PreuveApercu v-if="ouverte" :preuve-id="ouverte.id" :mime="ouverte.mime" :nom="ouverte.nom" />

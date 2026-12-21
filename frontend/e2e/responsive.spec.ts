@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
+import { ETATS_MISSION_SIGNEE, HISTORIQUE_ORDRE_AMENDE, ORDRE_AMENDE, PREUVES_ORDRE_AMENDE } from './donnees-detail'
 
 /*
  * Garde-fou responsive (lot 0, docs/responsive-etat-des-lieux.md).
@@ -8,8 +9,9 @@ import { test, expect, type Browser, type Page } from '@playwright/test'
  * 2. Le gabarit : sous 1024 px, menu en tiroir ouvert par le bouton menu ; au-delà,
  *    menu fixe et contenu décalé de sa largeur.
  *
- * API mockée au niveau réseau (comme parcours-critique.spec.ts) : listes vides. Les écrans
- * détail (/ordres/:id…) ne sont pas couverts ici, faute de données.
+ * API mockée au niveau réseau (comme parcours-critique.spec.ts) : listes vides, sauf pour les
+ * écrans détail de DETAILS, servis avec des réponses relevées sur l'API réelle (donnees-detail.ts).
+ * Un contenu coupé par une carte (`overflow-hidden`) compte comme un débordement : il ne se voit plus.
  */
 
 const PERMISSIONS = [
@@ -38,6 +40,16 @@ const CONNECTES = [
 ]
 
 /**
+ * Écrans détail servis avec des données réelles (lot 3) : fiche et journal d'un OM amendé, état signé.
+ * Valeur : un texte qui n'apparaît qu'une fois les données affichées.
+ */
+const DETAILS: Record<string, string> = {
+  '/ordres/17': 'Mission écourtée à trois jours (avenant n° 2)',
+  '/ordres/17/historique': 'IP: 127.0.0.1',
+  '/missions/7/etat': 'Richard DADA',
+}
+
+/**
  * Dette connue : écrans qui débordent encore à une largeur donnée, à corriger par les
  * lots 3-4 de l'état des lieux. Une fois un écran corrigé, le retirer d'ici : le test
  * le surveillera à son tour. Ne jamais y ajouter un écran pour faire passer le test.
@@ -60,6 +72,10 @@ function reponseApi(path: string): unknown {
   if (path.endsWith('/api/auth/me/permissions')) return { data: PERMISSIONS }
   if (path.endsWith('/parametres/part-avance')) return { data: 70 }
   if (path.endsWith('/parametres/application')) return { data: { nom: 'ANaTT Missions', operateurs: { MTN: true, MOOV: true } } }
+  if (path.endsWith('/api/ordres/17')) return ORDRE_AMENDE
+  if (path.endsWith('/api/ordres/17/preuves')) return PREUVES_ORDRE_AMENDE
+  if (path.endsWith('/api/ordres/17/historique')) return HISTORIQUE_ORDRE_AMENDE
+  if (path.endsWith('/api/missions/7/etat')) return ETATS_MISSION_SIGNEE
   // La file des preuves renvoie ses compteurs avec la page.
   if (path.endsWith('/api/preuves')) return { ...PAGE_VIDE, compteurs: { soumises: 0, acceptees: 0, refusees: 0, om_sans_preuve: 0 } }
   if (path.endsWith('/api/rapports/mensuel')) {
@@ -94,11 +110,28 @@ async function simulerApi(page: Page, connecte: boolean) {
   })
 }
 
-/** Largeur du document au-delà de l'écran, et les éléments fautifs (hors conteneurs qui défilent). */
+/**
+ * Largeur du document au-delà de l'écran, et les éléments fautifs (hors conteneurs qui défilent) ;
+ * textes coupés par un ancêtre `overflow: hidden` (carte) sans être tronqués volontairement (`truncate`).
+ */
 async function mesurer(page: Page) {
   return page.evaluate(() => {
     const vw = window.innerWidth
     const docW = document.documentElement.scrollWidth
+    const coupes: string[] = []
+    for (const el of Array.from(document.querySelectorAll('body *'))) {
+      if (el.children.length || !el.textContent?.trim() || getComputedStyle(el).textOverflow === 'ellipsis') continue
+      const b = el.getBoundingClientRect()
+      if (b.width === 0) continue
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const ox = getComputedStyle(p).overflowX
+        if (ox === 'auto' || ox === 'scroll') break
+        if (ox === 'hidden' || ox === 'clip') {
+          if (b.right > p.getBoundingClientRect().right + 2) coupes.push(`« ${el.textContent.trim().slice(0, 30)} »`)
+          break
+        }
+      }
+    }
     const fautifs: string[] = []
     if (docW > vw) {
       for (const el of Array.from(document.querySelectorAll('body *'))) {
@@ -114,7 +147,7 @@ async function mesurer(page: Page) {
         if (!defile) fautifs.push(`${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ').slice(0, 4).join('.')}`)
       }
     }
-    return { vw, docW, fautifs: fautifs.slice(-3) }
+    return { vw, docW, fautifs: fautifs.slice(-3), coupes: coupes.slice(0, 3) }
   })
 }
 
@@ -122,6 +155,7 @@ async function mesurer(page: Page) {
 async function ouvrir(page: Page, route: string) {
   await page.goto(route, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('main, form, h1, h2').first(), route).toBeVisible()
+  if (DETAILS[route]) await expect(page.getByText(DETAILS[route]).first(), route).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -130,7 +164,7 @@ async function debordements(browser: Browser, largeur: number): Promise<string[]
   const dette = new Set(DETTE[largeur] ?? [])
   const resultat: string[] = []
 
-  for (const [routes, connecte] of [[PUBLICS, false], [CONNECTES, true]] as const) {
+  for (const [routes, connecte] of [[PUBLICS, false], [[...CONNECTES, ...Object.keys(DETAILS)], true]] as const) {
     const context = await browser.newContext({ viewport: { width: largeur, height: 800 } })
     const page = await context.newPage()
     await simulerApi(page, connecte)
@@ -147,6 +181,7 @@ async function debordements(browser: Browser, largeur: number): Promise<string[]
       await ouvrir(page, route)
       const m = await mesurer(page)
       if (m.docW > m.vw) resultat.push(`${route} : ${m.docW} px > ${m.vw} px — ${m.fautifs.join(' | ')}`)
+      if (m.coupes.length) resultat.push(`${route} : contenu coupé — ${m.coupes.join(' | ')}`)
     }
     await context.close()
   }

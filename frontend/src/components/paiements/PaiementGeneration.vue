@@ -230,7 +230,7 @@ async function marquerErreur() {
     <!-- Sélection -->
     <AppCard>
       <h2 class="font-display font-bold text-gray-800 mb-4">Sélection du lot</h2>
-      <div class="grid sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label class="text-[11px] text-gray-500 font-body block mb-1">Mission</label>
           <AppCombobox

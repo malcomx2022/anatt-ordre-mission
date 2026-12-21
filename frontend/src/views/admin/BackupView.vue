@@ -140,6 +140,7 @@ async function deleteBackup(name: string) {
     <!-- Backup List -->
     <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-fade-up delay-200">
       <div class="px-6 py-4 border-b border-gray-100"><h3 class="text-sm font-display font-semibold text-gray-700">Historique des sauvegardes</h3></div>
+      <div class="overflow-x-auto">
       <table class="w-full">
         <thead class="bg-gray-50 border-b border-gray-100">
           <tr>
@@ -181,6 +182,7 @@ async function deleteBackup(name: string) {
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
 
     <AppModal :show="!!aRestaurer" title="Restaurer une sauvegarde" @close="aRestaurer = null">

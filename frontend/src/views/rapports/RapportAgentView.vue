@@ -88,7 +88,7 @@ const totalMontant = computed(() => lignes.value.reduce((s, r) => s + Number(r.m
   <AppLayout title="États par dimension" subtitle="Versements confirmés — par agent, opérateur, zone ou imputation">
     <!-- Filtres -->
     <AppCard class="mb-6">
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
         <div>
           <label class="text-[11px] text-gray-500 font-body block mb-1">Dimension</label>
           <select v-model="dimension" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-body focus:outline-none focus:border-anatt-500">

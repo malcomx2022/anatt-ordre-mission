@@ -41,6 +41,10 @@ téléphone ; les lots suivants traitent les composants partagés puis les écra
 **plus larges** que mesuré ; ils sont couverts ici par l'analyse statique et devront être
 revérifiés sur les données de démonstration (`docs/SCENARIO-DEMO.md`, `docs/capturer_ecrans.cjs`).
 
+> Levée au lot 3 : `docs/audit_responsive_donnees.cjs` mesure les écrans sur l'**API réelle**
+> (base seedée + scénario de démonstration rejoué), fiches détail comprises, et relève aussi le
+> contenu **coupé** par une carte (`overflow-hidden`), invisible sans élargir la page (§6).
+
 ---
 
 ## 3. Mesures
@@ -198,7 +202,9 @@ icônes SVG inline). Le PDF de l'OM et les fichiers de paiement ne sont pas conc
 | 0. Garde-fou | **Fait (21/12/2026)** | `frontend/e2e/responsive.spec.ts`, exécuté par le job CI Playwright existant (`--project=chromium`). Les largeurs sont fixées dans le test lui-même, plutôt que par un projet `Mobile Chrome` : la CI ne lance que le projet `chromium`, et le parcours critique (clics dans le menu) est écrit pour le bureau. Écrans encore en dette : liste `DETTE` du test. |
 | 1. Gabarit | **Fait (21/12/2026)** | `composables/useSidebar.ts` ; `AppSidebar` en tiroir sous `lg` (voile, `Échap`, fermeture au changement d'écran, `inert` une fois fermé, focus donné au bouton « Fermer le menu » puis rendu au bouton menu) ; `AppTopBar` (bouton menu, titre tronqué, actions sur leur propre ligne sous `sm`, puce utilisateur dès `xl`) ; `AppLayout` (`lg:ml-64`, `p-4 sm:p-6`, barre tricolore déplacée ici : un enfant `fixed` d'un élément transformé se positionne par rapport à lui). Test Vitest : `src/__tests__/menu-responsive.spec.ts`. |
 | 2. Composants partagés | **Fait (21/12/2026)** | `AppModal` : hauteur bornée à l'écran (`100dvh`, repli `100vh`), corps qui défile, en-tête et pied toujours visibles, pied en `flex-wrap`, `role="dialog"` nommé par son titre, fermeture à `Échap` (le clic sur le fond garde son comportement). `AppPagination` : « Préc. · 3 / 7 · Suiv. » sous `sm`, numéros dès `sm`, `aria-current`. `WizardStepper` : libellés dès `md`, rappel « Étape 2 / 3 — … » en dessous, « Complete » traduit en « Terminé ». Les 3 modales « maison » (`UserManagementView`, `UserCreateView`) gardent leur balisage — leurs tests s'y appuient — mais reçoivent la même hauteur bornée et le défilement. Test Vitest : `src/__tests__/composants-responsive.spec.ts`. |
-| 3 à 5 | À faire | — |
+| 3. Écrans métier | **Fait (21/12/2026)** | Mesuré sur l'**API réelle** (`docs/audit_responsive_donnees.cjs`, 31 écrans dont 7 fiches détail, à 360 / 768 / 1024 px). La mesure sur listes vides était trompeuse : le défaut principal n'élargissait pas la page, il **coupait** le contenu dans les cartes (`overflow-hidden`) — colonnes « Statut » et « Date paiement » des versements de la fiche OM, champs de génération MTN / Moov, filtres de la file des preuves. Corrections : 1) **cause commune** — 16 grilles en `sm:`/`lg:grid-cols-N` sans colonne de base prenaient la largeur de leur contenu le plus long (placeholder, nom de fichier) ; elles reçoivent `grid-cols-1` (colonne `minmax(0, 1fr)`) ; 2) `AppTable` : en-têtes sur une ligne, cellules resserrées sous `sm` ; références, montants, dates et téléphones sur une ligne (`whitespace-nowrap`) dans les listes d'ordres, de missions, d'états, de paiements et de preuves ; 3) 9 tableaux bruts dans un cadre qui défile (versements de la fiche OM, aperçu du PDF, synthèse des paiements, tableau de bord, rapport mensuel ×3, preuves de l'OM et de l'état, barème) ; 4) fiche OM (badges et actions passent à la ligne), journal de l'OM (détails JSON coupés au caractère), fiche état (onglets Avances / Reliquats sur toute la largeur, « Télécharger l'état général » en dessous, saisie du numéro qui passe à la ligne), filtres segmentés des preuves (défilent dans leur cadre), recherches des missions et des états (pleine largeur en mobile). Au passage, trois écrans du lot 4 profitent de la même cause commune (`AgentForm`, `AgentDetailView`, `SignaturesView`) et le tableau des sauvegardes (`BackupView`), relevé par le nouveau contrôle, défile dans son cadre. **Résultat** : 0 défaut sur 31 écrans × 3 largeurs (avant : 8 à 360 px). **Verrou** : `e2e/responsive.spec.ts` sert la fiche d'un OM amendé, son journal et un état signé avec des réponses relevées sur l'API réelle (`e2e/donnees-detail.ts`) et signale tout texte coupé ; rétablir l'ancienne fiche OM le fait échouer. |
+| 4. Administration | À faire | Liste `DETTE` : `/admin/utilisateurs`, `/admin/parametres` à 360 px. |
+| 5. Finitions | À faire | |
 
 **Mesures après le lot 1** (même méthode, listes vides) :
 
@@ -225,3 +231,13 @@ cd docs && node audit_responsive.cjs /tmp/audit-responsive
 
 Le script écrit `mesures.json` (une ligne par écran × largeur : `docW`, `mainW`, éléments fautifs)
 et les captures à 360 px dans le dossier indiqué (par défaut `docs/ecrans/responsive/`).
+
+**Sur données réelles** (lot 3) — prérequis dans l'en-tête du script (base seedée,
+`DemoCircuitSeeder`, `scripts/recette/rejeu-scenario.cjs`, API sur 8000, SPA sur 5173) :
+
+```bash
+CAPTURES=/tmp/responsive node docs/audit_responsive_donnees.cjs 360,768,1024
+```
+
+Code de sortie 1 s'il reste un écran qui déborde ou coupe son contenu ; captures des écrans en défaut
+dans `CAPTURES`. L'API limitant à 60 requêtes par minute, un écran servi en erreur est rejoué après une pause.

@@ -7,7 +7,7 @@ defineProps<{
 <template>
   <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="w-full text-sm font-body">
+      <table class="w-full text-sm font-body [&_th]:whitespace-nowrap max-sm:[&_td]:px-4 max-sm:[&_th]:px-4">
         <thead>
           <tr class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wider font-display">
             <slot name="header" />

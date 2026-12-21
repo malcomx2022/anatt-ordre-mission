@@ -57,7 +57,7 @@ async function retelecharger() {
     <div class="max-w-2xl mx-auto space-y-5">
       <AppCard>
         <h2 class="font-display font-bold text-gray-800 mb-4">Paramètres de l'export</h2>
-        <div class="grid sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="text-[11px] text-gray-500 font-body block mb-1">Dimension</label>
             <select v-model="dimension" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-body focus:outline-none focus:border-anatt-500">

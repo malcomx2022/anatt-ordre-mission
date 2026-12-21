@@ -482,7 +482,7 @@ extend: {
 
 ### Layout application (tous les écrans connectés)
 
-Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-2 de `docs/responsive-etat-des-lieux.md`).
+Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/2026 — responsive, lots 0-3 de `docs/responsive-etat-des-lieux.md`).
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -510,8 +510,11 @@ Composants : `AppLayout` · `AppSidebar` · `AppTopBar` (état du code au 21/12/
 
 > **Responsive** : points d'arrêt Tailwind par défaut (`sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280), `lg` = frontière
 > bureau / mobile du gabarit. Aucun écran ne doit élargir la page à 360, 768 ou 1280 px (seuls les tableaux défilent dans
-> leur cadre) : verrou `frontend/e2e/responsive.spec.ts` (liste `DETTE` des écrans restant à corriger, à vider, jamais à
-> remplir). État des lieux et plan par lots : `docs/responsive-etat-des-lieux.md`.
+> leur cadre) ni couper son contenu dans une carte : verrou `frontend/e2e/responsive.spec.ts` (fiches détail servies avec
+> des réponses de l'API réelle, `e2e/donnees-detail.ts` ; liste `DETTE` des écrans restant à corriger, à vider, jamais à
+> remplir). Une grille adaptative porte toujours sa colonne de base (`grid-cols-1 sm:grid-cols-N`), sinon elle prend la
+> largeur de son contenu le plus long. État des lieux, plan par lots et mesure sur données réelles
+> (`docs/audit_responsive_donnees.cjs`) : `docs/responsive-etat-des-lieux.md`.
 
 ---
 

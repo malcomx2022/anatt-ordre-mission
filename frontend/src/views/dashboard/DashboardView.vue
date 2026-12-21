@@ -88,7 +88,7 @@ const chartOptions: ChartOptions<'bar'> = {
       <!-- Actions rapides (filtrées par permission) -->
       <QuickActions />
 
-      <div class="grid lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Graphe par opérateur -->
         <AppCard>
           <h3 class="font-display font-bold text-gray-800 mb-4">Paiements confirmés par opérateur</h3>
@@ -100,16 +100,18 @@ const chartOptions: ChartOptions<'bar'> = {
         <!-- OM récents -->
         <AppCard>
           <h3 class="font-display font-bold text-gray-800 mb-4">Ordres de mission récents</h3>
-          <table class="w-full text-sm font-body">
-            <tbody>
-              <tr v-if="!ordres.length"><td class="py-6 text-center text-gray-400">Aucun OM.</td></tr>
-              <tr v-for="o in ordres" :key="o.id" class="border-b border-gray-50 hover:bg-gray-50 cursor-pointer" @click="$router.push(`/ordres/${o.id}`)">
-                <td class="py-2 font-mono text-xs text-anatt-600">{{ o.reference_semo }}</td>
-                <td class="py-2">{{ o.agent ? `${o.agent.nom} ${o.agent.prenoms}` : '—' }}</td>
-                <td class="py-2 text-right"><MissionStatusBadge :statut="o.statut" /></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm font-body">
+              <tbody>
+                <tr v-if="!ordres.length"><td class="py-6 text-center text-gray-400">Aucun OM.</td></tr>
+                <tr v-for="o in ordres" :key="o.id" class="border-b border-gray-50 hover:bg-gray-50 cursor-pointer" @click="$router.push(`/ordres/${o.id}`)">
+                  <td class="py-2 font-mono text-xs text-anatt-600">{{ o.reference_semo }}</td>
+                  <td class="py-2">{{ o.agent ? `${o.agent.nom} ${o.agent.prenoms}` : '—' }}</td>
+                  <td class="py-2 text-right"><MissionStatusBadge :statut="o.statut" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </AppCard>
       </div>
     </div>

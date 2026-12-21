@@ -90,7 +90,7 @@ const periode = (m: MissionResume) => {
             v-model="search"
             type="text"
             placeholder="Rechercher un objet, une destination, une imputation…"
-            class="flex-1 min-w-[240px] px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm
+            class="flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[240px] px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm
                    font-body text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2
                    focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"
           />
@@ -135,12 +135,12 @@ const periode = (m: MissionResume) => {
               <div class="text-gray-900">{{ m.objet }}</div>
               <div class="text-xs text-gray-500">{{ m.destination }}</div>
             </td>
-            <td class="px-6 py-4 text-sm font-body text-gray-600">{{ periode(m) }}</td>
+            <td class="whitespace-nowrap px-6 py-4 text-sm font-body text-gray-600">{{ periode(m) }}</td>
             <td class="px-6 py-4 text-sm font-body text-gray-600">
               {{ m.imputation_budgetaire || '—' }}
             </td>
             <td class="px-6 py-4 text-sm font-body text-center text-gray-700">{{ m.nb_ordres }}</td>
-            <td class="px-6 py-4 text-sm font-body text-right text-gray-900">
+            <td class="whitespace-nowrap px-6 py-4 text-sm font-body text-right text-gray-900">
               {{ fmt(m.montant_total) }}
             </td>
             <td class="px-6 py-4">

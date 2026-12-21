@@ -156,7 +156,7 @@ onMounted(load)
               </td>
               <td class="px-5 py-3 font-body text-gray-600">{{ l.mission }}</td>
               <td class="px-5 py-3"><OperateurBadge :operateur="(l.operateur as Operateur)" /></td>
-              <td class="px-5 py-3 text-right font-display font-bold text-red-600">{{ fmt(l.montant_a_recouvrer) }}</td>
+              <td class="whitespace-nowrap px-5 py-3 text-right font-display font-bold text-red-600">{{ fmt(l.montant_a_recouvrer) }}</td>
               <td class="px-5 py-3"><PaiementStatusBadge :statut="l.statut" /></td>
               <td class="px-5 py-3">
                 <div class="flex items-center justify-end gap-2">

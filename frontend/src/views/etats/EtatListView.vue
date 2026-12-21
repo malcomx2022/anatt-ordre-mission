@@ -126,7 +126,7 @@ const periode = (e: EtatPaiement) => {
             v-model="search"
             type="text"
             placeholder="Rechercher un numéro, un objet, une destination…"
-            class="flex-1 min-w-[240px] px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm
+            class="flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[240px] px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm
                    font-body text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2
                    focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"
           />
@@ -180,7 +180,7 @@ const periode = (e: EtatPaiement) => {
             class="hover:bg-anatt-50/30 transition-colors cursor-pointer"
             @click="$router.push(`/missions/${e.mission_id}/etat`)"
           >
-            <td class="px-6 py-4 text-sm font-body text-gray-900">
+            <td class="px-6 py-4 text-sm font-body text-gray-900 whitespace-nowrap">
               {{ numeroEtat(e.numero) }}
             </td>
             <td class="px-6 py-4">
@@ -191,15 +191,15 @@ const periode = (e: EtatPaiement) => {
                 {{ e.tranche === 'AVANCE' ? 'Avances' : 'Reliquats' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-sm font-body">
+            <td class="px-6 py-4 text-sm font-body min-w-[12rem]">
               <div class="text-gray-900">{{ e.mission?.objet ?? '—' }}</div>
               <div class="text-xs text-gray-500">{{ e.mission?.destination ?? '' }}</div>
             </td>
-            <td class="px-6 py-4 text-sm font-body text-gray-600">{{ periode(e) }}</td>
+            <td class="px-6 py-4 text-sm font-body text-gray-600 whitespace-nowrap">{{ periode(e) }}</td>
             <td class="px-6 py-4 text-sm font-body text-center text-gray-700">
               {{ e.nb_beneficiaires }}
             </td>
-            <td class="px-6 py-4 text-sm font-body text-right text-gray-900">
+            <td class="px-6 py-4 text-sm font-body text-right text-gray-900 whitespace-nowrap">
               {{ fmt(e.montant_total) }}
             </td>
             <td class="px-6 py-4"><EtatStatusBadge :statut="e.statut" /></td>

@@ -248,9 +248,9 @@ async function telechargerFinal() {
 
     <template v-else>
       <!-- Sélecteur de tranche : deux documents, deux circuits. -->
-      <div class="flex gap-2 mb-6">
+      <div class="flex flex-wrap gap-2 mb-6">
         <button
-          class="px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
+          class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
           :class="trancheActive === 'AVANCE' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
           :disabled="action"
           @click="trancheActive = 'AVANCE'"
@@ -259,7 +259,7 @@ async function telechargerFinal() {
           <span v-if="etats?.avance" class="ml-1 text-xs opacity-80">· {{ etats.avance.statut }}</span>
         </button>
         <button
-          class="px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
+          class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
           :class="[
             trancheActive === 'RELIQUAT' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
             !reliquatDeverrouille ? 'opacity-60' : '',
@@ -276,7 +276,7 @@ async function telechargerFinal() {
         <AppButton
           v-if="etatGeneralDisponible"
           variant="outline"
-          class="ml-auto"
+          class="w-full sm:w-auto sm:ml-auto"
           :loading="action"
           @click="telechargerFinal"
         >
@@ -384,7 +384,7 @@ async function telechargerFinal() {
           </p>
         </AppCard>
 
-        <div class="grid lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Montants de la tranche -->
           <AppCard>
             <h3 class="font-display font-bold text-gray-800 mb-4">
@@ -412,12 +412,12 @@ async function telechargerFinal() {
               Saisi manuellement, suivant le registre de l’agence. Requis avant la validation
               finale, puis figé. Chaque tranche porte son propre numéro.
             </p>
-            <div v-if="peutNumeroter" class="flex gap-3">
+            <div v-if="peutNumeroter" class="flex flex-wrap gap-3">
               <input
                 v-model="numero"
                 type="text"
                 placeholder="0069/ANaTT/DAF/C-SFC"
-                class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-body
+                class="flex-1 min-w-[12rem] px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-body
                        text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2
                        focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"
               />
