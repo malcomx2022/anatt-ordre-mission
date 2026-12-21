@@ -9,6 +9,17 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
+### Responsive : état des lieux, garde-fou et gabarit (21/12/2026)
+
+- **État des lieux** : `docs/responsive-etat-des-lieux.md` (mesures sur 35 écrans à 360/768/1024/1280 px, causes,
+  plan en 6 lots) et script rejouable `docs/audit_responsive.cjs`.
+- **Gabarit** : sous 1024 px, le menu latéral devient un tiroir (bouton menu dans la barre du haut, voile, `Échap`,
+  refermé au changement d'écran, `inert` une fois fermé) et le contenu prend toute la largeur ; titre de page tronqué,
+  actions de l'écran sur leur propre ligne en mobile, marges réduites. Bureau inchangé. À 360 px, le contenu passe
+  de 104 px à 360 px ; les écrans qui débordent passent de 30 à 2 (`/admin/utilisateurs`, `/admin/parametres`).
+- **Garde-fou** : `frontend/e2e/responsive.spec.ts` (aucun écran ne déborde à 360/768/1280 px, comportement du
+  tiroir) ; `src/__tests__/menu-responsive.spec.ts` (Vitest).
+
 ### Revue complète avant réinstallation ; guide de réinstallation (07/12/2026)
 
 - **Double paiement par concurrence** : `FileGenerator` verrouille la mission puis les versements éligibles, et

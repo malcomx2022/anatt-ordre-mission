@@ -1,0 +1,164 @@
+import { test, expect, type Browser, type Page } from '@playwright/test'
+
+/*
+ * Garde-fou responsive (lot 0, docs/responsive-etat-des-lieux.md).
+ *
+ * 1. Aucun écran ne doit élargir la page au-delà de l'écran (défilement horizontal
+ *    de toute la page) à 360, 768 et 1280 px. Seuls les tableaux défilent, dans leur cadre.
+ * 2. Le gabarit : sous 1024 px, menu en tiroir ouvert par le bouton menu ; au-delà,
+ *    menu fixe et contenu décalé de sa largeur.
+ *
+ * API mockée au niveau réseau (comme parcours-critique.spec.ts) : listes vides. Les écrans
+ * détail (/ordres/:id…) ne sont pas couverts ici, faute de données.
+ */
+
+const PERMISSIONS = [
+  'dashboard.consulter', 'personnel.consulter', 'personnel.gerer',
+  'om.consulter', 'om.retranscrire', 'om.valider', 'om.numeroter', 'om.viser', 'om.approuver', 'om.rejeter',
+  'paiements.consulter', 'paiements.generer', 'paiements.confirmer', 'paiements.preuves',
+  'baremes.consulter', 'baremes.modifier', 'rapports.consulter', 'audit.consulter',
+  'utilisateurs.gerer', 'superadmins.gerer', 'parametres.gerer', 'roles.gerer',
+]
+const USER = { id: 1, name: 'Admin SUPER', email: 'superadmin@anatt.bj', role: 'SUPER_ADMIN', must_change_password: false }
+
+/** Écrans publics : pas de session. */
+const PUBLICS = ['/login', '/mot-de-passe-oublie', '/preuve']
+
+/** Écrans du menu (et leurs sous-écrans) + quelques écrans hors menu. */
+const CONNECTES = [
+  '/', '/agents', '/agents/nouveau', '/agents/import', '/mon-profil',
+  '/ordres', '/ordres/nouveau', '/missions', '/etats',
+  '/paiements', '/paiements/mtn', '/paiements/moov', '/paiements/statuts', '/paiements/reconciliation',
+  '/paiements/historique', '/paiements/regularisations', '/preuves',
+  '/taux', '/taux/configurer',
+  '/rapports', '/rapports/mensuel', '/rapports/agents', '/rapports/trop-percus', '/rapports/export',
+  '/audit',
+  '/admin/utilisateurs', '/admin/utilisateurs/nouveau', '/admin/roles', '/admin/signatures',
+  '/admin/parametres', '/admin/email', '/admin/sauvegardes',
+]
+
+/**
+ * Dette connue : écrans qui débordent encore à une largeur donnée, à corriger par les
+ * lots 3-4 de l'état des lieux. Une fois un écran corrigé, le retirer d'ici : le test
+ * le surveillera à son tour. Ne jamais y ajouter un écran pour faire passer le test.
+ */
+const DETTE: Record<number, string[]> = {
+  360: ['/admin/utilisateurs', '/admin/parametres'],
+}
+
+const LARGEURS = [360, 768, 1280]
+
+async function simulerApi(page: Page, connecte: boolean) {
+  if (connecte) await page.addInitScript(() => localStorage.setItem('auth_token', 'jeton-e2e'))
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    let body: unknown = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }
+    if (path.endsWith('/api/auth/me')) body = { data: USER }
+    else if (path.endsWith('/api/auth/me/permissions')) body = { data: PERMISSIONS }
+    else if (path.endsWith('/parametres/part-avance')) body = { data: 70 }
+    else if (path.endsWith('/parametres/application')) body = { data: { nom: 'ANaTT Missions', operateurs: { MTN: true, MOOV: true } } }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  })
+}
+
+/** Largeur du document au-delà de l'écran, et les éléments fautifs (hors conteneurs qui défilent). */
+async function mesurer(page: Page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth
+    const docW = document.documentElement.scrollWidth
+    const fautifs: string[] = []
+    if (docW > vw) {
+      for (const el of Array.from(document.querySelectorAll('body *'))) {
+        const b = el.getBoundingClientRect()
+        if (b.width === 0 || b.right <= vw + 1) continue
+        let p = el.parentElement
+        let defile = false
+        while (p) {
+          const ox = getComputedStyle(p).overflowX
+          if ((ox === 'auto' || ox === 'scroll' || ox === 'hidden') && p.scrollWidth > p.clientWidth) { defile = true; break }
+          p = p.parentElement
+        }
+        if (!defile) fautifs.push(`${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ').slice(0, 4).join('.')}`)
+      }
+    }
+    return { vw, docW, fautifs: fautifs.slice(-3) }
+  })
+}
+
+/** Ouvre l'écran et attend son rendu (gabarit, formulaire ou titre), pas seulement l'URL. */
+async function ouvrir(page: Page, route: string) {
+  await page.goto(route, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('main, form, h1, h2').first(), route).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+}
+
+/** Parcourt les écrans à une largeur donnée ; renvoie ceux qui élargissent la page. */
+async function debordements(browser: Browser, largeur: number): Promise<string[]> {
+  const dette = new Set(DETTE[largeur] ?? [])
+  const resultat: string[] = []
+
+  for (const [routes, connecte] of [[PUBLICS, false], [CONNECTES, true]] as const) {
+    const context = await browser.newContext({ viewport: { width: largeur, height: 800 } })
+    const page = await context.newPage()
+    await simulerApi(page, connecte)
+
+    for (const route of routes.filter((r) => !dette.has(r))) {
+      await ouvrir(page, route)
+      const m = await mesurer(page)
+      if (m.docW > m.vw) resultat.push(`${route} : ${m.docW} px > ${m.vw} px — ${m.fautifs.join(' | ')}`)
+    }
+    await context.close()
+  }
+  return resultat
+}
+
+for (const largeur of LARGEURS) {
+  test(`aucun écran ne déborde horizontalement à ${largeur} px`, async ({ browser }) => {
+    test.setTimeout(180_000)
+    expect(await debordements(browser, largeur), 'écrans qui élargissent la page').toEqual([])
+  })
+}
+
+test.describe('gabarit sous 1024 px : menu en tiroir', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('le contenu prend toute la largeur et le menu s’ouvre puis se referme', async ({ page }) => {
+    await simulerApi(page, true)
+    await ouvrir(page, '/ordres')
+
+    const menu = page.locator('#menu-principal')
+    const bouton = page.getByRole('button', { name: 'Ouvrir le menu' })
+
+    // Fermé : hors écran, contenu pleine largeur.
+    await expect(bouton).toBeVisible()
+    await expect(bouton).toHaveAttribute('aria-expanded', 'false')
+    await expect(menu).not.toBeInViewport()
+    expect(await page.locator('main').evaluate((m) => m.getBoundingClientRect().width)).toBe(390)
+
+    // Ouvert par le bouton, refermé par Échap.
+    await bouton.click()
+    await expect(menu).toBeInViewport()
+    await expect(bouton).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(menu).not.toBeInViewport()
+
+    // Un lien du menu mène à l'écran et referme le tiroir.
+    await bouton.click()
+    await menu.getByRole('link', { name: 'Paiements' }).click()
+    await expect(page).toHaveURL(/\/paiements$/)
+    await expect(menu).not.toBeInViewport()
+  })
+})
+
+test.describe('gabarit dès 1024 px : menu fixe', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('le menu est visible, le bouton menu masqué, le contenu décalé', async ({ page }) => {
+    await simulerApi(page, true)
+    await ouvrir(page, '/ordres')
+
+    await expect(page.locator('#menu-principal')).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeHidden()
+    expect(await page.locator('main').evaluate((m) => m.getBoundingClientRect().left)).toBe(256)
+  })
+})

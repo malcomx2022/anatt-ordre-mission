@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
+import { useSidebar } from '@/composables/useSidebar'
 
 defineProps<{
   title: string
@@ -10,6 +11,7 @@ defineProps<{
 
 const auth = useAuthStore()
 const notifs = useNotificationsStore()
+const { ouvert: menuOuvert, basculer: basculerMenu } = useSidebar()
 
 const userInitials = computed(() => {
   if (!auth.user) return '?'
@@ -53,15 +55,32 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="bg-white border-b border-gray-200 px-6 py-4 sticky top-1 z-30">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-display font-bold text-gray-800">{{ title }}</h1>
-        <p v-if="subtitle" class="text-xs font-body text-gray-500">{{ subtitle }}</p>
-      </div>
-      <div class="flex items-center gap-3">
-        <slot name="actions" />
+  <header class="bg-white border-b border-gray-200 px-4 py-3 sm:px-6 sm:py-4 sticky top-1 z-30">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <!-- Bouton menu : sous `lg` seulement (le menu y est un tiroir). -->
+      <button
+        type="button"
+        class="lg:hidden -ml-1 w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors"
+        aria-label="Ouvrir le menu"
+        aria-controls="menu-principal"
+        :aria-expanded="menuOuvert"
+        data-test="ouvrir-menu"
+        @click="basculerMenu"
+      >
+        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
 
+      <div class="min-w-0 flex-1">
+        <h1 class="text-base sm:text-lg font-display font-bold text-gray-800 truncate" :title="title">{{ title }}</h1>
+        <p v-if="subtitle" class="text-xs font-body text-gray-500 truncate" :title="subtitle">{{ subtitle }}</p>
+      </div>
+
+      <!-- Actions de l'écran : sur leur propre ligne en mobile, à côté du titre dès `sm`. -->
+      <div class="order-last w-full flex flex-wrap items-center gap-2 empty:hidden sm:order-none sm:w-auto sm:justify-end">
+        <slot name="actions" />
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
         <!-- Cloche de notifications -->
         <div ref="cloche" class="relative">
           <button
@@ -121,11 +140,11 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 bg-gray-100 rounded-xl px-3 py-2">
+        <div class="hidden xl:flex items-center gap-2 bg-gray-100 rounded-xl px-3 py-2">
           <div class="w-7 h-7 bg-anatt-500 rounded-lg flex items-center justify-center text-white text-[10px] font-display font-bold">
             {{ userInitials }}
           </div>
-          <span class="text-sm font-body text-gray-600">{{ auth.user?.name || '' }}</span>
+          <span class="text-sm font-body text-gray-600 truncate max-w-[12rem]">{{ auth.user?.name || '' }}</span>
         </div>
       </div>
     </div>

@@ -191,7 +191,28 @@ icônes SVG inline). Le PDF de l'OM et les fichiers de paiement ne sont pas conc
 
 ---
 
-## 6. Rejouer la mesure
+## 6. Avancement
+
+| Lot | État | Détail |
+|---|---|---|
+| 0. Garde-fou | **Fait (21/12/2026)** | `frontend/e2e/responsive.spec.ts`, exécuté par le job CI Playwright existant (`--project=chromium`). Les largeurs sont fixées dans le test lui-même, plutôt que par un projet `Mobile Chrome` : la CI ne lance que le projet `chromium`, et le parcours critique (clics dans le menu) est écrit pour le bureau. Écrans encore en dette : liste `DETTE` du test. |
+| 1. Gabarit | **Fait (21/12/2026)** | `composables/useSidebar.ts` ; `AppSidebar` en tiroir sous `lg` (voile, `Échap`, fermeture au changement d'écran, `inert` une fois fermé, focus donné au bouton « Fermer le menu » puis rendu au bouton menu) ; `AppTopBar` (bouton menu, titre tronqué, actions sur leur propre ligne sous `sm`, puce utilisateur dès `xl`) ; `AppLayout` (`lg:ml-64`, `p-4 sm:p-6`, barre tricolore déplacée ici : un enfant `fixed` d'un élément transformé se positionne par rapport à lui). Test Vitest : `src/__tests__/menu-responsive.spec.ts`. |
+| 2 à 5 | À faire | — |
+
+**Mesures après le lot 1** (même méthode, listes vides) :
+
+| Largeur | Contenu utile | Écrans qui débordent |
+|---|---|---|
+| 360 px | 360 px (au lieu de 104) | **2** (au lieu de 30) : `/admin/utilisateurs` (tableau sans défilement), `/admin/parametres` (grilles `grid-cols-2`) |
+| 768 px | 768 px (au lieu de 512) | **0** (au lieu de 4) |
+| 1024 px | 768 px (menu fixe) | 0 |
+| 1280 px | 1024 px | 0 (bureau inchangé) |
+
+Les fiches détail et les tableaux remplis restent à vérifier avec données (lot 3).
+
+---
+
+## 7. Rejouer la mesure
 
 ```bash
 cd frontend && npm ci && npm run dev
