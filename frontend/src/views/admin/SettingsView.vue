@@ -159,15 +159,15 @@ async function saveAll() {
       </button>
     </template>
 
-    <div class="flex gap-6">
-      <!-- Sidebar tabs -->
-      <div class="w-56 shrink-0">
-        <nav class="bg-white rounded-2xl border border-gray-100 p-2 space-y-1 sticky top-20">
+    <div class="flex flex-col lg:flex-row gap-4 lg:gap-6">
+      <!-- Sidebar tabs (bandeau qui défile sous lg) -->
+      <div class="lg:w-56 shrink-0 min-w-0">
+        <nav class="bg-white rounded-2xl border border-gray-100 p-2 flex gap-1 overflow-x-auto lg:block lg:space-y-1 lg:overflow-visible lg:sticky lg:top-20">
           <button
             v-for="section in sections" :key="section.id"
             @click="activeSection = section.id"
             :class="activeSection === section.id ? 'bg-anatt-50 text-anatt-700 font-semibold' : 'text-gray-600 hover:bg-gray-50'"
-            class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-display w-full text-left"
+            class="flex shrink-0 items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-display whitespace-nowrap text-left lg:w-full"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             {{ section.label }}
@@ -176,16 +176,16 @@ async function saveAll() {
       </div>
 
       <!-- Settings Content -->
-      <div class="flex-1 space-y-6">
+      <div class="flex-1 min-w-0 space-y-6">
         <!-- General -->
         <div v-show="activeSection === 'general'" class="bg-white rounded-2xl border border-gray-100 p-6 animate-fade-up">
           <h3 class="text-base font-display font-bold text-gray-800 mb-5">Paramètres généraux</h3>
           <div class="space-y-4">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Nom de l'application</label><input v-model="appName" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"></div>
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Version</label><input v-model="appVersion" type="text" disabled class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body bg-gray-50 text-gray-500"></div>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Année fiscale en cours</label>
                 <select v-model.number="fiscalYear" @change="anneeExplicite = true" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200">
@@ -199,12 +199,12 @@ async function saveAll() {
                 </select>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Exercice courant</label><input :value="libelleExercice" type="text" disabled class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body bg-gray-50 text-gray-500"></div>
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Devise</label><input :value="currency" type="text" disabled class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body bg-gray-50 text-gray-500"></div>
             </div>
             <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Fuseau horaire</label><input :value="timezone" type="text" disabled class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body bg-gray-50 text-gray-500"><p class="mt-1 text-[11px] font-body text-gray-400">Réglé sur le serveur (<code>APP_TIMEZONE</code>) : horodatages et rapports à l'heure du Bénin.</p></div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Part de l'avance (%)</label><input v-model.number="partAvance" type="number" min="0" max="100" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"></div>
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Part du reliquat (%)</label><input :value="100 - partAvance" type="text" disabled class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body bg-gray-50 text-gray-500"></div>
             </div>
@@ -263,7 +263,7 @@ async function saveAll() {
             fois le certificat en place : en HTTP, l'API redirige alors les lectures et refuse les écritures.
           </p>
           <div class="space-y-4">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Durée de session (minutes)</label><input v-model.number="sessionDuration" type="number" min="5" max="1440" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"></div>
               <div><label class="block text-xs font-body font-medium text-gray-600 mb-1.5">Tentatives de connexion (max. par minute)</label><input v-model.number="maxLoginAttempts" type="number" min="3" max="20" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all duration-200"></div>
             </div>

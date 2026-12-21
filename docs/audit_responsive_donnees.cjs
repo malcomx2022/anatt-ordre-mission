@@ -79,6 +79,7 @@ function mesurer() {
   const preuves = await api(token, '/preuves')
   const audit = await api(token, '/audit')
   const agents = await api(token, '/agents')
+  const utilisateurs = await api(token, '/admin/users')
   const om = ordres.find((o) => missions.some((m) => m.id === o.mission_id && /avenant/i.test(m.objet))) || ordres[0]
   const etats = missions.filter((m) => m.etat_statut).map((m) => `/missions/${m.id}/etat`)
 
@@ -91,6 +92,10 @@ function mesurer() {
     '/rapports', '/rapports/mensuel', '/rapports/agents', '/rapports/trop-percus', '/rapports/export',
     '/agents', agents[0] && `/agents/${agents[0].id}`, '/audit', audit[0] && `/audit/${audit[0].id}`,
     '/taux', '/taux/configurer',
+    // Administration (lot 4) et personnel
+    '/agents/nouveau', '/agents/import', agents[0] && `/agents/${agents[0].id}/modifier`, '/mon-profil',
+    '/admin/utilisateurs', '/admin/utilisateurs/nouveau', utilisateurs[1] && `/admin/utilisateurs/${utilisateurs[1].id}/permissions`,
+    '/admin/roles', '/admin/signatures', '/admin/parametres', '/admin/email', '/admin/sauvegardes',
   ].filter(Boolean).filter((r) => r.includes(FILTRE))
 
   const navigateur = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
@@ -102,6 +107,7 @@ function mesurer() {
     for (const route of routes) {
       for (let essai = 0; essai < 3; essai++) {
         await page.goto(APP + route, { waitUntil: 'networkidle' })
+        await page.waitForTimeout(300)
         if (!(await page.getByText('Erreur serveur').count())) break
         await page.waitForTimeout(61_000) // limite de 60 requêtes / minute
       }

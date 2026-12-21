@@ -9,7 +9,7 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
-### Responsive : état des lieux, garde-fou, gabarit et écrans métier (21/12/2026)
+### Responsive : état des lieux, garde-fou, gabarit, écrans métier et administration (21/12/2026)
 
 - **État des lieux** : `docs/responsive-etat-des-lieux.md` (mesures sur 35 écrans à 360/768/1024/1280 px, causes,
   plan en 6 lots) et script rejouable `docs/audit_responsive.cjs`.
@@ -25,8 +25,13 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   31 écrans à 360/768/1024 px : grilles adaptatives sans colonne de base corrigées (`grid-cols-1`, cause commune
   à 16 grilles), tableaux bruts dans un cadre qui défile, références, montants et dates sur une ligne, fiche OM,
   journal de l'OM, fiche état (onglets de tranche), filtres des preuves et recherches adaptés au mobile.
+- **Administration (lot 4)** : utilisateurs (filtres, tableau qui défile, actions de ligne visibles au doigt et de
+  40 px), sauvegardes, paramètres (menu des sections en bandeau horizontal), messagerie, création d'utilisateur ;
+  matrice des permissions à colonne « Permission » collante. Plus aucun écran en dette : 43 écrans sans défaut à
+  360/768/1024 px sur l'API réelle.
 - **Garde-fou** : `frontend/e2e/responsive.spec.ts` (aucun écran ne déborde ni ne coupe son contenu à
-  360/768/1280 px, fiches détail servies avec des réponses de l'API réelle, comportement du tiroir) ;
+  360/768/1280 px, fiches détail servies avec des réponses de l'API réelle, comportement du tiroir, actions de ligne
+  visibles sur écran tactile) ;
   `src/__tests__/menu-responsive.spec.ts` (Vitest).
 
 ### Revue complète avant réinstallation ; guide de réinstallation (07/12/2026)
