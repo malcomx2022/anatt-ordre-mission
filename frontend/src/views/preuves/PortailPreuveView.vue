@@ -257,7 +257,7 @@ onMounted(async () => {
                 du {{ date(ordre.mission.date_depart) }} au {{ date(ordre.mission.date_retour) }} ({{ ordre.nb_jours }} j)
               </p>
             </div>
-            <button class="text-sm font-display font-semibold text-gray-500 hover:text-gray-700 shrink-0" @click="quitter">Quitter</button>
+            <button class="-my-2.5 lg:my-0 min-h-10 lg:min-h-0 text-sm font-display font-semibold text-gray-500 hover:text-gray-700 shrink-0" @click="quitter">Quitter</button>
           </div>
 
           <div class="grid grid-cols-2 gap-3 mt-5">

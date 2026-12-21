@@ -114,7 +114,7 @@ function err(champ: string): string | null {
       </div>
     </div>
 
-    <label v-if="mode === 'edit'" class="flex items-center gap-2 text-sm font-body text-gray-700">
+    <label v-if="mode === 'edit'" class="min-h-10 lg:min-h-0 flex items-center gap-2 text-sm font-body text-gray-700">
       <input v-model="form.actif" type="checkbox" class="rounded text-anatt-500 focus:ring-anatt-500">
       Agent actif
     </label>

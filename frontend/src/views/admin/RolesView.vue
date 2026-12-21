@@ -255,7 +255,7 @@ onMounted(charger)
                   <span>{{ r.libelle }}</span>
                   <span
                     v-if="r.personnalise && !r.verrouille"
-                    class="block text-[9px] font-body normal-case text-gold-600"
+                    class="block text-[11px] font-body normal-case text-gold-600"
                   >personnalisé</span>
                 </th>
               </tr>
@@ -273,16 +273,21 @@ onMounted(charger)
                 <tr v-for="perm in mod.permissions" :key="perm.cle" class="group hover:bg-gray-50">
                   <td class="sticky left-0 z-[1] min-w-[11rem] bg-white group-hover:bg-gray-50 px-4 py-2.5 font-body text-gray-700 shadow-[1px_0_0_#f3f4f6]">
                     {{ perm.label }}
-                    <span class="block text-[10px] text-gray-400">{{ perm.cle }}</span>
+                    <span class="block text-[11px] text-gray-400">{{ perm.cle }}</span>
                   </td>
                   <td v-for="r in roles" :key="r.cle" class="px-3 py-2.5 text-center">
-                    <input
+                    <label
                       v-if="modifiable(r, perm.cle)"
-                      type="checkbox"
-                      class="h-4 w-4 rounded border-gray-300 text-anatt-500 focus:ring-anatt-500/40 cursor-pointer"
-                      :checked="coche(r, perm.cle)"
-                      @change="basculer(r, perm.cle)"
-                    />
+                      class="-my-2 lg:my-0 inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:h-auto align-middle cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 rounded border-gray-300 text-anatt-500 focus:ring-anatt-500/40 cursor-pointer"
+                        :aria-label="`${perm.label} — ${r.libelle}`"
+                        :checked="coche(r, perm.cle)"
+                        @change="basculer(r, perm.cle)"
+                      />
+                    </label>
                     <span v-else-if="coche(r, perm.cle)" class="text-anatt-500" role="img" aria-label="Accordée"><svg class="inline-block w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span>
                     <span v-else class="text-gray-200">—</span>
                   </td>
@@ -365,13 +370,13 @@ onMounted(charger)
             <div class="flex items-center gap-2">
               <button
                 type="button" :disabled="saving"
-                class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-display text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                class="min-h-10 lg:min-h-0 px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-display text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                 @click="renommerRole(r)"
               >Renommer</button>
               <button
                 type="button" :disabled="saving || r.nb_utilisateurs > 0"
                 :title="r.nb_utilisateurs > 0 ? 'Réaffectez d’abord les utilisateurs' : 'Supprimer'"
-                class="px-2.5 py-1 rounded-lg border border-red-200 text-xs font-display text-red-500 hover:bg-red-50 disabled:opacity-40"
+                class="min-h-10 lg:min-h-0 px-2.5 py-1 rounded-lg border border-red-200 text-xs font-display text-red-500 hover:bg-red-50 disabled:opacity-40"
                 @click="supprimerRole(r)"
               >Supprimer</button>
             </div>

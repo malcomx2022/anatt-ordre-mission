@@ -104,7 +104,7 @@ onMounted(load)
       <div class="inline-flex max-w-full overflow-x-auto rounded-xl border border-gray-200">
         <button
           v-for="f in FILTRES" :key="f[0]"
-          class="shrink-0 whitespace-nowrap px-4 py-2 text-sm font-display font-medium transition-colors"
+          class="shrink-0 whitespace-nowrap min-h-10 lg:min-h-0 px-4 py-2 text-sm font-display font-medium transition-colors"
           :class="filtre === f[0] ? 'bg-anatt-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'"
           @click="changerFiltre(f[0])"
         >{{ f[1] }}</button>

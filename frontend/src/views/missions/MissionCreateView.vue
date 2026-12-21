@@ -218,7 +218,7 @@ function terminer() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-body mb-5">
           <p><span class="text-gray-400">Objet :</span> <strong>{{ store.contexte.objet }}</strong></p>
           <p><span class="text-gray-400">Destination :</span> <strong>{{ store.contexte.destination }}</strong> ({{ store.contexte.zone_code }})</p>
-          <p><span class="text-gray-400">Période :</span> {{ store.contexte.date_depart }} → {{ store.contexte.date_retour }} ({{ store.nbJoursMission }} j)</p>
+          <p><span class="text-gray-400">Période :</span> <span class="whitespace-nowrap">{{ store.contexte.date_depart }}</span> → <span class="whitespace-nowrap">{{ store.contexte.date_retour }}</span> ({{ store.nbJoursMission }} j)</p>
           <p><span class="text-gray-400">Prise en charge tiers :</span> {{ store.contexte.prise_en_charge_tiers ? 'Oui (exonéré)' : 'Non' }}</p>
         </div>
         <div class="overflow-x-auto">

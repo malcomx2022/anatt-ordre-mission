@@ -100,7 +100,7 @@ async function telechargerPdf() {
         <p><span class="text-gray-400">Matricule :</span> {{ ordre.agent?.matricule }}</p>
         <p><span class="text-gray-400">Objet :</span> {{ ordre.mission?.objet }}</p>
         <p><span class="text-gray-400">Destination :</span> {{ ordre.mission?.destination }} ({{ ordre.zone_code }})</p>
-        <p><span class="text-gray-400">Période :</span> {{ ordre.mission?.date_depart }} → {{ ordre.mission?.date_retour }}</p>
+        <p><span class="text-gray-400">Période :</span> <span class="whitespace-nowrap">{{ ordre.mission?.date_depart }}</span> → <span class="whitespace-nowrap">{{ ordre.mission?.date_retour }}</span></p>
         <p><span class="text-gray-400">Durée :</span> {{ ordre.nb_jours }} jour(s)</p>
         <p><span class="text-gray-400">Catégorie :</span> {{ categorieLabel(ordre.categorie) }}</p>
         <p><span class="text-gray-400">Prise en charge :</span> {{ ordre.type_prise_en_charge }}</p>

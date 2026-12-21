@@ -172,7 +172,7 @@ onMounted(charger)
         </div>
         <button
           type="button"
-          class="text-xs font-display text-anatt-600 hover:underline"
+          class="min-h-10 lg:min-h-0 text-xs font-display text-anatt-600 hover:underline"
           @click="router.back()"
         >← Retour</button>
       </div>
@@ -203,29 +203,34 @@ onMounted(charger)
                   <tr v-for="perm in mod.permissions" :key="perm.cle" class="hover:bg-gray-50">
                     <td class="px-4 py-2.5 font-body text-gray-700">
                       {{ perm.label }}
-                      <span class="block text-[10px] text-gray-400">{{ perm.cle }}</span>
+                      <span class="block text-[11px] text-gray-400">{{ perm.cle }}</span>
                     </td>
                     <td class="px-3 py-2.5 text-center">
                       <span v-if="estBase(perm.cle)" class="text-gray-400" title="Donnée par le profil">●</span>
                       <span v-else class="text-gray-200">—</span>
                     </td>
                     <td class="px-3 py-2.5 text-center">
-                      <input
+                      <label
                         v-if="modifiable(perm.cle)"
-                        type="checkbox"
-                        class="h-4 w-4 rounded border-gray-300 text-anatt-500 focus:ring-anatt-500/40 cursor-pointer"
-                        :checked="estCoche(perm.cle)"
-                        @change="basculer(perm.cle)"
-                      />
+                        class="-my-2 lg:my-0 inline-flex items-center justify-center w-10 h-10 lg:w-auto lg:h-auto align-middle cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 rounded border-gray-300 text-anatt-500 focus:ring-anatt-500/40 cursor-pointer"
+                          :aria-label="perm.label"
+                          :checked="estCoche(perm.cle)"
+                          @change="basculer(perm.cle)"
+                        />
+                      </label>
                       <span v-else-if="estCoche(perm.cle)" class="text-anatt-500" role="img" aria-label="Accordée"><svg class="inline-block w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span>
                       <span v-else class="text-gray-200">—</span>
                       <span
                         v-if="estCoche(perm.cle) && !estBase(perm.cle)"
-                        class="ml-1 text-[9px] font-body text-gold-600 align-middle"
+                        class="ml-1 text-[11px] font-body text-gold-600 align-middle"
                       >accordé</span>
                       <span
                         v-else-if="!estCoche(perm.cle) && estBase(perm.cle)"
-                        class="ml-1 text-[9px] font-body text-red-500 align-middle"
+                        class="ml-1 text-[11px] font-body text-red-500 align-middle"
                       >retiré</span>
                     </td>
                   </tr>
@@ -248,7 +253,7 @@ onMounted(charger)
           <button
             type="button"
             :disabled="saving"
-            class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-display text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+            class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-display text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             @click="reinitialiser"
           >
             Aligner sur le profil (retirer les overrides)

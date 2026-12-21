@@ -250,7 +250,7 @@ async function telechargerFinal() {
       <!-- Sélecteur de tranche : deux documents, deux circuits. -->
       <div class="flex flex-wrap gap-2 mb-6">
         <button
-          class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
+          class="flex-1 sm:flex-none min-h-10 lg:min-h-0 px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
           :class="trancheActive === 'AVANCE' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
           :disabled="action"
           @click="trancheActive = 'AVANCE'"
@@ -259,7 +259,7 @@ async function telechargerFinal() {
           <span v-if="etats?.avance" class="ml-1 text-xs opacity-80">· {{ etats.avance.statut }}</span>
         </button>
         <button
-          class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
+          class="flex-1 sm:flex-none min-h-10 lg:min-h-0 px-4 py-2 rounded-xl text-sm font-display font-semibold transition-colors"
           :class="[
             trancheActive === 'RELIQUAT' ? 'bg-anatt-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
             !reliquatDeverrouille ? 'opacity-60' : '',

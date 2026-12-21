@@ -8,8 +8,8 @@
  *   (build de production : pas de barre d'outils de développement sur les captures)
  *
  * Usage : node docs/capturer_ecrans.cjs
- *   API_URL / APP_URL pour d'autres adresses. Écrit docs/ecrans/*.jpg et docs/ecrans/ecrans.json,
- *   que lit docs/generer_maquettes.py.
+ *   API_URL / APP_URL pour d'autres adresses. Écrit docs/ecrans/*.jpg (bureau, 1440 px),
+ *   docs/ecrans/mobile/*.jpg (téléphone tactile, 390 px) et docs/ecrans/ecrans.json, que lit docs/generer_maquettes.py.
  *
  * Le script fait d'abord avancer la mission DEMO-CIRCUIT dans le circuit (récapitulatif, contrôle,
  * visa, validation DG, amendement en trop-perçu, génération d'un lot MTN, dépôt d'une preuve de mission
@@ -221,39 +221,39 @@ function ecrans(ids) {
   ]
 }
 
+/** Vue mobile (téléphone de 390 px, écran tactile), capturée en plus de la vue bureau (1440 px). */
+const MOBILE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+
 /** Contexte de navigation, connecté au compte s'il y en a un (jeton posé avant le chargement du SPA). */
-async function nouveauContexte(navigateur, compte) {
-  const contexte = await navigateur.newContext({ viewport: { width: 1440, height: 900 }, locale: 'fr-FR', timezoneId: 'Africa/Porto-Novo' })
+async function nouveauContexte(navigateur, compte, mobile = false) {
+  const contexte = await navigateur.newContext({
+    ...(mobile ? MOBILE : { viewport: { width: 1440, height: 900 } }),
+    locale: 'fr-FR',
+    timezoneId: 'Africa/Porto-Novo',
+  })
   if (compte) {
     await contexte.addInitScript((jeton) => localStorage.setItem('auth_token', jeton), jetons[compte])
   }
   return contexte
 }
 
-async function main() {
-  fs.mkdirSync(SORTIE, { recursive: true })
-  // LANG / LANGUAGE : sans eux, le Chromium sans écran ignore --lang pour les champs date (« mm/dd/yyyy »).
-  const navigateur = await chromium.launch({
-    args: ['--lang=fr-FR'],
-    env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' },
-  })
-  const ids = await preparer(navigateur)
-  const index = []
-
-  for (const [fichier, route, compte, action] of ecrans(ids)) {
-    let contexte = await nouveauContexte(navigateur, compte)
-    let page = await contexte.newPage()
+/** Ouvre l'écran, joue l'action éventuelle, capture la page entière ; renvoie l'URL finale. */
+async function capturer(navigateur, fichier, route, compte, action, mobile) {
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  // Écran servi en erreur : limite de 60 requêtes/min par compte. Un 429 au rechargement déconnecte
+  // le SPA (qui révoque le jeton) ou l'envoie sur /500 : nouvel essai après la minute, avec un
+  // nouveau jeton. Sans ce contrôle, la galerie montrait l'écran d'erreur à la place de l'écran.
+  for (let essai = 1; ; essai++) {
+    const contexte = await nouveauContexte(navigateur, compte, mobile)
+    const page = await contexte.newPage()
     await page.goto(APP + route, { waitUntil: 'networkidle' })
-    // Session perdue (limite de 60 requêtes/min par compte : un 429 au rechargement déconnecte
-    // le SPA, qui révoque le jeton) : nouvelle connexion après la minute, puis nouvel essai.
-    if (compte && page.url().includes('/login')) {
+    const perdu = (compte && page.url().includes('/login')) || (route !== '/500' && page.url().includes('/500'))
+    if (perdu) {
       await contexte.close()
-      await new Promise((ok) => setTimeout(ok, 61000))
-      await connecter(compte)
-      contexte = await nouveauContexte(navigateur, compte)
-      page = await contexte.newPage()
-      await page.goto(APP + route, { waitUntil: 'networkidle' })
-      if (page.url().includes('/login')) throw new Error(`${fichier} : session perdue deux fois`)
+      if (essai === 3) throw new Error(`${fichier} : écran servi en erreur trois fois (${page.url()})`)
+      await attendre(61000)
+      if (compte) await connecter(compte)
+      continue
     }
     if (action) await action(page)
     await page.waitForTimeout(1200) // animations d'entrée (fadeUp) et graphiques
@@ -265,11 +265,30 @@ async function main() {
       return chargee('Sora') && chargee('DM Sans')
     })
     if (!polices) throw new Error(`${fichier} : polices Sora / DM Sans non chargées`)
-    const cible = path.join(SORTIE, `${fichier}.jpg`)
-    await page.screenshot({ path: cible, type: 'jpeg', quality: 80, fullPage: true })
-    index.push({ fichier, route, compte: compte ? COMPTES[compte][0] : (fichier.includes('portail') ? 'portail' : null), url: page.url().replace(APP, '') })
-    console.log(`✓ ${fichier}  ${route}`)
+    const cible = path.join(SORTIE, mobile ? 'mobile' : '', `${fichier}.jpg`)
+    await page.screenshot({ path: cible, type: 'jpeg', quality: mobile ? 70 : 80, fullPage: true })
+    const url = page.url().replace(APP, '')
     await contexte.close()
+    return url
+  }
+}
+
+async function main() {
+  fs.mkdirSync(path.join(SORTIE, 'mobile'), { recursive: true })
+  // LANG / LANGUAGE : sans eux, le Chromium sans écran ignore --lang pour les champs date (« mm/dd/yyyy »).
+  const navigateur = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, // Chromium déjà installé (facultatif)
+    args: ['--lang=fr-FR'],
+    env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' },
+  })
+  const ids = await preparer(navigateur)
+  const index = []
+
+  for (const [fichier, route, compte, action] of ecrans(ids)) {
+    const url = await capturer(navigateur, fichier, route, compte, action, false)
+    await capturer(navigateur, fichier, route, compte, action, true)
+    index.push({ fichier, route, compte: compte ? COMPTES[compte][0] : (fichier.includes('portail') ? 'portail' : null), url, mobile: `mobile/${fichier}.jpg` })
+    console.log(`✓ ${fichier}  ${route}`)
   }
 
   await navigateur.close()

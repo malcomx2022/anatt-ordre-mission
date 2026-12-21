@@ -126,6 +126,15 @@ async function mesurer(page: Page) {
     const vw = window.innerWidth
     const docW = document.documentElement.scrollWidth
     const coupes: string[] = []
+    // Grille aux colonnes inégales : toutes les grilles du projet sont en `grid-cols-N` (pistes
+    // égales) ; une piste différente est une colonne IMPLICITE (`col-span-2` sans préfixe dans
+    // une grille à une colonne) — la page ne déborde pas, mais les cartes se superposent.
+    const ecrases: string[] = []
+    for (const g of Array.from(document.querySelectorAll('body *'))) {
+      if (getComputedStyle(g).display !== 'grid' || !g.getBoundingClientRect().width) continue
+      const pistes = getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat)
+      if (pistes.length > 1 && Math.max(...pistes) - Math.min(...pistes) > 2) ecrases.push(`grille ${pistes.map(Math.round).join(' / ')} px « ${(g.textContent ?? '').trim().slice(0, 30)} »`)
+    }
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       if (el.children.length || !el.textContent?.trim() || getComputedStyle(el).textOverflow === 'ellipsis') continue
       const b = el.getBoundingClientRect()
@@ -154,7 +163,29 @@ async function mesurer(page: Page) {
         if (!defile) fautifs.push(`${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ').slice(0, 4).join('.')}`)
       }
     }
-    return { vw, docW, fautifs: fautifs.slice(-3), coupes: coupes.slice(0, 3) }
+    // Lot 5 (finitions) : texte d'au moins 11 px (taille des badges de la charte) et, sous 1024 px
+    // (écrans tactiles), cibles d'au moins 40 × 40 px — une case à cocher compte pour son libellé.
+    const petits: string[] = []
+    const cibles: string[] = []
+    const visible = (el: Element) => {
+      const b = el.getBoundingClientRect()
+      const st = getComputedStyle(el)
+      return b.width > 0 && b.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0 && b.right > 0
+    }
+    for (const el of Array.from(document.querySelectorAll('body *'))) {
+      if (!visible(el)) continue
+      const texte = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())
+      if (texte && parseFloat(getComputedStyle(el).fontSize) < 11) petits.push(`« ${(el.textContent ?? '').trim().slice(0, 25)} » ${getComputedStyle(el).fontSize}`)
+      if (vw >= 1024 || !el.matches('a[href], button, select, [role="button"], input[type=checkbox], input[type=radio]')) continue
+      if (getComputedStyle(el).display === 'inline') continue // lien au fil du texte
+      const cible = el.matches('input') && el.closest('label') ? el.closest('label')! : el
+      const b = cible.getBoundingClientRect()
+      if (b.width < 40 || b.height < 40) cibles.push(`« ${((el.textContent ?? '').trim() || el.getAttribute('aria-label') || el.getAttribute('title') || el.tagName).slice(0, 25)} » ${Math.round(b.width)}×${Math.round(b.height)}`)
+    }
+    return {
+      vw, docW, fautifs: fautifs.slice(-3), coupes: coupes.slice(0, 3), ecrases: ecrases.slice(0, 3),
+      petits: petits.slice(0, 3), cibles: cibles.slice(0, 3),
+    }
   })
 }
 
@@ -189,6 +220,9 @@ async function debordements(browser: Browser, largeur: number): Promise<string[]
       const m = await mesurer(page)
       if (m.docW > m.vw) resultat.push(`${route} : ${m.docW} px > ${m.vw} px — ${m.fautifs.join(' | ')}`)
       if (m.coupes.length) resultat.push(`${route} : contenu coupé — ${m.coupes.join(' | ')}`)
+      if (m.ecrases.length) resultat.push(`${route} : grille à colonne implicite — ${m.ecrases.join(' | ')}`)
+      if (m.petits.length) resultat.push(`${route} : texte sous 11 px — ${m.petits.join(' | ')}`)
+      if (m.cibles.length) resultat.push(`${route} : cible tactile sous 40 px — ${m.cibles.join(' | ')}`)
     }
     await context.close()
   }

@@ -109,7 +109,7 @@ onMounted(load)
           <button
             v-for="f in ([['', 'Tous'], ['A_RECOUVRER', 'À recouvrer'], ['RECOUVRE', 'Recouvrés']] as const)"
             :key="f[0]"
-            class="px-4 py-2 text-sm font-display font-medium transition-colors"
+            class="min-h-10 lg:min-h-0 px-4 py-2 text-sm font-display font-medium transition-colors"
             :class="filtreStatut === f[0] ? 'bg-anatt-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'"
             @click="changerFiltre(f[0])"
           >{{ f[1] }}</button>
@@ -162,7 +162,7 @@ onMounted(load)
                 <div class="flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-display font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                    class="min-h-10 lg:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-display font-medium text-gray-600 hover:bg-gray-50 transition-colors"
                     title="Document de retenue (PDF)"
                     @click="telechargerDocument(l)"
                   >

@@ -91,7 +91,7 @@ onUnmounted(() => {
             @click.stop="basculer"
           >
             <svg class="w-5 h-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span v-if="notifs.unreadCount > 0" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-display font-bold">
+            <span v-if="notifs.unreadCount > 0" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 text-white text-[11px] rounded-full flex items-center justify-center font-display font-bold">
               {{ notifs.unreadCount > 99 ? '99+' : notifs.unreadCount }}
             </span>
           </button>
@@ -132,7 +132,7 @@ onUnmounted(() => {
                   <div class="min-w-0">
                     <p class="text-[13px] font-display font-semibold text-gray-800 leading-snug">{{ n.titre }}</p>
                     <p class="text-[12px] font-body text-gray-500 leading-snug mt-0.5">{{ n.message }}</p>
-                    <p class="text-[10px] font-body text-gray-400 mt-1">{{ tempsRelatif(n.created_at) }}</p>
+                    <p class="text-[11px] font-body text-gray-400 mt-1">{{ tempsRelatif(n.created_at) }}</p>
                   </div>
                 </li>
               </ul>
@@ -141,7 +141,7 @@ onUnmounted(() => {
         </div>
 
         <div class="hidden xl:flex items-center gap-2 bg-gray-100 rounded-xl px-3 py-2">
-          <div class="w-7 h-7 bg-anatt-500 rounded-lg flex items-center justify-center text-white text-[10px] font-display font-bold">
+          <div class="w-7 h-7 bg-anatt-500 rounded-lg flex items-center justify-center text-white text-[11px] font-display font-bold">
             {{ userInitials }}
           </div>
           <span class="text-sm font-body text-gray-600 truncate max-w-[12rem]">{{ auth.user?.name || '' }}</span>

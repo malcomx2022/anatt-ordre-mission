@@ -9,7 +9,7 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
 
 ## [Non publié]
 
-### Responsive : état des lieux, garde-fou, gabarit, écrans métier et administration (21/12/2026)
+### Responsive : état des lieux, garde-fou, gabarit, écrans métier, administration et finitions (21/12/2026)
 
 - **État des lieux** : `docs/responsive-etat-des-lieux.md` (mesures sur 35 écrans à 360/768/1024/1280 px, causes,
   plan en 6 lots) et script rejouable `docs/audit_responsive.cjs`.
@@ -29,9 +29,14 @@ Versionnement : dates ISO (l'application n'a pas encore de release taguée).
   40 px), sauvegardes, paramètres (menu des sections en bandeau horizontal), messagerie, création d'utilisateur ;
   matrice des permissions à colonne « Permission » collante. Plus aucun écran en dette : 43 écrans sans défaut à
   360/768/1024 px sur l'API réelle.
+- **Finitions (lot 5)** : aucun texte sous 11 px ; cibles tactiles de 40 px sous 1024 px (pagination, petits
+  boutons, filtres segmentés, onglets de tranche, actions de ligne des agents, cases de la matrice des permissions,
+  écran de connexion, portail des preuves). Cartes de rôle de la création d'utilisateur qui se superposaient en
+  mobile (colonne implicite) corrigées ; dates d'une période insécables. Galerie des écrans recapturée en bureau et
+  sur téléphone (deux pages montraient l'écran d'erreur 500 à la place de l'écran).
 - **Garde-fou** : `frontend/e2e/responsive.spec.ts` (aucun écran ne déborde ni ne coupe son contenu à
   360/768/1280 px, fiches détail servies avec des réponses de l'API réelle, comportement du tiroir, actions de ligne
-  visibles sur écran tactile) ;
+  visibles sur écran tactile ; texte d'au moins 11 px, cibles de 40 px sous 1024 px, pas de grille à colonne implicite) ;
   `src/__tests__/menu-responsive.spec.ts` (Vitest).
 
 ### Revue complète avant réinstallation ; guide de réinstallation (07/12/2026)

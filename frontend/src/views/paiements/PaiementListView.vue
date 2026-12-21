@@ -104,7 +104,7 @@ async function telecharger(lot: LotPaiement) {
               <td class="px-5 py-3 font-body">{{ lot.mission?.objet ?? '—' }} <span class="text-gray-400 text-xs">{{ lot.mission?.destination }}</span></td>
               <td class="px-5 py-3 font-display">
                 {{ lot.tranche }}
-                <span v-if="(lot.sequence ?? 1) > 1" class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600">complémentaire n° {{ lot.sequence }}</span>
+                <span v-if="(lot.sequence ?? 1) > 1" class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-600">complémentaire n° {{ lot.sequence }}</span>
               </td>
               <td class="px-5 py-3"><OperateurBadge :operateur="lot.operateur" /></td>
               <td class="px-5 py-3">{{ lot.nb_lignes }}</td>
@@ -112,7 +112,7 @@ async function telecharger(lot: LotPaiement) {
               <td class="px-5 py-3"><PaiementStatusBadge :statut="lot.statut" /></td>
               <td class="whitespace-nowrap px-5 py-3 font-body text-gray-500 text-xs">{{ lot.genere_le ? new Date(lot.genere_le).toLocaleDateString('fr-FR') : '—' }}</td>
               <td class="px-5 py-3">
-                <button v-if="lot.nom_fichier" class="text-anatt-600 hover:underline text-xs font-display font-semibold" @click="telecharger(lot)">Télécharger</button>
+                <button v-if="lot.nom_fichier" class="min-h-10 lg:min-h-0 text-anatt-600 hover:underline text-xs font-display font-semibold" @click="telecharger(lot)">Télécharger</button>
               </td>
             </tr>
           </tbody>

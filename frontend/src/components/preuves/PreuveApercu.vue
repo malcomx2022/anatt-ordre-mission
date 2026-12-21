@@ -63,8 +63,8 @@ defineExpose({ imprimer, ouvrir })
     <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-white border-b border-gray-100">
       <span class="text-sm font-body text-gray-700 truncate">{{ nom }}</span>
       <div class="flex items-center gap-2 shrink-0">
-        <button class="px-3 py-1.5 rounded-lg text-xs font-display font-semibold text-gray-600 hover:bg-gray-100" :disabled="!url" @click="ouvrir">Ouvrir</button>
-        <button class="px-3 py-1.5 rounded-lg text-xs font-display font-semibold text-anatt-600 hover:bg-anatt-50 inline-flex items-center gap-1.5" :disabled="!url" @click="imprimer">
+        <button class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-lg text-xs font-display font-semibold text-gray-600 hover:bg-gray-100" :disabled="!url" @click="ouvrir">Ouvrir</button>
+        <button class="min-h-10 lg:min-h-0 px-3 py-1.5 rounded-lg text-xs font-display font-semibold text-anatt-600 hover:bg-anatt-50 inline-flex items-center gap-1.5" :disabled="!url" @click="imprimer">
           <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
           Imprimer
         </button>

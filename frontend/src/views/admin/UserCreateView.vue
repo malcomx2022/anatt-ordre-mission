@@ -164,12 +164,12 @@ async function handleSubmit() {
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Téléphone</label>
             <input v-model="form.telephone" type="tel" placeholder="+229 XX XX XX XX" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
           </div>
-          <div class="col-span-2">
+          <div class="sm:col-span-2">
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fonction</label>
             <input v-model="form.fonction" type="text" placeholder="Intitulé du poste" maxlength="255" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
             <p class="text-xs text-gray-400 font-body mt-1">Imprimée sous la signature de la personne si l’écran Signatures n’en donne pas.</p>
           </div>
-          <div class="col-span-2" data-test="champ-fiche-agent">
+          <div class="sm:col-span-2" data-test="champ-fiche-agent">
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Fiche agent (facultatif)</label>
             <AppCombobox
               :model-value="agentId"
@@ -196,7 +196,7 @@ async function handleSubmit() {
             class="border-2 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all hover:border-anatt-500"
             :class="[
               form.role === role.value ? 'border-anatt-500 bg-anatt-50' : 'border-gray-200',
-              role.value === 'LECTEUR' ? 'col-span-2' : ''
+              role.value === 'LECTEUR' ? 'sm:col-span-2' : ''
             ]"
           >
             <input v-model="form.role" type="radio" :value="role.value" class="mt-1">
@@ -207,7 +207,7 @@ async function handleSubmit() {
                 <span
                   v-for="perm in role.perms"
                   :key="perm"
-                  class="px-1.5 py-0.5 text-[9px] font-display font-semibold rounded"
+                  class="px-1.5 py-0.5 text-[11px] font-display font-semibold rounded"
                   :class="role.puce"
                 >{{ perm }}</span>
               </div>
@@ -227,7 +227,7 @@ async function handleSubmit() {
             <label class="block text-xs font-display font-medium text-gray-600 mb-1.5">Mot de passe initial <span class="text-red-500">*</span></label>
             <div class="relative">
               <input v-model="form.password" type="password" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-body pr-24 focus:outline-none focus:ring-2 focus:ring-anatt-500/30 focus:border-anatt-500 transition-all">
-              <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-display hover:bg-gray-200 transition-colors" @click="generatePassword">
+              <button type="button" class="min-h-10 lg:min-h-0 absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-display hover:bg-gray-200 transition-colors" @click="generatePassword">
                 Générer
               </button>
             </div>
@@ -239,7 +239,7 @@ async function handleSubmit() {
             </div>
             <p class="text-xs text-gray-400 font-body mt-2" data-test="aide-mot-de-passe">12 caractères au moins, avec majuscules, minuscules, chiffres et symboles. Communiquez-le de façon sûre : l’utilisateur devra le changer à sa première connexion.</p>
           </div>
-          <label class="flex items-center gap-3">
+          <label class="min-h-10 lg:min-h-0 flex items-center gap-3">
             <input v-model="form.activateNow" type="checkbox" class="w-4 h-4 text-anatt-500 rounded border-gray-300">
             <span class="text-sm text-gray-700 font-body">Activer le compte immédiatement</span>
           </label>

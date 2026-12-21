@@ -1,299 +1,348 @@
 {
-  "capture_le": "2026-12-02T18:45:14.026Z",
+  "capture_le": "2026-12-21T14:50:17.834Z",
   "ecrans": [
     {
       "fichier": "01_login",
       "route": "/login",
       "compte": null,
-      "url": "/login"
+      "url": "/login",
+      "mobile": "mobile/01_login.jpg"
     },
     {
       "fichier": "02_mot_de_passe_oublie",
       "route": "/mot-de-passe-oublie",
       "compte": null,
-      "url": "/mot-de-passe-oublie"
+      "url": "/mot-de-passe-oublie",
+      "mobile": "mobile/02_mot_de_passe_oublie.jpg"
     },
     {
       "fichier": "03_reinitialisation_mdp",
       "route": "/reinitialiser/demo?email=agent%40anatt.bj",
       "compte": null,
-      "url": "/reinitialiser/demo?email=agent%40anatt.bj"
+      "url": "/reinitialiser/demo?email=agent%40anatt.bj",
+      "mobile": "mobile/03_reinitialisation_mdp.jpg"
     },
     {
       "fichier": "04_dashboard",
       "route": "/",
       "compte": "superadmin@anatt.bj",
-      "url": "/"
+      "url": "/",
+      "mobile": "mobile/04_dashboard.jpg"
     },
     {
       "fichier": "05_personnel_liste",
       "route": "/agents",
       "compte": "gestion@anatt.bj",
-      "url": "/agents"
+      "url": "/agents",
+      "mobile": "mobile/05_personnel_liste.jpg"
     },
     {
       "fichier": "06_formulaire_personnel",
       "route": "/agents/nouveau",
       "compte": "gestion@anatt.bj",
-      "url": "/agents/nouveau"
+      "url": "/agents/nouveau",
+      "mobile": "mobile/06_formulaire_personnel.jpg"
     },
     {
       "fichier": "07_detail_personnel",
       "route": "/agents/3",
       "compte": "gestion@anatt.bj",
-      "url": "/agents/3"
+      "url": "/agents/3",
+      "mobile": "mobile/07_detail_personnel.jpg"
     },
     {
       "fichier": "08_modification_personnel",
       "route": "/agents/3/modifier",
       "compte": "gestion@anatt.bj",
-      "url": "/agents/3/modifier"
+      "url": "/agents/3/modifier",
+      "mobile": "mobile/08_modification_personnel.jpg"
     },
     {
       "fichier": "09_import_personnel",
       "route": "/agents/import",
       "compte": "gestion@anatt.bj",
-      "url": "/agents/import"
+      "url": "/agents/import",
+      "mobile": "mobile/09_import_personnel.jpg"
     },
     {
       "fichier": "11_liste_ordres_mission",
       "route": "/ordres",
       "compte": "gestion@anatt.bj",
-      "url": "/ordres"
+      "url": "/ordres",
+      "mobile": "mobile/11_liste_ordres_mission.jpg"
     },
     {
       "fichier": "12_om_creation",
       "route": "/ordres/nouveau",
       "compte": "gestion@anatt.bj",
-      "url": "/ordres/nouveau"
+      "url": "/ordres/nouveau",
+      "mobile": "mobile/12_om_creation.jpg"
     },
     {
       "fichier": "15_detail_om",
       "route": "/ordres/10",
       "compte": "gestion@anatt.bj",
-      "url": "/ordres/10"
+      "url": "/ordres/10",
+      "mobile": "mobile/15_detail_om.jpg"
     },
     {
       "fichier": "17_etat_paiement",
       "route": "/missions/5/etat",
       "compte": "demo.controleur@anatt.bj",
-      "url": "/missions/5/etat"
+      "url": "/missions/5/etat",
+      "mobile": "mobile/17_etat_paiement.jpg"
     },
     {
       "fichier": "18_file_etats",
       "route": "/etats",
       "compte": "demo.controleur@anatt.bj",
-      "url": "/etats"
+      "url": "/etats",
+      "mobile": "mobile/18_file_etats.jpg"
     },
     {
       "fichier": "19_generation_mtn",
       "route": "/paiements/mtn",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/mtn"
+      "url": "/paiements/mtn",
+      "mobile": "mobile/19_generation_mtn.jpg"
     },
     {
       "fichier": "20_lots_paiement",
       "route": "/paiements",
       "compte": "finance@anatt.bj",
-      "url": "/paiements"
+      "url": "/paiements",
+      "mobile": "mobile/20_lots_paiement.jpg"
     },
     {
       "fichier": "22_reconciliation",
       "route": "/paiements/reconciliation",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/reconciliation"
+      "url": "/paiements/reconciliation",
+      "mobile": "mobile/22_reconciliation.jpg"
     },
     {
       "fichier": "23_consultation_baremes",
       "route": "/taux",
       "compte": "superadmin@anatt.bj",
-      "url": "/taux"
+      "url": "/taux",
+      "mobile": "mobile/23_consultation_baremes.jpg"
     },
     {
       "fichier": "24_modification_baremes",
       "route": "/taux/configurer",
       "compte": "superadmin@anatt.bj",
-      "url": "/taux/configurer"
+      "url": "/taux/configurer",
+      "mobile": "mobile/24_modification_baremes.jpg"
     },
     {
       "fichier": "25_rapports",
       "route": "/rapports",
       "compte": "superadmin@anatt.bj",
-      "url": "/rapports"
+      "url": "/rapports",
+      "mobile": "mobile/25_rapports.jpg"
     },
     {
       "fichier": "26_rapport_mensuel",
       "route": "/rapports/mensuel",
       "compte": "superadmin@anatt.bj",
-      "url": "/rapports/mensuel"
+      "url": "/rapports/mensuel",
+      "mobile": "mobile/26_rapport_mensuel.jpg"
     },
     {
       "fichier": "27_rapport_personnel",
       "route": "/rapports/agents",
       "compte": "superadmin@anatt.bj",
-      "url": "/rapports/agents"
+      "url": "/rapports/agents",
+      "mobile": "mobile/27_rapport_personnel.jpg"
     },
     {
       "fichier": "28_export_rapports",
       "route": "/rapports/export",
       "compte": "superadmin@anatt.bj",
-      "url": "/rapports/export"
+      "url": "/rapports/export",
+      "mobile": "mobile/28_export_rapports.jpg"
     },
     {
       "fichier": "29_journal_audit",
       "route": "/audit",
       "compte": "superadmin@anatt.bj",
-      "url": "/audit"
+      "url": "/audit",
+      "mobile": "mobile/29_journal_audit.jpg"
     },
     {
       "fichier": "30_detail_action_audit",
-      "route": "/audit/53",
+      "route": "/audit/57",
       "compte": "superadmin@anatt.bj",
-      "url": "/audit/53"
+      "url": "/audit/57",
+      "mobile": "mobile/30_detail_action_audit.jpg"
     },
     {
       "fichier": "31_gestion_utilisateurs",
       "route": "/admin/utilisateurs",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/utilisateurs"
+      "url": "/admin/utilisateurs",
+      "mobile": "mobile/31_gestion_utilisateurs.jpg"
     },
     {
       "fichier": "32_formulaire_utilisateur",
       "route": "/admin/utilisateurs/nouveau",
       "compte": "superadmin@anatt.bj",
-      "url": "/500?redirect=/admin/utilisateurs/nouveau"
+      "url": "/admin/utilisateurs/nouveau",
+      "mobile": "mobile/32_formulaire_utilisateur.jpg"
     },
     {
       "fichier": "33_gestion_roles",
       "route": "/admin/roles",
       "compte": "superadmin@anatt.bj",
-      "url": "/500?redirect=/admin/roles"
+      "url": "/admin/roles",
+      "mobile": "mobile/33_gestion_roles.jpg"
     },
     {
       "fichier": "34_parametres",
       "route": "/admin/parametres",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/parametres"
+      "url": "/admin/parametres",
+      "mobile": "mobile/34_parametres.jpg"
     },
     {
       "fichier": "35_profil_utilisateur",
       "route": "/mon-profil",
       "compte": "gestion@anatt.bj",
-      "url": "/mon-profil"
+      "url": "/mon-profil",
+      "mobile": "mobile/35_profil_utilisateur.jpg"
     },
     {
       "fichier": "38_page_404",
       "route": "/page-inexistante",
       "compte": "gestion@anatt.bj",
-      "url": "/page-inexistante"
+      "url": "/page-inexistante",
+      "mobile": "mobile/38_page_404.jpg"
     },
     {
       "fichier": "39_page_403",
       "route": "/403",
       "compte": "gestion@anatt.bj",
-      "url": "/403"
+      "url": "/403",
+      "mobile": "mobile/39_page_403.jpg"
     },
     {
       "fichier": "40_page_500",
       "route": "/500",
       "compte": "gestion@anatt.bj",
-      "url": "/500"
+      "url": "/500",
+      "mobile": "mobile/40_page_500.jpg"
     },
     {
       "fichier": "41_page_maintenance",
       "route": "/maintenance",
       "compte": null,
-      "url": "/maintenance"
+      "url": "/maintenance",
+      "mobile": "mobile/41_page_maintenance.jpg"
     },
     {
       "fichier": "42_missions",
       "route": "/missions",
       "compte": "gestion@anatt.bj",
-      "url": "/missions"
+      "url": "/missions",
+      "mobile": "mobile/42_missions.jpg"
     },
     {
       "fichier": "43_pdf_om",
       "route": "/ordres/10/pdf",
       "compte": "gestion@anatt.bj",
-      "url": "/ordres/10/pdf"
+      "url": "/ordres/10/pdf",
+      "mobile": "mobile/43_pdf_om.jpg"
     },
     {
       "fichier": "44_historique_om",
       "route": "/ordres/10/historique",
       "compte": "gestion@anatt.bj",
-      "url": "/ordres/10/historique"
+      "url": "/ordres/10/historique",
+      "mobile": "mobile/44_historique_om.jpg"
     },
     {
       "fichier": "45_paiements_statuts",
       "route": "/paiements/statuts",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/statuts"
+      "url": "/paiements/statuts",
+      "mobile": "mobile/45_paiements_statuts.jpg"
     },
     {
       "fichier": "46_paiements_historique",
       "route": "/paiements/historique",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/historique"
+      "url": "/paiements/historique",
+      "mobile": "mobile/46_paiements_historique.jpg"
     },
     {
       "fichier": "47_regularisations",
       "route": "/paiements/regularisations",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/regularisations"
+      "url": "/paiements/regularisations",
+      "mobile": "mobile/47_regularisations.jpg"
     },
     {
       "fichier": "48_rapport_trop_percus",
       "route": "/rapports/trop-percus",
       "compte": "superadmin@anatt.bj",
-      "url": "/rapports/trop-percus"
+      "url": "/rapports/trop-percus",
+      "mobile": "mobile/48_rapport_trop_percus.jpg"
     },
     {
       "fichier": "49_permissions_utilisateur",
       "route": "/admin/utilisateurs/8/permissions",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/utilisateurs/8/permissions"
+      "url": "/admin/utilisateurs/8/permissions",
+      "mobile": "mobile/49_permissions_utilisateur.jpg"
     },
     {
       "fichier": "50_signatures",
       "route": "/admin/signatures",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/signatures"
+      "url": "/admin/signatures",
+      "mobile": "mobile/50_signatures.jpg"
     },
     {
       "fichier": "51_config_email",
       "route": "/admin/email",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/email"
+      "url": "/admin/email",
+      "mobile": "mobile/51_config_email.jpg"
     },
     {
       "fichier": "52_sauvegardes",
       "route": "/admin/sauvegardes",
       "compte": "superadmin@anatt.bj",
-      "url": "/admin/sauvegardes"
+      "url": "/admin/sauvegardes",
+      "mobile": "mobile/52_sauvegardes.jpg"
     },
     {
       "fichier": "53_moov",
       "route": "/paiements/moov",
       "compte": "finance@anatt.bj",
-      "url": "/paiements/moov"
+      "url": "/paiements/moov",
+      "mobile": "mobile/53_moov.jpg"
     },
     {
       "fichier": "54_portail_preuve",
       "route": "/preuve",
       "compte": "portail",
-      "url": "/preuve"
+      "url": "/preuve",
+      "mobile": "mobile/54_portail_preuve.jpg"
     },
     {
       "fichier": "55_preuves_liste",
       "route": "/preuves",
       "compte": "finance@anatt.bj",
-      "url": "/preuves"
+      "url": "/preuves",
+      "mobile": "mobile/55_preuves_liste.jpg"
     },
     {
       "fichier": "56_preuve_verification",
       "route": "/preuves/8",
       "compte": "finance@anatt.bj",
-      "url": "/preuves/8"
+      "url": "/preuves/8",
+      "mobile": "mobile/56_preuve_verification.jpg"
     }
   ]
 }

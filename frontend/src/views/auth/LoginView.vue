@@ -103,7 +103,7 @@ async function handleLogin() {
                 required
                 class="w-full pl-10 pr-12 py-3 border border-gray-200 rounded-xl text-sm font-body focus:outline-none focus:border-anatt-500 focus:ring-2 focus:ring-anatt-500/20 transition-all"
               >
-              <button type="button" class="absolute inset-y-0 right-0 pr-3.5 flex items-center" @click="showPassword = !showPassword">
+              <button type="button" class="absolute inset-y-0 right-0 w-11 flex items-center justify-center" :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @click="showPassword = !showPassword">
                 <svg class="w-4 h-4 text-gray-400 hover:text-gray-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
@@ -111,12 +111,12 @@ async function handleLogin() {
 
           <!-- Remember + Forgot -->
           <div class="flex items-center justify-between mb-6">
-            <label class="flex items-center gap-2 cursor-pointer">
+            <label class="min-h-10 lg:min-h-0 flex items-center gap-2 cursor-pointer">
               <input v-model="remember" type="checkbox" class="w-4 h-4 text-anatt-500 rounded border-gray-300">
               <span class="text-sm text-gray-600">Se souvenir</span>
             </label>
-            <router-link to="/mot-de-passe-oublie" class="text-sm text-anatt-500 hover:text-anatt-600 font-display font-medium">
-              Mot de passe oublie ?
+            <router-link to="/mot-de-passe-oublie" class="min-h-10 lg:min-h-0 inline-flex items-center text-sm text-anatt-500 hover:text-anatt-600 font-display font-medium">
+              Mot de passe oublié ?
             </router-link>
           </div>
 
