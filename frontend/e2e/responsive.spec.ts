@@ -48,16 +48,49 @@ const DETTE: Record<number, string[]> = {
 
 const LARGEURS = [360, 768, 1280]
 
+const PAGE_VIDE = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }
+const PROFILS = ['SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_OM', 'AGENT_FINANCIER', 'CONTROLEUR', 'DAF', 'DG', 'LECTEUR']
+
+/**
+ * Réponses simulées. Par défaut une page vide ; les écrans qui attendent un objet
+ * (et plantent en build de production sinon) reçoivent la forme du contrat réel.
+ */
+function reponseApi(path: string): unknown {
+  if (path.endsWith('/api/auth/me')) return { data: USER }
+  if (path.endsWith('/api/auth/me/permissions')) return { data: PERMISSIONS }
+  if (path.endsWith('/parametres/part-avance')) return { data: 70 }
+  if (path.endsWith('/parametres/application')) return { data: { nom: 'ANaTT Missions', operateurs: { MTN: true, MOOV: true } } }
+  // La file des preuves renvoie ses compteurs avec la page.
+  if (path.endsWith('/api/preuves')) return { ...PAGE_VIDE, compteurs: { soumises: 0, acceptees: 0, refusees: 0, om_sans_preuve: 0 } }
+  if (path.endsWith('/api/rapports/mensuel')) {
+    return { data: {
+      mois: '2026-12', periode: { debut: '2026-12-01', fin: '2026-12-31' },
+      synthese: { nb_versements: 0, montant_total: 0 }, par_operateur: [], par_tranche: [], par_statut: [],
+    } }
+  }
+  if (path.endsWith('/api/rapports/trop-percus')) {
+    const zero = { nb: 0, montant: 0 }
+    return { data: { a_recouvrer: zero, recouvre: zero, total: zero, par_operateur: [] } }
+  }
+  // Matrice des permissions : 8 profils × toutes les clés (écran large par nature).
+  if (path.endsWith('/api/admin/roles')) {
+    return { data: {
+      profils: PROFILS.map((cle) => ({
+        cle, libelle: cle, systeme: true, verrouille: cle === 'SUPER_ADMIN', personnalise: false, nb_utilisateurs: 1,
+      })),
+      permissions: PERMISSIONS,
+      matrice: Object.fromEntries(PROFILS.map((cle, i) => [cle, PERMISSIONS.slice(0, PERMISSIONS.length - i * 2)])),
+      non_assignables: ['superadmins.gerer', 'parametres.gerer', 'roles.gerer'],
+    } }
+  }
+  return PAGE_VIDE
+}
+
 async function simulerApi(page: Page, connecte: boolean) {
   if (connecte) await page.addInitScript(() => localStorage.setItem('auth_token', 'jeton-e2e'))
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname
-    let body: unknown = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }
-    if (path.endsWith('/api/auth/me')) body = { data: USER }
-    else if (path.endsWith('/api/auth/me/permissions')) body = { data: PERMISSIONS }
-    else if (path.endsWith('/parametres/part-avance')) body = { data: 70 }
-    else if (path.endsWith('/parametres/application')) body = { data: { nom: 'ANaTT Missions', operateurs: { MTN: true, MOOV: true } } }
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reponseApi(path)) })
   })
 }
 
@@ -101,8 +134,16 @@ async function debordements(browser: Browser, largeur: number): Promise<string[]
     const context = await browser.newContext({ viewport: { width: largeur, height: 800 } })
     const page = await context.newPage()
     await simulerApi(page, connecte)
+    // Un écran qui plante (réponse simulée incomplète, erreur de rendu) est signalé tel quel.
+    let courante = ''
+    page.on('pageerror', (e) => resultat.push(`${courante} : erreur JavaScript — ${e.message}`))
+    // En production, Vue journalise l'erreur de rendu (console.error) sans lever d'exception.
+    page.on('console', (m) => {
+      if (m.type() === 'error') resultat.push(`${courante} : console.error — ${m.text().split('\n')[0]}`)
+    })
 
     for (const route of routes.filter((r) => !dette.has(r))) {
+      courante = route
       await ouvrir(page, route)
       const m = await mesurer(page)
       if (m.docW > m.vw) resultat.push(`${route} : ${m.docW} px > ${m.vw} px — ${m.fautifs.join(' | ')}`)
@@ -115,7 +156,7 @@ async function debordements(browser: Browser, largeur: number): Promise<string[]
 for (const largeur of LARGEURS) {
   test(`aucun écran ne déborde horizontalement à ${largeur} px`, async ({ browser }) => {
     test.setTimeout(180_000)
-    expect(await debordements(browser, largeur), 'écrans qui élargissent la page').toEqual([])
+    expect(await debordements(browser, largeur), 'écrans qui élargissent la page ou plantent').toEqual([])
   })
 }
 
